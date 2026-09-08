@@ -1055,7 +1055,14 @@ const PRODUCTS: Product[] = [
             description: [
               'El paso 3 pregunta si el puesto requiere equipo de cómputo o celular, y permite elegir uniformes, equipo de protección personal (EPP) y etiquetas de la requisición. Al terminar, la requisición queda en estado "Por Aprobar" y notifica automáticamente al director de la dirección correspondiente.',
             ],
-            pendingScreenshots: true,
+            screenshots: [
+              {
+                src: 'products/odoo/manual/solicitante/04-equipo-requerido.jpg',
+                width: 1519,
+                height: 784,
+                alt: 'Paso 3 del asistente: equipo de cómputo, equipo celular, uniformes y EPP requeridos',
+              },
+            ],
           },
           {
             title: 'Dar seguimiento a mis requisiciones',
@@ -1084,7 +1091,17 @@ const PRODUCTS: Product[] = [
             description: [
               'Al crearse una requisición, el director de esa dirección recibe una notificación. Desde el formulario o el listado, presiona "Aprobar": la requisición pasa a estado "En Curso" y se notifica automáticamente al jefe inmediato del director para la segunda aprobación.',
             ],
-            pendingScreenshots: true,
+            businessRules: [
+              'Los botones "Aprobar" y "Rechazar" solo se muestran si quien tiene la sesión abierta no es el solicitante de esa requisición — nadie puede aprobar su propia requisición.',
+            ],
+            screenshots: [
+              {
+                src: 'products/odoo/manual/aprobador/01-primera-aprobacion.jpg',
+                width: 1519,
+                height: 784,
+                alt: 'Requisición en estado Por Aprobar con los botones Aprobar y Rechazar visibles',
+              },
+            ],
           },
           {
             title: 'Confirmación final',
@@ -1095,7 +1112,14 @@ const PRODUCTS: Product[] = [
               'Rechazar es posible en cualquiera de los dos pasos con el botón "Rechazar"; se notifica al solicitante (y al director, si el rechazo ocurrió en el segundo paso).',
               'Una requisición Aprobada o Rechazada se puede regresar a "Por Aprobar" con "Restablecer" para volver a tramitarla desde cero.',
             ],
-            pendingScreenshots: true,
+            screenshots: [
+              {
+                src: 'products/odoo/manual/aprobador/02-confirmacion-final.jpg',
+                width: 1519,
+                height: 784,
+                alt: 'Requisición en estado En Curso con el botón Confirmar Aprobación visible',
+              },
+            ],
           },
         ],
       },
@@ -1197,7 +1221,14 @@ const PRODUCTS: Product[] = [
             businessRules: [
               'El formulario solo es editable mientras el candidato está exactamente en la etapa "Prueba de Manejo" — si ya avanzó o fue regresado de etapa, se bloquea la edición.',
             ],
-            pendingScreenshots: true,
+            screenshots: [
+              {
+                src: 'products/odoo/manual/instructor-manejo/01-evaluar-prueba-practica.jpg',
+                width: 1519,
+                height: 784,
+                alt: 'Formulario de Prueba de Manejo con el bloque Conocimiento, Inspección y Adaptación del Vehículo y su promedio',
+              },
+            ],
           },
           {
             title: 'Enviar el examen teórico',
@@ -1205,7 +1236,14 @@ const PRODUCTS: Product[] = [
               'El botón "Enviar entrevista teórica" dispara por correo una encuesta ("Evaluación Teórica Prueba de Manejo") al candidato; su resultado se combina automáticamente con la parte práctica (10% teórico + 90% práctico) para dar la Calificación Final. Con 70 puntos o más el resultado es "Aprobado".',
             ],
             businessRules: ['El candidato necesita un correo electrónico registrado para poder enviarle el examen teórico.'],
-            pendingScreenshots: true,
+            screenshots: [
+              {
+                src: 'products/odoo/manual/instructor-manejo/02-enviar-examen-teorico.jpg',
+                width: 1519,
+                height: 784,
+                alt: 'Pestaña Prueba de Manejo con el botón Enviar Entrevista Teórica',
+              },
+            ],
           },
         ],
       },
@@ -1220,7 +1258,14 @@ const PRODUCTS: Product[] = [
             description: [
               'Mientras el postulante está en "Examen Médico", su ficha habilita un formulario extenso: ficha de identificación, antecedentes heredofamiliares, antecedentes personales no patológicos (vivienda, hábitos, mascotas) y demás secciones clínicas, que alimentan el reporte de Examen Médico en PDF.',
             ],
-            pendingScreenshots: true,
+            screenshots: [
+              {
+                src: 'products/odoo/manual/doctor/01-historia-clinica.jpg',
+                width: 1519,
+                height: 784,
+                alt: 'Pestaña Historia Clínica General con el resultado del examen médico y la ficha de identificación',
+              },
+            ],
           },
         ],
       },
@@ -1413,8 +1458,16 @@ const PRODUCTS: Product[] = [
           { label: 'Expediente del empleado (datos MX, org, documentos)', tone: 'done' },
           { label: 'Vacaciones y periodos (cálculo LFT + distribución automática)', tone: 'done' },
           { label: 'Actas administrativas', text: 'Faltan formatos de impresión para "Consumo" y "Falta de probidad".', tone: 'partial' },
-          { label: 'Préstamos y anticipos', tone: 'done' },
-          { label: 'Alta, cambio de puesto, baja y reactivación', tone: 'done' },
+          {
+            label: 'Préstamos y anticipos',
+            text: 'El modelo y el cálculo funcionan, pero la pestaña está oculta en la ficha del empleado y no tiene menú propio — no es accesible en la interfaz actual.',
+            tone: 'partial',
+          },
+          {
+            label: 'Alta, cambio de puesto, baja y reactivación',
+            text: 'Cambio de puesto no tiene permisos de acceso configurados (ningún usuario puede abrirlo); alta y baja dependen de guardar la ficha del empleado, bloqueada por el requisito de sincronización con CodeIgniter.',
+            tone: 'partial',
+          },
           { label: 'Documentos generados (Carta Patronal, Convenio de Salida, Remisión, Contrato, Addendum)', tone: 'done' },
           {
             label: 'Dashboard de Empleados',
@@ -1436,7 +1489,8 @@ const PRODUCTS: Product[] = [
         { capability: 'Ver/editar el expediente de cualquier empleado', values: ['Sí', 'Solo el propio', '—'] },
         { capability: 'Dar de alta, cambiar de puesto o dar de baja', values: ['Sí', '—', '—'] },
         { capability: 'Registrar actas administrativas', values: ['Sí', '—', '—'] },
-        { capability: 'Registrar préstamos y anticipos', values: ['Sí', '—', '—'] },
+        { capability: 'Gestionar contratos (alta, addendum, cancelación)', values: ['Sí', '—', '—'] },
+        { capability: 'Registrar préstamos y anticipos', values: ['Sí (función oculta en este ambiente)', '—', '—'] },
         { capability: 'Gestionar Direcciones, Áreas y Puestos', values: ['Sí', '—', '—'] },
         { capability: 'Solicitar mis vacaciones o permisos', values: ['Sí (para sí mismo)', 'Sí', '—'] },
         { capability: 'Aprobar vacaciones/permisos del equipo', values: ['—', '—', 'Sí'] },
@@ -1509,7 +1563,10 @@ const PRODUCTS: Product[] = [
           {
             title: 'Préstamos y anticipos',
             description: [
-              'Desde el botón "Nuevo Préstamo o Anticipo" en la ficha del empleado se registra el monto, plazo y tipo de descuento; el sistema calcula el saldo pendiente y genera un documento con el monto escrito en letra, tomando la cuenta bancaria del contrato vigente.',
+              'Desde el botón "Nuevo Préstamo o Anticipo" se registra el monto, plazo, tipo de desembolso y tipo de descuento; el sistema calcula el saldo pendiente y genera un documento con el monto escrito en letra, tomando la cuenta bancaria del contrato vigente.',
+            ],
+            businessRules: [
+              'En este ambiente, la pestaña "Préstamos" de la ficha del empleado está deshabilitada (oculta) y no hay ningún menú que la reemplace, así que Recursos Humanos no puede llegar a esta pantalla navegando por la interfaz normal — hay que pedir a Desarrollo que la habilite antes de usarla en producción.',
             ],
             pendingScreenshots: true,
           },
@@ -1557,13 +1614,39 @@ const PRODUCTS: Product[] = [
             title: 'Alta, cambio de puesto y baja',
             description: [
               'Alta: se completa la ficha del empleado y, opcionalmente, se le crea un usuario con el botón correspondiente (invitación por correo si tiene email corporativo, o contraseña temporal de cambio obligatorio si solo se le asignó número de empleado).',
-              'Cambio de puesto: un asistente pide el nuevo puesto y la fecha de cambio, y deja registrado el puesto anterior en el historial, con posibilidad de adjuntar evidencia (p. ej. la carta de promoción).',
+              'Cambio de puesto: un asistente ("Cambiar Puesto", disponible desde el menú de acciones ⚙ de la ficha del empleado) pide el nuevo puesto y la fecha de cambio, y deja registrado el puesto anterior en el historial, con posibilidad de adjuntar evidencia (p. ej. la carta de promoción).',
               'Baja: el botón "Dar de baja" abre un asistente que pide fecha, tipo de baja (renuncia, término de contrato, abandono, despido) y si la recontratación es viable; el empleado se archiva. "Reactivar" hace el proceso inverso.',
             ],
             businessRules: [
-              'Guardar cualquier cambio en un empleado requiere que la sincronización con el sistema legado (CodeIgniter) responda correctamente. Si esa integración no está configurada o no responde — como puede pasar en un ambiente de pruebas local — el guardado se rechaza con un error de servidor en vez de completarse.',
+              'Guardar cualquier cambio en un empleado (alta, edición o baja) requiere que la sincronización con el sistema legado (CodeIgniter) responda correctamente — esto aplica tanto a la creación como a la actualización de la ficha. Si esa integración no está configurada o no responde, como ocurre en este ambiente de pruebas, el guardado se rechaza con un error de servidor en vez de completarse; por eso este paso no tiene capturas propias por ahora.',
+              'El asistente de "Cambiar Puesto" además requiere que su modelo tenga un permiso de acceso (ir.model.access) configurado para el usuario; en un ambiente donde falte esa regla, el sistema responde "Ningún grupo permite esta operación" al intentar abrirlo.',
             ],
             pendingScreenshots: true,
+          },
+          {
+            title: 'Contratos',
+            description: [
+              'Empleados → Contratos muestra todos los contratos agrupados por estado: Nuevo, En proceso, Vencido y Cancelado. Cada contrato hereda del empleado su ubicación, dirección, área, departamento y puesto de trabajo, y al crearse se numera automáticamente ("Contrato 1", "Contrato 2"...) según cuántos tenga ya ese empleado.',
+              'Al elegir una Duración del Contrato (30/60/90/180 días, 1 año, 2 años o Indefinido) el sistema calcula automáticamente la Fecha Fin; si se edita esa fecha a mano, la duración cambia sola a "Personalizado". Si la fecha fin ya venció al crear el contrato, este nace directamente en estado "Vencido" en vez de "Nuevo".',
+              'Los botones "Generar Contrato" y "Addendum" producen los documentos en Word (.docx) a partir de los datos del expediente; "Cancelar Contrato" lo pasa a estado Cancelado.',
+            ],
+            businessRules: [
+              'Los datos bancarios (banco, cuenta, CLABE) se copian automáticamente del contrato anterior más reciente del mismo empleado al crear uno nuevo, para no tener que volver a capturarlos.',
+            ],
+            screenshots: [
+              {
+                src: 'products/odoo/manual/encargado-rrhh/10-contratos-lista.jpg',
+                width: 1568,
+                height: 764,
+                alt: 'Listado de Contratos agrupado por estado: Nuevo, En proceso, Vencido y Cancelado',
+              },
+              {
+                src: 'products/odoo/manual/encargado-rrhh/11-contrato-detalle.jpg',
+                width: 1568,
+                height: 764,
+                alt: 'Formulario de un contrato individual con fechas, duración y botones Generar Contrato y Addendum',
+              },
+            ],
           },
         ],
       },
@@ -1590,9 +1673,16 @@ const PRODUCTS: Product[] = [
           {
             title: 'Mi ficha',
             description: [
-              'Desde Empleados, cada trabajador puede ver (y en parte editar) su propia ficha: currículum, habilidades e idiomas, e información personal — sujeto a los mismos campos que gestiona RRHH.',
+              'Desde el menú del avatar (esquina superior derecha) → "Mi perfil", cada trabajador ve y en parte edita su propia ficha: datos de contacto, currículum, habilidades e idiomas, e información personal — sujeto a los mismos campos que gestiona RRHH.',
             ],
-            pendingScreenshots: true,
+            screenshots: [
+              {
+                src: 'products/odoo/manual/empleado-autoservicio/01-mi-ficha.jpg',
+                width: 1568,
+                height: 764,
+                alt: 'Vista "Mi perfil" de un empleado con sus datos de contacto y pestañas de autoservicio',
+              },
+            ],
           },
         ],
       },
@@ -1607,7 +1697,14 @@ const PRODUCTS: Product[] = [
             description: [
               'Tiempo personal → Gestión muestra las solicitudes de su equipo pendientes de validar. Al aprobar una ausencia de tipo vacaciones, el sistema distribuye automáticamente los días entre los periodos de vacaciones disponibles del empleado.',
             ],
-            pendingScreenshots: true,
+            screenshots: [
+              {
+                src: 'products/odoo/manual/encargado-tiempo/01-aprobacion-dos-niveles.jpg',
+                width: 1519,
+                height: 784,
+                alt: 'Pantalla de aprobación de solicitudes de tiempo personal en dos niveles',
+              },
+            ],
           },
         ],
       },
@@ -1843,6 +1940,27 @@ const PRODUCTS: Product[] = [
                 width: 1519,
                 height: 784,
                 alt: 'Detalle de una asistencia con las secciones de Entrada y Salida, IP, dispositivo y mapa GPS',
+              },
+            ],
+          },
+          {
+            title: 'Modo quiosco (check-in compartido)',
+            description: [
+              'Asistencias → Modo quiosco abre una pantalla independiente pensada para una tablet o computadora compartida en la entrada del sitio de trabajo: reloj y fecha en grande, y una tarjeta para escanear una credencial RFID.',
+              'Sin lector RFID, "Identify Manually" abre el directorio de empleados en tarjetas con foto, filtrable por departamento en el panel lateral; al tocar la propia tarjeta se registra la entrada o salida de esa persona en ese momento.',
+            ],
+            screenshots: [
+              {
+                src: 'products/odoo/manual/empleado-asistencia/03-quiosco-escanear.jpg',
+                width: 1568,
+                height: 764,
+                alt: 'Pantalla del quiosco compartido con reloj, fecha y tarjeta para escanear la credencial',
+              },
+              {
+                src: 'products/odoo/manual/empleado-asistencia/04-quiosco-identificar.jpg',
+                width: 1568,
+                height: 764,
+                alt: 'Directorio de empleados en tarjetas, filtrable por departamento, para identificarse manualmente en el quiosco',
               },
             ],
           },
