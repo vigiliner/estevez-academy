@@ -2146,6 +2146,21 @@ const PRODUCTS: Product[] = [
           'Información general muestra un calendario mensual con quién de tu equipo está o estará ausente, coloreado según el estado (Validado, Por aprobar, Rechazado) — útil para planear antes de aprobar una solicitud nueva.',
         ],
       },
+      {
+        title: 'Reportes',
+        items: [
+          'Por empleado: la ausencias del equipo agrupadas por empleado y tipo, con filtros por estado (Por aprobar, Aprobado, Segunda aprobación) y departamento.',
+          'Por tipo: la misma información pero agrupada primero por tipo de tiempo personal.',
+          'Balance: una tabla dinámica (pivote) con un empleado por fila y un tipo de tiempo personal por columna, mostrando días y horas planeados/tomados de cada uno — la vista más completa para ver de un vistazo cómo está repartido el tiempo personal de todo el equipo.',
+        ],
+      },
+      {
+        title: 'Días festivos, días obligatorios y planes de acumulación',
+        paragraphs: [
+          'Configuración → Días festivos define periodos (como "Public Time Off") que no cuentan como día laborable para nadie en la empresa. Días obligatorios marca fechas en las que, si un empleado toma tiempo personal, se le descuenta ese día obligatorio además de los días que pidió.',
+          'Planes de acumulación define cómo un tipo de tiempo personal le va dando días a los empleados con el tiempo: un plan tiene una o más reglas escalonadas (por ejemplo, "después de 1 día: 1 día de vacaciones", "después de 4 años: 2 días", "después de 8 años: 3 días"), cada una con su propio límite máximo acumulable y su fecha de traspaso al siguiente periodo.',
+        ],
+      },
     ],
     technicalDoc: [
       {
@@ -2229,7 +2244,14 @@ const PRODUCTS: Product[] = [
             businessRules: [
               'Si el tipo elegido "Necesita asignación" y el empleado no tiene suficientes días asignados y aprobados, la solicitud no se puede completar hasta contar con esa asignación.',
             ],
-            pendingScreenshots: true,
+            screenshots: [
+              {
+                src: 'products/odoo/manual/empleado-tiempo/02-solicitar-tiempo-personal.jpg',
+                width: 1568,
+                height: 764,
+                alt: 'Formulario Nuevo tiempo personal con tipo, fechas y la tabla de Distribución por Períodos',
+              },
+            ],
           },
         ],
       },
@@ -2309,6 +2331,42 @@ const PRODUCTS: Product[] = [
                 width: 1519,
                 height: 784,
                 alt: 'Formulario de un tipo de tiempo personal con Código Para Reportes, Es Vacación y Es Tiempo por Tiempo',
+              },
+            ],
+          },
+          {
+            title: 'Consultar reportes',
+            description: [
+              'Reportes → Por empleado agrupa las ausencias del equipo por empleado y tipo, con filtros de estado (Por aprobar, Aprobado, Segunda aprobación) y departamento.',
+              'Reportes → Balance arma una tabla dinámica con un empleado por fila y un tipo de tiempo personal por columna, mostrando días y horas planeados/tomados de cada uno.',
+            ],
+            screenshots: [
+              {
+                src: 'products/odoo/manual/encargado-tiempo/06-reporte-por-empleado.jpg',
+                width: 1568,
+                height: 764,
+                alt: 'Reporte Por empleado agrupado por tipo de tiempo personal',
+              },
+              {
+                src: 'products/odoo/manual/encargado-tiempo/07-reporte-balance.jpg',
+                width: 1568,
+                height: 764,
+                alt: 'Reporte Balance en tabla dinámica con días y horas por empleado y tipo',
+              },
+            ],
+          },
+          {
+            title: 'Planes de acumulación, días festivos y días obligatorios',
+            description: [
+              'Configuración → Planes de acumulación define reglas escalonadas de cómo un tipo de tiempo personal le da días a los empleados según su antigüedad (por ejemplo: 1 día tras el primer día trabajado, 2 días a los 4 años, 3 días a los 8 años), cada regla con su propio límite acumulable y fecha de traspaso.',
+              'Configuración → Días festivos y Días obligatorios definen fechas especiales: un día festivo no cuenta como laborable para nadie; un día obligatorio descuenta ese día además de los solicitados si el empleado toma tiempo personal que lo cubre.',
+            ],
+            screenshots: [
+              {
+                src: 'products/odoo/manual/encargado-tiempo/08-plan-acumulacion.jpg',
+                width: 1568,
+                height: 764,
+                alt: 'Plan de acumulación con reglas escalonadas por años de antigüedad',
               },
             ],
           },
