@@ -63,7 +63,7 @@ import { SidebarIcon, SidebarItem } from '../../../shared/models/sidebar-item.mo
                     type="button"
                     (click)="toggleGroup(item.label)"
                     [attr.aria-expanded]="isGroupExpanded(item.label)"
-                    class="mt-5 flex w-full items-center gap-2.5 rounded-md px-2 py-1 text-xs font-semibold tracking-wide text-muted uppercase transition-colors duration-150 first:mt-0 hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                    class="group flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                   >
                     <ng-container
                       [ngTemplateOutlet]="sectionIcon"
@@ -71,12 +71,12 @@ import { SidebarIcon, SidebarItem } from '../../../shared/models/sidebar-item.mo
                     />
                     <span class="flex-1 text-left">{{ item.label }}</span>
                     <svg
-                      class="h-3.5 w-3.5 shrink-0 transition-transform duration-150"
+                      class="h-4 w-4 shrink-0 text-faint transition-all duration-150 group-hover:text-subtle"
                       [class.rotate-90]="isGroupExpanded(item.label)"
                       viewBox="0 0 24 24"
                       fill="none"
                       stroke="currentColor"
-                      stroke-width="2"
+                      stroke-width="1.5"
                       aria-hidden="true"
                     >
                       <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
