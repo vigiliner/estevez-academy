@@ -4,7 +4,9 @@
 
   <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
     @for (product of products(); track product.slug) {
-      <app-product-card [product]="product" />
+      <div [id]="'product-card-' + product.slug">
+        <app-product-card [product]="product" [highlighted]="highlightedSlug() === product.slug" />
+      </div>
     } @empty {
       <p class="text-muted">Aún no hay productos documentados.</p>
     }

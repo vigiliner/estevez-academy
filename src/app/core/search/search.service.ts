@@ -3,14 +3,10 @@ import { docSectionId } from '../../features/products/data/product-sidebar';
 import { ProductsService } from '../../features/products/data/products.service';
 import { DocSection, ManualRole, Product } from '../../shared/models/product.model';
 import { SearchResult, SearchResultKind } from '../../shared/models/search-result.model';
+import { normalizeText } from '../../shared/utils/normalize-text';
 
-const DIACRITICS_PATTERN = /[̀-ͯ]/g;
 const MAX_RESULTS = 8;
 const SNIPPET_MAX_LENGTH = 140;
-
-export function normalize(value: string): string {
-  return value.normalize('NFD').replace(DIACRITICS_PATTERN, '').toLowerCase();
-}
 
 function buildSnippet(text: string): string {
   const trimmed = text.trim();
@@ -92,14 +88,14 @@ function buildProductIndex(product: Product): SearchResult[] {
 }
 
 function scoreResult(result: SearchResult, term: string): number {
-  const title = normalize(result.title);
+  const title = normalizeText(result.title);
   if (title === term) {
     return 3;
   }
   if (title.includes(term)) {
     return 2;
   }
-  if (normalize(result.snippet).includes(term) || normalize(result.sectionLabel).includes(term)) {
+  if (normalizeText(result.snippet).includes(term) || normalizeText(result.sectionLabel).includes(term)) {
     return 1;
   }
   return 0;
@@ -140,7 +136,7 @@ export class SearchService {
   }
 
   private matchResults(query: string): SearchResult[] {
-    const term = normalize(query.trim());
+    const term = normalizeText(query.trim());
     if (!term) {
       return [];
     }

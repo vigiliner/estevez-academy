@@ -1,5 +1,6 @@
 import { Product } from '../../../shared/models/product.model';
 import { SidebarItem } from '../../../shared/models/sidebar-item.model';
+import { normalizeText } from '../../../shared/utils/normalize-text';
 import { slugify } from '../../../shared/utils/slugify';
 
 export function docSectionId(prefix: string, title: string): string {
@@ -7,6 +8,23 @@ export function docSectionId(prefix: string, title: string): string {
 }
 
 export const PRODUCT_GROUP_SEPARATOR = ' · ';
+
+/**
+ * True when `normalizedTerm` (already run through `normalize()`) equals the product's full name
+ * or, for a "Familia · Módulo" product, just its module name — so typing either "Odoo ERP ·
+ * Asistencia" or plain "Asistencia" matches the same product.
+ */
+export function matchesProductName(product: Product, normalizedTerm: string): boolean {
+  if (normalizedTerm === normalizeText(product.name)) {
+    return true;
+  }
+  const separatorIndex = product.name.indexOf(PRODUCT_GROUP_SEPARATOR);
+  if (separatorIndex === -1) {
+    return false;
+  }
+  const moduleName = product.name.slice(separatorIndex + PRODUCT_GROUP_SEPARATOR.length);
+  return normalizedTerm === normalizeText(moduleName);
+}
 
 /**
  * Groups products that share a "Familia · Módulo" name (e.g. "Odoo ERP · Empleados") under one

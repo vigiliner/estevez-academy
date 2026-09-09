@@ -12,28 +12,13 @@ import {
 import { NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SidebarService } from '../../core/layout/sidebar/sidebar.service';
-import { normalize, SearchService } from '../../core/search/search.service';
+import { SearchService } from '../../core/search/search.service';
 import { ProductCard } from '../../shared/ui/product-card/product-card';
-import {
-  buildProductListSidebarItems,
-  PRODUCT_GROUP_SEPARATOR,
-} from '../products/data/product-sidebar';
-import { Product } from '../../shared/models/product.model';
+import { normalizeText } from '../../shared/utils/normalize-text';
+import { buildProductListSidebarItems, matchesProductName } from '../products/data/product-sidebar';
 import { ProductsService } from '../products/data/products.service';
 
 const SCROLL_END_TOLERANCE_PX = 4;
-
-function matchesProductName(product: Product, normalizedTerm: string): boolean {
-  if (normalize(product.name) === normalizedTerm) {
-    return true;
-  }
-  const separatorIndex = product.name.indexOf(PRODUCT_GROUP_SEPARATOR);
-  if (separatorIndex === -1) {
-    return false;
-  }
-  const moduleName = product.name.slice(separatorIndex + PRODUCT_GROUP_SEPARATOR.length);
-  return normalize(moduleName) === normalizedTerm;
-}
 
 @Component({
   selector: 'app-home',
@@ -56,7 +41,7 @@ export class Home {
   protected readonly atEnd = signal(false);
 
   protected readonly highlightedSlug = computed<string | null>(() => {
-    const term = normalize(this.searchService.activeTerm());
+    const term = normalizeText(this.searchService.activeTerm());
     if (!term) {
       return null;
     }
