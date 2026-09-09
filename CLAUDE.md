@@ -6,15 +6,32 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Estevez Academy** es el sitio interno de documentación (base de conocimiento) de los productos de Estevez ERP. No es el producto en sí — es la plataforma donde se publica documentación funcional, técnica y manuales de usuario por rol (con capturas de pantalla) de cada producto de la empresa.
 
-## Producto documentado: Vigiliner
+## Productos documentados
 
-Actualmente es el único producto documentado en la Academy. Es una plataforma SaaS de rastreo GPS de flotillas vehiculares, multi-tenant (multi-empresa), con mapa en tiempo real, comandos remotos a dispositivos GPS (ej. Queclink GV55W) y control de acceso por rol: Super Administrador (cross-tenant), Admin de empresa, Monitorista, Cliente (solo visualización).
+Hay dos productos en la Academy, cada uno con sus propias tarjetas en `products.service.ts` (`PRODUCTS`):
+
+### Vigiliner
+
+Plataforma SaaS de rastreo GPS de flotillas vehiculares, multi-tenant (multi-empresa), con mapa en tiempo real, comandos remotos a dispositivos GPS (ej. Queclink GV55W) y control de acceso por rol: Super Administrador (cross-tenant), Admin de empresa, Monitorista, Cliente (solo visualización).
 
 Módulos de Vigiliner: Dashboard, Mapa General/Global, Unidades, Conductores (internos/externos), Usuarios, Geocercas, Incidencias, Alertas, Reportes (velocidad y detención, historial de comandos), más un panel Super Admin (Empresas, dispositivos GPS, inventario SIM, Configuración/catálogos). Un usuario o unidad puede asociarse a más de una empresa (multi-empresa / empresa operadora).
 
 Estado MVP de Vigiliner (a la fecha del último relevamiento):
 - Completo: auth, dashboard, mapa, unidades, conductores, usuarios/roles, geocercas (editor de polígonos), incidencias/alertas, reportes, panel super admin.
-- Parcial: soporte multi-empresa y empresa operadora (recién incorporado).
+- Parcial: soporte multi-empresa y empresa operadora.
+
+`slug: 'vigiliner'`, `status: 'disponible'`.
+
+### Odoo ERP (Estevez.Jor)
+
+Documentación del ERP interno de RRHH sobre Odoo 18 Community, con desarrollos propios de Estevez.Jor (`custom_addons/`) sobre módulos core de Odoo. A diferencia de Vigiliner, **no es un solo producto**: cada módulo del ERP tiene su propia tarjeta/manual independiente en `products.service.ts`, todas con `status: 'en-progreso'` (`statusLabel: 'Manual en construcción'`) y el mismo logo (`products/odoo-erp.png`). Un empleado puede tener roles distintos en cada módulo.
+
+- **`odoo-reclutamiento`** — proceso de contratación completo: Requisición de Personal (doble aprobación) → publicación de vacante → pipeline de postulantes (Primer Contacto → Primera Entrevista → Pruebas Psicométricas → Prueba de Manejo [solo puestos operativos] → Examen Médico → Contratado) → checklist de documentos. Roles: Solicitante, Aprobador, Reclutador, Instructor de manejo, Doctor. Modelos custom clave: `hr.requisition`, `hr.applicant.document`, `hr.applicant.stage.history`.
+- **`odoo-empleados`** — expediente completo del trabajador conforme a legislación laboral mexicana (RFC, CURP, NSS, contratos, vacaciones por antigüedad, actas administrativas, préstamos/anticipos). Jerarquía propia: Dirección → Departamento → Área → Puesto de trabajo → Empleado. Al contratar a un postulante de Reclutamiento, se convierte en Empleado. Roles: Empleado (autoservicio), Encargado de RRHH, Jefe directo/Aprobador.
+- **`odoo-asistencia`** — check-in/check-out con geolocalización, geocercas, reconocimiento facial/foto, IP y motivo; flujo de aprobación (Pendiente/Aprobado/Rechazado), cierre automático de asistencias olvidadas, dashboard de puntualidad y reportes Excel para nómina. Roles: Empleado, Encargado de Asistencia.
+- **`odoo-tiempo-personal`** — módulo estándar de Time Off de Odoo (vacaciones, permisos, incapacidades), conectado con la lógica de antigüedad de Empleados y el dashboard de Asistencia. Las Incapacidades tienen su propio módulo dedicado pero generan ausencias aquí automáticamente. Roles: Empleado, Jefe directo/Encargado de Tiempo Personal.
+
+Al agregar un módulo nuevo de Odoo (ej. Nómina), seguir el mismo patrón: una entrada nueva en `PRODUCTS` con su propio `slug`, `status: 'en-progreso'`, y no tocar sidebar/búsqueda/breadcrumbs (se derivan solos, ver más abajo).
 
 ## Comandos
 
@@ -39,7 +56,7 @@ Estado MVP de Vigiliner (a la fecha del último relevamiento):
   - `features/home`: landing con listado de productos.
   - `features/products`: listado, detalle (docs funcional/técnica) y manual por rol (`product-manual`, lazy-loaded). Las rutas de detalle/manual viven bajo `:slug` como hijas (`products.routes.ts`), con `data: { breadcrumb }` / `data: { breadcrumbParam }` para alimentar el breadcrumb (ver abajo).
   - `shared`: componentes UI reutilizables, modelos, pipes, utils.
-- Esta app en sí no tiene auth/roles — es contenido estático accesible a cualquier visitante (los roles descritos son los de Vigiliner, el producto documentado, no de la Academy).
+- Esta app en sí no tiene auth/roles — es contenido estático accesible a cualquier visitante (los roles descritos en el contenido son los de los productos documentados — Vigiliner, Odoo ERP —, no de la Academy).
 
 ### Principio recurrente: contenido primero, UI derivada
 
