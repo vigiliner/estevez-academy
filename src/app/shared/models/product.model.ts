@@ -23,6 +23,16 @@ export interface ManualScreenshot {
   readonly alt: string;
 }
 
+/**
+ * A screenshot picked from a specific group (a step's or section's own `screenshots`), so the
+ * lightbox that opens from it only lets you page through that same group — not every image on
+ * the page, which would mix screenshots from unrelated sections.
+ */
+export interface ScreenshotSelection {
+  readonly screenshots: readonly ManualScreenshot[];
+  readonly screenshot: ManualScreenshot;
+}
+
 export interface ManualStep {
   readonly title: string;
   readonly description: readonly string[];

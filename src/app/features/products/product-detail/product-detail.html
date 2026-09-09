@@ -109,10 +109,10 @@
     </section>
   </article>
 
-  @if (lightboxIndex() !== null) {
+  @if (lightboxSelection(); as selection) {
     <app-image-lightbox
-      [images]="allScreenshots()"
-      [startIndex]="lightboxIndex()!"
+      [images]="selection.screenshots"
+      [startIndex]="selection.screenshots.indexOf(selection.screenshot)"
       (closed)="closeLightbox()"
     />
   }

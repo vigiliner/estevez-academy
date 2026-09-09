@@ -17,7 +17,7 @@ import { HighlightPipe } from '../../../shared/pipes/highlight.pipe';
 import {
   PRODUCT_STATUS_BADGE_CLASSES,
   PRODUCT_STATUS_LABELS,
-  type ManualScreenshot,
+  type ScreenshotSelection,
 } from '../../../shared/models/product.model';
 import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
@@ -50,17 +50,7 @@ export class ProductDetail {
 
   protected readonly product = computed(() => this.productsService.findBySlug(this.slug()));
 
-  protected readonly allScreenshots = computed<readonly ManualScreenshot[]>(() => {
-    const product = this.product();
-    if (!product) {
-      return [];
-    }
-    return [...product.functionalDoc, ...product.technicalDoc].flatMap(
-      (section) => section.screenshots ?? [],
-    );
-  });
-
-  protected readonly lightboxIndex = signal<number | null>(null);
+  protected readonly lightboxSelection = signal<ScreenshotSelection | null>(null);
   protected readonly statusLabel = computed(() => {
     const product = this.product();
     return product ? (product.statusLabel ?? PRODUCT_STATUS_LABELS[product.status]) : '';
@@ -98,12 +88,11 @@ export class ProductDetail {
     });
   }
 
-  protected openLightbox(screenshot: ManualScreenshot): void {
-    const index = this.allScreenshots().indexOf(screenshot);
-    this.lightboxIndex.set(index === -1 ? 0 : index);
+  protected openLightbox(selection: ScreenshotSelection): void {
+    this.lightboxSelection.set(selection);
   }
 
   protected closeLightbox(): void {
-    this.lightboxIndex.set(null);
+    this.lightboxSelection.set(null);
   }
 }

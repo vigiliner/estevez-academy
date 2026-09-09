@@ -14,7 +14,7 @@ import { observeActiveSection } from '../../../core/layout/sidebar/section-scrol
 import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
 import { SearchService } from '../../../core/search/search.service';
 import { HighlightPipe } from '../../../shared/pipes/highlight.pipe';
-import type { ManualScreenshot } from '../../../shared/models/product.model';
+import type { ScreenshotSelection } from '../../../shared/models/product.model';
 import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
@@ -38,22 +38,7 @@ export class ProductManual {
 
   protected readonly product = computed(() => this.productsService.findBySlug(this.slug()));
 
-  protected readonly allScreenshots = computed<readonly ManualScreenshot[]>(() => {
-    const product = this.product();
-    if (!product) {
-      return [];
-    }
-    const commonShots = (product.manualCommonSteps ?? []).flatMap((step) => step.screenshots ?? []);
-    const roleShots = product.userManual.flatMap((role) =>
-      role.steps.flatMap((step) => step.screenshots ?? []),
-    );
-    const guideShots = (product.manualGuides ?? []).flatMap((guide) =>
-      guide.steps.flatMap((step) => (step.screenshot ? [step.screenshot] : [])),
-    );
-    return [...commonShots, ...roleShots, ...guideShots];
-  });
-
-  protected readonly lightboxIndex = signal<number | null>(null);
+  protected readonly lightboxSelection = signal<ScreenshotSelection | null>(null);
 
   private readonly sectionIds = computed(() => {
     const product = this.product();
@@ -80,13 +65,12 @@ export class ProductManual {
     });
   }
 
-  protected openLightbox(screenshot: ManualScreenshot): void {
-    const index = this.allScreenshots().indexOf(screenshot);
-    this.lightboxIndex.set(index === -1 ? 0 : index);
+  protected openLightbox(selection: ScreenshotSelection): void {
+    this.lightboxSelection.set(selection);
   }
 
   protected closeLightbox(): void {
-    this.lightboxIndex.set(null);
+    this.lightboxSelection.set(null);
   }
 
   protected commonAnchorId(title: string): string {

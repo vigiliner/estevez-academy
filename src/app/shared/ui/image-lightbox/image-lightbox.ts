@@ -57,7 +57,7 @@ import type { ManualScreenshot } from '../../models/product.model';
             [width]="current().width"
             [height]="current().height"
             [alt]="current().alt"
-            priority
+            fetchpriority="high"
             class="block max-w-none rounded-lg sm:h-auto sm:max-h-[75vh] sm:w-auto sm:max-w-[calc(100vw-2rem)] sm:object-contain"
           />
         </div>
