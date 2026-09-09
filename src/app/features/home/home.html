@@ -71,28 +71,91 @@
 </section>
 
 <section class="mx-auto max-w-6xl px-4 py-5" aria-labelledby="productos-heading">
-  <h2 id="productos-heading" class="text-2xl font-semibold text-heading">Productos</h2>
-  <div class="mt-3 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-    @for (product of products(); track product.slug) {
-      <app-product-card [product]="product" />
-    } @empty {
-      <p class="text-muted">Aún no hay productos documentados.</p>
+  <div class="flex items-center justify-between gap-4">
+    <h2 id="productos-heading" class="text-2xl font-semibold text-heading">Productos</h2>
+    @if (products().length) {
+      <div class="flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          (click)="scrollByCards(-1)"
+          [disabled]="atStart()"
+          aria-label="Producto anterior"
+          class="rounded-full border-2 border-faint bg-surface-alt p-2.5 text-body shadow-sm transition-colors duration-150 hover:border-accent hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-faint disabled:hover:bg-surface-alt disabled:hover:text-body focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" />
+          </svg>
+        </button>
+        <button
+          type="button"
+          (click)="scrollByCards(1)"
+          [disabled]="atEnd()"
+          aria-label="Siguiente producto"
+          class="rounded-full border-2 border-faint bg-surface-alt p-2.5 text-body shadow-sm transition-colors duration-150 hover:border-accent hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-faint disabled:hover:bg-surface-alt disabled:hover:text-body focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+        >
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+          </svg>
+        </button>
+      </div>
     }
   </div>
 
   <div
-    class="mt-4 flex items-center gap-3 rounded-xl border border-dashed border-border-subtle bg-surface-alt px-4 py-3"
+    #track
+    (scroll)="updateScrollState()"
+    role="region"
+    aria-label="Lista de productos, desplazable horizontalmente"
+    tabindex="0"
+    class="mt-3 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 [&::-webkit-scrollbar]:hidden"
   >
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.5"
-      class="h-5 w-5 shrink-0 text-subtle"
-      aria-hidden="true"
-    >
-      <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
-    </svg>
-    <p class="text-sm text-muted">Seguimos sumando más productos de Estevez a nuestro Academy.</p>
+    @for (product of products(); track product.slug) {
+      <div
+        [id]="'product-card-' + product.slug"
+        class="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
+      >
+        <app-product-card
+          [product]="product"
+          [highlighted]="highlightedSlug() === product.slug"
+          class="block h-full"
+        />
+      </div>
+    } @empty {
+      <p class="text-muted">Aún no hay productos documentados.</p>
+    }
+
+    <div class="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]">
+      <div
+        class="flex h-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border-subtle bg-surface-alt p-6 text-center"
+      >
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          class="h-6 w-6 shrink-0 text-subtle"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+        </svg>
+        <p class="text-sm text-muted">
+          Seguimos sumando más productos de Estevez a nuestro Academy.
+        </p>
+      </div>
+    </div>
   </div>
 </section>

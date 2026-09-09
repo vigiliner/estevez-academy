@@ -8,7 +8,7 @@ const DIACRITICS_PATTERN = /[̀-ͯ]/g;
 const MAX_RESULTS = 8;
 const SNIPPET_MAX_LENGTH = 140;
 
-function normalize(value: string): string {
+export function normalize(value: string): string {
   return value.normalize('NFD').replace(DIACRITICS_PATTERN, '').toLowerCase();
 }
 

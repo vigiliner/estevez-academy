@@ -6,14 +6,39 @@ export function docSectionId(prefix: string, title: string): string {
   return `${prefix}-${slugify(title)}`;
 }
 
+export const PRODUCT_GROUP_SEPARATOR = ' · ';
+
+/**
+ * Groups products that share a "Familia · Módulo" name (e.g. "Odoo ERP · Empleados") under one
+ * collapsible-looking parent, so the sidebar shows the short module name instead of the full,
+ * often-truncated product name. Products without the separator stay as flat top-level items.
+ */
 export function buildProductListSidebarItems(products: readonly Product[]): SidebarItem[] {
-  return products
-    .filter((product) => product.status !== 'proximamente')
-    .map((product) => ({
-      label: product.name,
-      routerLink: ['/productos', product.slug],
-      icon: 'package',
-    }));
+  const items: SidebarItem[] = [];
+  const groupIndexByName = new Map<string, number>();
+
+  for (const product of products.filter((product) => product.status !== 'proximamente')) {
+    const separatorIndex = product.name.indexOf(PRODUCT_GROUP_SEPARATOR);
+    if (separatorIndex === -1) {
+      items.push({ label: product.name, routerLink: ['/productos', product.slug], icon: 'package' });
+      continue;
+    }
+
+    const groupName = product.name.slice(0, separatorIndex);
+    const moduleLabel = product.name.slice(separatorIndex + PRODUCT_GROUP_SEPARATOR.length);
+    const child: SidebarItem = { label: moduleLabel, routerLink: ['/productos', product.slug] };
+
+    const existingIndex = groupIndexByName.get(groupName);
+    if (existingIndex === undefined) {
+      groupIndexByName.set(groupName, items.length);
+      items.push({ label: groupName, icon: 'package', collapsible: true, children: [child] });
+    } else {
+      const group = items[existingIndex];
+      items[existingIndex] = { ...group, children: [...(group.children ?? []), child] };
+    }
+  }
+
+  return items;
 }
 
 export function buildProductSidebarItems(product: Product): SidebarItem[] {

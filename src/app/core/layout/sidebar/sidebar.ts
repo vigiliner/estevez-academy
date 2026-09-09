@@ -1,5 +1,5 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { SidebarIcon, SidebarItem } from '../../../shared/models/sidebar-item.model';
 
@@ -58,48 +58,91 @@ import { SidebarIcon, SidebarItem } from '../../../shared/models/sidebar-item.mo
           @for (item of items(); track item.label) {
             <li>
               @if (item.children?.length) {
-                <p
-                  class="mt-5 flex items-center gap-2.5 px-2 py-1 text-xs font-semibold tracking-wide text-muted uppercase first:mt-0"
-                >
-                  <ng-container
-                    [ngTemplateOutlet]="sectionIcon"
-                    [ngTemplateOutletContext]="{ name: item.icon }"
-                  />
-                  {{ item.label }}
-                </p>
+                @if (item.collapsible) {
+                  <button
+                    type="button"
+                    (click)="toggleGroup(item.label)"
+                    [attr.aria-expanded]="isGroupExpanded(item.label)"
+                    class="mt-5 flex w-full items-center gap-2.5 rounded-md px-2 py-1 text-xs font-semibold tracking-wide text-muted uppercase transition-colors duration-150 first:mt-0 hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="sectionIcon"
+                      [ngTemplateOutletContext]="{ name: item.icon }"
+                    />
+                    <span class="flex-1 text-left">{{ item.label }}</span>
+                    <svg
+                      class="h-3.5 w-3.5 shrink-0 transition-transform duration-150"
+                      [class.rotate-90]="isGroupExpanded(item.label)"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2"
+                      aria-hidden="true"
+                    >
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                    </svg>
+                  </button>
+                } @else {
+                  <p
+                    class="mt-5 flex items-center gap-2.5 px-2 py-1 text-xs font-semibold tracking-wide text-muted uppercase first:mt-0"
+                  >
+                    <ng-container
+                      [ngTemplateOutlet]="sectionIcon"
+                      [ngTemplateOutletContext]="{ name: item.icon }"
+                    />
+                    {{ item.label }}
+                  </p>
+                }
+                @if (!item.collapsible || isGroupExpanded(item.label)) {
                 <ul class="mt-1 ml-2 space-y-0.5 border-l border-border-subtle pl-3">
                   @for (child of item.children; track child.label) {
                     <li>
-                      <a
-                        [routerLink]="child.routerLink ?? []"
-                        [fragment]="child.fragment"
-                        (click)="onChildClick(child)"
-                        class="block rounded-md px-2.5 py-1.5 text-sm text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-                        [class.bg-accent-muted]="isChildActive(child)"
-                        [class.text-accent]="isChildActive(child)"
-                        [attr.aria-current]="isChildActive(child) ? 'location' : null"
-                      >
-                        {{ child.label }}
-                      </a>
+                      @if (child.fragment) {
+                        <a
+                          [routerLink]="child.routerLink ?? []"
+                          [fragment]="child.fragment"
+                          (click)="onChildClick(child)"
+                          class="block rounded-md px-2.5 py-1.5 text-sm text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          [class.bg-accent-muted]="isChildActive(child)"
+                          [class.text-accent]="isChildActive(child)"
+                          [attr.aria-current]="isChildActive(child) ? 'location' : null"
+                        >
+                          {{ child.label }}
+                        </a>
+                      } @else {
+                        <a
+                          [routerLink]="child.routerLink ?? []"
+                          (click)="closeRequested.emit()"
+                          routerLinkActive="bg-accent-muted text-accent"
+                          [routerLinkActiveOptions]="{ exact: true }"
+                          class="block rounded-md px-2.5 py-1.5 text-sm text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                        >
+                          {{ child.label }}
+                        </a>
+                      }
                     </li>
                   }
                 </ul>
+                }
               } @else {
                 <a
                   [routerLink]="item.routerLink ?? []"
                   [fragment]="item.fragment"
+                  [title]="item.label"
                   (click)="closeRequested.emit()"
                   routerLinkActive="bg-accent-muted text-accent"
                   [routerLinkActiveOptions]="{ exact: true }"
-                  class="group flex items-center gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  class="group flex items-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                 >
-                  <ng-container
-                    [ngTemplateOutlet]="sectionIcon"
-                    [ngTemplateOutletContext]="{ name: item.icon }"
-                  />
-                  <span class="truncate">{{ item.label }}</span>
+                  <span class="mt-0.5">
+                    <ng-container
+                      [ngTemplateOutlet]="sectionIcon"
+                      [ngTemplateOutletContext]="{ name: item.icon }"
+                    />
+                  </span>
+                  <span class="line-clamp-2 min-w-0 flex-1 break-words">{{ item.label }}</span>
                   <svg
-                    class="ml-auto h-4 w-4 shrink-0 text-faint transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-subtle"
+                    class="mt-0.5 ml-auto h-4 w-4 shrink-0 text-faint transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-subtle"
                     viewBox="0 0 24 24"
                     fill="none"
                     stroke="currentColor"
@@ -134,6 +177,31 @@ export class Sidebar {
   readonly fragmentActivated = output<string>();
 
   protected readonly currentYear = new Date().getFullYear();
+  private readonly expandedGroups = signal(new Set<string>());
+
+  constructor() {
+    // A brand-new items array means a new page — collapse groups back to their default state.
+    effect(() => {
+      this.items();
+      this.expandedGroups.set(new Set());
+    });
+  }
+
+  protected isGroupExpanded(label: string): boolean {
+    return this.expandedGroups().has(label);
+  }
+
+  protected toggleGroup(label: string): void {
+    this.expandedGroups.update((current) => {
+      const next = new Set(current);
+      if (next.has(label)) {
+        next.delete(label);
+      } else {
+        next.add(label);
+      }
+      return next;
+    });
+  }
 
   protected isChildActive(child: SidebarItem): boolean {
     return !!child.fragment && child.fragment === this.activeFragment();
