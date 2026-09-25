@@ -1,7 +1,24 @@
 import { NgTemplateOutlet } from '@angular/common';
-import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
-import { RouterLink, RouterLinkActive } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  effect,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+  viewChildren,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive } from '@angular/router';
+import { filter } from 'rxjs';
 import { SidebarIcon, SidebarItem } from '../../../shared/models/sidebar-item.model';
+
+/** Class the active anchor ends up with, whether via `routerLinkActive` or a manual `[class.bg-accent-muted]` binding — used as the signal for "this is the active link" when measuring the indicator. */
+const ACTIVE_LINK_CLASS = 'bg-accent-muted';
 
 @Component({
   selector: 'app-sidebar',
@@ -25,10 +42,18 @@ import { SidebarIcon, SidebarItem } from '../../../shared/models/sidebar-item.mo
 
     <div class="flex h-full flex-col">
       <nav
+        #navRoot
         id="app-sidebar-nav"
-        class="min-h-0 flex-1 overflow-y-auto p-4"
+        class="relative min-h-0 flex-1 overflow-y-auto p-4"
         [attr.aria-label]="title() || 'Navegación secundaria'"
       >
+        <span
+          aria-hidden="true"
+          class="pointer-events-none absolute left-0 w-0.5 rounded-full bg-accent transition-[top,height,opacity] duration-200 ease-out"
+          [class.opacity-0]="!indicatorRect()"
+          [style.top.px]="indicatorRect()?.top ?? 0"
+          [style.height.px]="indicatorRect()?.height ?? 0"
+        ></span>
         <div class="mb-3 flex items-center justify-between">
           @if (title()) {
             <p class="px-2 text-xs font-semibold tracking-wider text-muted uppercase">
@@ -99,6 +124,7 @@ import { SidebarIcon, SidebarItem } from '../../../shared/models/sidebar-item.mo
                     <li>
                       @if (child.fragment) {
                         <a
+                          #navLink
                           [routerLink]="child.routerLink ?? []"
                           [fragment]="child.fragment"
                           (click)="onChildClick(child)"
@@ -111,6 +137,7 @@ import { SidebarIcon, SidebarItem } from '../../../shared/models/sidebar-item.mo
                         </a>
                       } @else {
                         <a
+                          #navLink
                           [routerLink]="child.routerLink ?? []"
                           (click)="closeRequested.emit()"
                           routerLinkActive="bg-accent-muted text-accent"
@@ -126,6 +153,7 @@ import { SidebarIcon, SidebarItem } from '../../../shared/models/sidebar-item.mo
                 }
               } @else {
                 <a
+                  #navLink
                   [routerLink]="item.routerLink ?? []"
                   [fragment]="item.fragment"
                   [title]="item.label"
@@ -179,12 +207,41 @@ export class Sidebar {
   protected readonly currentYear = new Date().getFullYear();
   private readonly expandedGroups = signal(new Set<string>());
 
+  private readonly router = inject(Router);
+  private readonly navRoot = viewChild<ElementRef<HTMLElement>>('navRoot');
+  private readonly navLinks = viewChildren<ElementRef<HTMLAnchorElement>>('navLink');
+  private readonly navigationEnd = toSignal(
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)),
+  );
+
+  protected readonly indicatorRect = signal<{ top: number; height: number } | null>(null);
+
   constructor() {
     // A brand-new items array means a new page — collapse groups back to their default state.
     effect(() => {
       this.items();
       this.expandedGroups.set(new Set());
     });
+
+    // Re-measure the active link whenever the page, the scroll-spy fragment, a group's
+    // expanded state, or the route itself changes — any of those can move the active item.
+    afterRenderEffect(() => {
+      this.items();
+      this.activeFragment();
+      this.expandedGroups();
+      this.navigationEnd();
+      this.updateIndicator();
+    });
+  }
+
+  private updateIndicator(): void {
+    const active = this.navLinks().find((ref) => ref.nativeElement.classList.contains(ACTIVE_LINK_CLASS));
+    if (!this.navRoot() || !active) {
+      this.indicatorRect.set(null);
+      return;
+    }
+    const link = active.nativeElement;
+    this.indicatorRect.set({ top: link.offsetTop, height: link.offsetHeight });
   }
 
   protected isGroupExpanded(label: string): boolean {

@@ -1,16 +1,32 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { Breadcrumbs } from '../breadcrumbs/breadcrumbs';
 import { Header } from '../header/header';
 import { Sidebar } from '../sidebar/sidebar';
 import { SidebarService } from '../sidebar/sidebar.service';
 
 const SCROLL_ELEVATION_THRESHOLD = 8;
+/** Below this scrollable overflow (px), the page is effectively not scrollable — hide the bar instead of showing a stuck sliver. */
+const MIN_SCROLLABLE_OVERFLOW = 24;
+/** Scroll distance (px) past which the "back to top" button appears. */
+const BACK_TO_TOP_THRESHOLD = 480;
 
 @Component({
   selector: 'app-shell',
   imports: [RouterOutlet, Header, Sidebar, Breadcrumbs],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { '(window:resize)': 'onWindowResize()' },
   template: `
     <a
       href="#main-content"
@@ -41,11 +57,42 @@ const SCROLL_ELEVATION_THRESHOLD = 8;
         <div class="flex min-w-0 flex-1 flex-col">
           <app-breadcrumbs class="shrink-0" />
           <main
+            #main
             id="main-content"
             class="min-w-0 flex-1 overflow-y-auto"
             (scroll)="onMainScroll($event)"
           >
+            @if (readingProgressVisible()) {
+              <div
+                class="sticky top-0 z-10 h-0.75 bg-border-subtle"
+                role="progressbar"
+                aria-label="Progreso de lectura"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                [attr.aria-valuenow]="readingProgressPercent()"
+              >
+                <div
+                  class="h-full bg-accent transition-[width] duration-150 ease-out"
+                  [style.width.%]="readingProgressPercent()"
+                ></div>
+              </div>
+            }
             <router-outlet />
+            <button
+              type="button"
+              (click)="scrollToTop()"
+              aria-label="Volver arriba"
+              [attr.tabindex]="showBackToTop() ? null : -1"
+              [attr.aria-hidden]="!showBackToTop()"
+              class="fixed right-4 bottom-6 z-20 flex h-11 w-11 items-center justify-center rounded-full bg-blue-600 text-white shadow-lg transition-all duration-200 hover:bg-blue-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-canvas sm:right-6"
+              [class.opacity-0]="!showBackToTop()"
+              [class.pointer-events-none]="!showBackToTop()"
+              [class.translate-y-2]="!showBackToTop()"
+            >
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+              </svg>
+            </button>
           </main>
         </div>
       </div>
@@ -55,9 +102,58 @@ const SCROLL_ELEVATION_THRESHOLD = 8;
 export class Shell {
   protected readonly sidebarService = inject(SidebarService);
   protected readonly mainScrolled = signal(false);
+  protected readonly showBackToTop = signal(false);
+
+  private readonly router = inject(Router);
+  private readonly main = viewChild<ElementRef<HTMLElement>>('main');
+  private readonly readingProgress = signal(0);
+  private readonly scrollableOverflow = signal(0);
+  /** Only used to retrigger measurement below — each new page can have a different content height. */
+  private readonly navigationEnd = toSignal(
+    this.router.events.pipe(filter((event) => event instanceof NavigationEnd)),
+  );
+
+  protected readonly readingProgressVisible = computed(
+    () => this.scrollableOverflow() > MIN_SCROLLABLE_OVERFLOW,
+  );
+  protected readonly readingProgressPercent = computed(() => this.readingProgress() * 100);
+
+  constructor() {
+    afterRenderEffect(() => {
+      this.navigationEnd();
+      const el = this.main()?.nativeElement;
+      if (el) {
+        this.updateReadingProgress(el);
+      }
+    });
+  }
 
   protected onMainScroll(event: Event): void {
-    const scrollTop = (event.target as HTMLElement).scrollTop;
-    this.mainScrolled.set(scrollTop > SCROLL_ELEVATION_THRESHOLD);
+    const el = event.target as HTMLElement;
+    this.mainScrolled.set(el.scrollTop > SCROLL_ELEVATION_THRESHOLD);
+    this.showBackToTop.set(el.scrollTop > BACK_TO_TOP_THRESHOLD);
+    this.updateReadingProgress(el);
+  }
+
+  protected scrollToTop(): void {
+    const el = this.main()?.nativeElement;
+    if (!el) {
+      return;
+    }
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    el.scrollTo({ top: 0, behavior: reduceMotion ? 'auto' : 'smooth' });
+  }
+
+  protected onWindowResize(): void {
+    const el = this.main()?.nativeElement;
+    if (el) {
+      this.updateReadingProgress(el);
+    }
+  }
+
+  private updateReadingProgress(el: HTMLElement): void {
+    const overflow = el.scrollHeight - el.clientHeight;
+    this.scrollableOverflow.set(overflow);
+    this.readingProgress.set(overflow > 0 ? Math.min(1, Math.max(0, el.scrollTop / overflow)) : 0);
   }
 }

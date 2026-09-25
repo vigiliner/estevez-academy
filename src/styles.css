@@ -89,9 +89,24 @@ html {
   }
 }
 
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .animate-dropdown-in {
     animation: dropdown-in 150ms ease-out;
+  }
+
+  .animate-fade-in-up {
+    animation: fade-in-up 500ms ease-out both;
   }
 
   /* Smooths the light/dark switch instead of an instant color snap. */

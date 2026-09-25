@@ -20,7 +20,7 @@
   <div
     class="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-5 sm:py-6 lg:grid-cols-[1.4fr_1fr]"
   >
-    <div class="text-center lg:text-left">
+    <div class="animate-fade-in-up text-center lg:text-left">
       <span
         class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-sm font-medium text-cyan-300 backdrop-blur"
       >
@@ -52,7 +52,7 @@
     </div>
 
     <div class="hidden sm:flex sm:justify-center lg:justify-end">
-      <div class="relative">
+      <div class="animate-fade-in-up relative [animation-delay:120ms]">
         <div
           aria-hidden="true"
           class="absolute inset-0 -z-10 scale-110 rounded-full bg-linear-to-tr from-blue-500/40 to-cyan-400/30 blur-2xl"
@@ -121,12 +121,13 @@
     role="region"
     aria-label="Lista de productos, desplazable horizontalmente"
     tabindex="0"
-    class="mt-3 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pb-2 [scrollbar-width:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 [&::-webkit-scrollbar]:hidden"
+    class="mt-1 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pt-2 pb-2 [scrollbar-width:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 [&::-webkit-scrollbar]:hidden"
   >
     @for (product of products(); track product.slug) {
       <div
         [id]="'product-card-' + product.slug"
-        class="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
+        class="animate-fade-in-up w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
+        [style.animation-delay.ms]="$index * 60"
       >
         <app-product-card
           [product]="product"
@@ -138,7 +139,10 @@
       <p class="text-muted">Aún no hay productos documentados.</p>
     }
 
-    <div class="w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]">
+    <div
+      class="animate-fade-in-up w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
+      [style.animation-delay.ms]="products().length * 60"
+    >
       <div
         class="flex h-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border-subtle bg-surface-alt p-6 text-center"
       >

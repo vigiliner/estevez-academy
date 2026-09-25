@@ -16,6 +16,7 @@ import { SearchService } from '../../../core/search/search.service';
 import { HighlightPipe } from '../../../shared/pipes/highlight.pipe';
 import type { ScreenshotSelection } from '../../../shared/models/product.model';
 import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox';
+import { ManualStepList } from '../../../shared/ui/manual-step-list/manual-step-list';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
 import { slugify } from '../../../shared/utils/slugify';
@@ -24,7 +25,7 @@ import { ProductsService } from '../data/products.service';
 
 @Component({
   selector: 'app-product-manual',
-  imports: [RouterLink, HighlightPipe, ImageLightbox, ScreenshotBlock, ProductNotFound],
+  imports: [RouterLink, HighlightPipe, ImageLightbox, ScreenshotBlock, ManualStepList, ProductNotFound],
   templateUrl: './product-manual.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -71,9 +72,5 @@ export class ProductManual {
 
   protected closeLightbox(): void {
     this.lightboxSelection.set(null);
-  }
-
-  protected commonAnchorId(title: string): string {
-    return `comun-${slugify(title)}`;
   }
 }
