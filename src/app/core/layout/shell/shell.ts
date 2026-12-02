@@ -47,6 +47,7 @@ const BACK_TO_TOP_THRESHOLD = 480;
         <app-sidebar
           [title]="sidebarService.title()"
           [items]="sidebarService.items()"
+          [switcher]="sidebarService.switcher()"
           [activeFragment]="sidebarService.activeFragment()"
           (closeRequested)="sidebarService.closeMobile()"
           (fragmentActivated)="sidebarService.activateFragment($event)"

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import {
   MODULE_ICON_PATHS,
@@ -6,6 +6,8 @@ import {
   PRODUCT_STATUS_LABELS,
   Product,
 } from '../../../shared/models/product.model';
+import { ReadingProgressService } from '../../../core/reading-progress/reading-progress.service';
+import { productSectionKeys } from '../data/product-sidebar';
 
 /**
  * One module inside a family page. The module name is the card's main link, stretched over the
@@ -38,6 +40,41 @@ import {
             </svg>
           }
         </span>
+        <!-- Reading progress sits in the header row's empty corner, so the card keeps its height -->
+        @if (readPercent() === 100) {
+          <span
+            class="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-emerald-950 dark:text-emerald-400 dark:ring-emerald-400/20"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path
+                fill-rule="evenodd"
+                d="M10 18a8 8 0 1 0 0-16 8 8 0 0 0 0 16Zm3.857-9.809a.75.75 0 0 0-1.214-.882l-3.483 4.79-1.88-1.88a.75.75 0 1 0-1.06 1.061l2.5 2.5a.75.75 0 0 0 1.137-.089l4-5.5Z"
+                clip-rule="evenodd"
+              />
+            </svg>
+            Leído
+          </span>
+        } @else if (readPercent() > 0) {
+          <span
+            class="ml-auto inline-flex shrink-0 items-center gap-1.5 text-xs font-medium text-muted tabular-nums"
+          >
+            <svg class="h-5 w-5 -rotate-90" viewBox="0 0 20 20" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" fill="none" stroke-width="2.5" class="stroke-border" />
+              <circle
+                cx="10"
+                cy="10"
+                r="7"
+                fill="none"
+                stroke-width="2.5"
+                stroke-linecap="round"
+                class="stroke-emerald-500"
+                [attr.stroke-dasharray]="RING_LENGTH"
+                [attr.stroke-dashoffset]="RING_LENGTH * (1 - readPercent() / 100)"
+              />
+            </svg>
+            {{ readPercent() }} % leído
+          </span>
+        }
         @if (product().status !== 'disponible') {
           <span
             class="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
@@ -112,6 +149,21 @@ import {
 })
 export class ModuleCard {
   readonly product = input.required<Product>();
+
+  /** Circumference of the progress ring (r = 7). */
+  protected readonly RING_LENGTH = 2 * Math.PI * 7;
+
+  private readonly readingProgress = inject(ReadingProgressService);
+  private readonly sectionKeys = computed(() => productSectionKeys(this.product()));
+  /** Share of this module's sections (docs and manual) the reader has read, 0–100. */
+  protected readonly readPercent = computed(() => {
+    const keys = this.sectionKeys();
+    if (!keys.length) {
+      return 0;
+    }
+    const read = this.readingProgress.read();
+    return Math.round((keys.filter((key) => read.has(key)).length / keys.length) * 100);
+  });
 
   protected readonly iconPath = computed(() => {
     const icon = this.product().moduleIcon;

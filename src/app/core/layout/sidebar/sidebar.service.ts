@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { SidebarItem } from '../../../shared/models/sidebar-item.model';
+import { SidebarItem, SidebarSwitcher } from '../../../shared/models/sidebar-item.model';
 
 const MANUAL_OVERRIDE_MS = 500;
 
@@ -7,18 +7,21 @@ const MANUAL_OVERRIDE_MS = 500;
 export class SidebarService {
   private readonly itemsSignal = signal<readonly SidebarItem[]>([]);
   private readonly titleSignal = signal<string | undefined>(undefined);
+  private readonly switcherSignal = signal<SidebarSwitcher | undefined>(undefined);
   private readonly activeFragmentSignal = signal<string | null>(null);
   private readonly mobileOpenSignal = signal(false);
   private manualOverrideUntil = 0;
 
   readonly items = this.itemsSignal.asReadonly();
   readonly title = this.titleSignal.asReadonly();
+  readonly switcher = this.switcherSignal.asReadonly();
   readonly activeFragment = this.activeFragmentSignal.asReadonly();
   readonly mobileOpen = this.mobileOpenSignal.asReadonly();
 
-  setItems(items: readonly SidebarItem[], title?: string): void {
+  setItems(items: readonly SidebarItem[], title?: string, switcher?: SidebarSwitcher): void {
     this.itemsSignal.set(items);
     this.titleSignal.set(title);
+    this.switcherSignal.set(switcher);
     this.activeFragmentSignal.set(null);
     this.manualOverrideUntil = 0;
     this.mobileOpenSignal.set(false);

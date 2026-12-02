@@ -21,7 +21,7 @@ import { PageHero } from '../../../shared/ui/page-hero/page-hero';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
 import { slugify } from '../../../shared/utils/slugify';
-import { buildProductSidebarItems } from '../data/product-sidebar';
+import { buildModuleSwitcher, buildProductSidebarItems } from '../data/product-sidebar';
 import { ProductsService } from '../data/products.service';
 
 @Component({
@@ -54,7 +54,14 @@ export class ProductManual {
   constructor() {
     effect(() => {
       const product = this.product();
-      this.sidebarService.setItems(product ? buildProductSidebarItems(product) : [], product?.name);
+      const family = product?.familySlug;
+      this.sidebarService.setItems(
+        product ? buildProductSidebarItems(product) : [],
+        product?.name,
+        product && family
+          ? buildModuleSwitcher(product, this.productsService.modulesOf(family), 'manual')
+          : undefined,
+      );
     });
 
     afterRenderEffect((onCleanup) => {

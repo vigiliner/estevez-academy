@@ -1,5 +1,6 @@
-import { CatalogEntry, Product } from '../../../shared/models/product.model';
-import { SidebarItem } from '../../../shared/models/sidebar-item.model';
+import { CatalogEntry, MODULE_ICON_PATHS, Product } from '../../../shared/models/product.model';
+import { SidebarItem, SidebarSwitcher } from '../../../shared/models/sidebar-item.model';
+import { ReadingProgressService } from '../../../core/reading-progress/reading-progress.service';
 import { normalizeText } from '../../../shared/utils/normalize-text';
 import { slugify } from '../../../shared/utils/slugify';
 
@@ -94,10 +95,12 @@ export function buildProductSidebarItems(product: Product): SidebarItem[] {
     items.push({
       label: 'Documentación funcional',
       icon: 'book-open',
-      children: product.functionalDoc.map((section) => ({
+      collapsible: true,
+      children: product.functionalDoc.map((section, index) => ({
         label: section.title,
         routerLink: detailLink,
         fragment: docSectionId('func', section.title),
+        marker: `${index + 1}`,
       })),
     });
   }
@@ -106,10 +109,12 @@ export function buildProductSidebarItems(product: Product): SidebarItem[] {
     items.push({
       label: 'Documentación técnica',
       icon: 'code',
-      children: product.technicalDoc.map((section) => ({
+      collapsible: true,
+      children: product.technicalDoc.map((section, index) => ({
         label: section.title,
         routerLink: detailLink,
         fragment: docSectionId('tec', section.title),
+        marker: `${index + 1}`,
       })),
     });
   }
@@ -117,39 +122,91 @@ export function buildProductSidebarItems(product: Product): SidebarItem[] {
   if (product.userManual.length) {
     const manualLink = [...detailLink, 'manual'];
     const children: SidebarItem[] = [
-      { label: 'Matriz de capacidades', routerLink: manualLink, fragment: 'resumen' },
+      {
+        label: 'Matriz de capacidades',
+        routerLink: manualLink,
+        fragment: 'resumen',
+        glyph: 'squares',
+      },
     ];
 
     if (product.manualCommonSteps?.length) {
       children.push(
-        ...product.manualCommonSteps.map((step) => ({
+        ...product.manualCommonSteps.map((step, index) => ({
           label: step.title,
           routerLink: manualLink,
           fragment: `comun-${slugify(step.title)}`,
+          marker: `${index + 1}`,
+          heading: index === 0 ? 'Para todos los roles' : undefined,
         })),
       );
     }
 
     children.push(
-      ...product.userManual.map((role) => ({
+      ...product.userManual.map((role, index) => ({
         label: role.name,
         routerLink: manualLink,
         fragment: `rol-${role.id}`,
+        glyph: 'user' as const,
+        heading: index === 0 ? 'Por rol' : undefined,
       })),
     );
 
     if (product.manualGuides?.length) {
       children.push(
-        ...product.manualGuides.map((guide) => ({
+        ...product.manualGuides.map((guide, index) => ({
           label: guide.title,
           routerLink: manualLink,
           fragment: `guia-${guide.id}`,
+          glyph: 'bolt' as const,
+          heading: index === 0 ? 'Guías paso a paso' : undefined,
         })),
       );
     }
 
-    items.push({ label: 'Manual de usuario', icon: 'users', children });
+    items.push({ label: 'Manual de usuario', icon: 'academic-cap', collapsible: true, children });
   }
 
   return items;
+}
+
+/**
+ * Module switcher for a family module's pages: one tile per module of the family, in journey
+ * order, linking to the same page (documentation or manual) of each sibling. Standalone products
+ * get none.
+ */
+export function buildModuleSwitcher(
+  product: Product,
+  modules: readonly Product[],
+  page: 'detail' | 'manual',
+): SidebarSwitcher | undefined {
+  if (!product.familySlug || modules.length < 2) {
+    return undefined;
+  }
+  return {
+    label: 'Módulos del recorrido',
+    items: modules.map((module, index) => ({
+      label: `Etapa ${index + 1}: ${module.moduleName ?? module.name}`,
+      routerLink:
+        page === 'manual' && module.userManual.length
+          ? ['/productos', module.slug, 'manual']
+          : ['/productos', module.slug],
+      iconPath: module.moduleIcon ? MODULE_ICON_PATHS[module.moduleIcon] : '',
+      active: module.slug === product.slug,
+    })),
+  };
+}
+
+/**
+ * Reading-progress keys of every section a product has in the sidebar (docs and manual), so a card
+ * can show how much of that product the reader has already read.
+ */
+export function productSectionKeys(product: Product): string[] {
+  return buildProductSidebarItems(product).flatMap((group) =>
+    (group.children ?? []).flatMap((child) =>
+      child.fragment && child.routerLink
+        ? [ReadingProgressService.sectionKey(child.routerLink, child.fragment)]
+        : [],
+    ),
+  );
 }
