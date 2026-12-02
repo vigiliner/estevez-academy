@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { docSectionId } from '../../features/products/data/product-sidebar';
 import { ProductsService } from '../../features/products/data/products.service';
-import { DocSection, ManualRole, Product } from '../../shared/models/product.model';
+import { DocSection, EasyReading, ManualRole, Product } from '../../shared/models/product.model';
 import { SearchResult, SearchResultKind } from '../../shared/models/search-result.model';
 import { normalizeText } from '../../shared/utils/normalize-text';
 
@@ -15,6 +15,14 @@ function buildSnippet(text: string): string {
     : trimmed;
 }
 
+/** Text of the "lectura fácil" blocks (boxes and form fields), so search finds it too. */
+function easyReadingText(block: EasyReading): string[] {
+  return [
+    ...(block.callouts ?? []).map((callout) => callout.text),
+    ...(block.fields ?? []).map((field) => `${field.name} ${field.what}`),
+  ];
+}
+
 function buildDocResult(
   product: Product,
   section: DocSection,
@@ -25,9 +33,11 @@ function buildDocResult(
   const statusText = (section.statusItems ?? []).map((item) => `${item.label} ${item.text ?? ''}`);
   const content = [
     section.title,
+    section.summary ?? '',
     ...(section.paragraphs ?? []),
     ...(section.items ?? []),
     ...statusText,
+    ...easyReadingText(section),
   ].join(' ');
 
   return {
@@ -67,7 +77,9 @@ function buildManualResults(product: Product, role: ManualRole): SearchResult[] 
     kind: 'manual',
     sectionLabel,
     title: step.title,
-    snippet: buildSnippet(step.description.join(' ')),
+    snippet: buildSnippet(
+      [step.summary ?? '', ...step.description, ...easyReadingText(step)].join(' '),
+    ),
     route,
     fragment,
   }));

@@ -22,6 +22,7 @@ import {
 } from '../../../shared/models/product.model';
 import { PageHero } from '../../../shared/ui/page-hero/page-hero';
 import { JourneyPager } from './journey-pager';
+import { DocContent } from '../../../shared/ui/doc-content/doc-content';
 import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
@@ -45,6 +46,7 @@ import { ProductsService } from '../data/products.service';
     StatusList,
     PageHero,
     JourneyPager,
+    DocContent,
   ],
   templateUrl: './product-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -80,6 +82,15 @@ export class ProductDetail {
   protected readonly family = computed(() => {
     const slug = this.product()?.familySlug;
     return slug ? this.productsService.findFamilyBySlug(slug) : undefined;
+  });
+  /** Window-bar title for this product's screenshots, e.g. "Odoo ERP › Reclutamiento". */
+  protected readonly screenshotTitle = computed(() => {
+    const product = this.product();
+    const family = this.family();
+    if (!product) {
+      return '';
+    }
+    return family ? `${family.name} › ${product.moduleName ?? product.name}` : product.name;
   });
   protected readonly familyModules = computed(() => {
     const slug = this.product()?.familySlug;

@@ -21,45 +21,15 @@
     }
   </app-page-hero>
 
-  <article class="mx-auto max-w-5xl px-4 py-10">
+  <article class="mx-auto max-w-3xl px-4 py-10">
     @if (product.userManual.length) {
       @if (product.manualOverview; as overview) {
         <section id="resumen" class="scroll-mt-6">
           <h2 class="text-2xl font-bold text-heading">Matriz de capacidades</h2>
-          <p class="mt-2 text-justify text-body">
+          <p class="mt-2 text-body">
             Qué puede hacer cada rol en {{ product.name }}, de un vistazo.
           </p>
-          <div class="mt-5 overflow-x-auto rounded-lg border border-border">
-            <table class="w-full min-w-150 text-sm">
-              <thead class="bg-surface-alt">
-                <tr>
-                  <th scope="col" class="px-4 py-3 text-left font-semibold text-heading">
-                    Capacidad
-                  </th>
-                  @for (col of overview.roleColumns; track col) {
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-heading">
-                      {{ col }}
-                    </th>
-                  }
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-border-subtle bg-surface">
-                @for (row of overview.rows; track row.capability) {
-                  <tr>
-                    <th
-                      scope="row"
-                      class="px-4 py-3 text-left font-medium text-heading whitespace-nowrap"
-                    >
-                      {{ row.capability }}
-                    </th>
-                    @for (value of row.values; track $index) {
-                      <td class="px-4 py-3 text-body">{{ value }}</td>
-                    }
-                  </tr>
-                }
-              </tbody>
-            </table>
-          </div>
+          <app-capability-matrix [overview]="overview" class="mt-5" />
         </section>
       }
 
@@ -68,6 +38,7 @@
           <h2 class="text-2xl font-bold text-heading">Para todos los roles</h2>
           <app-manual-step-list
             [steps]="product.manualCommonSteps!"
+            [windowTitle]="screenshotTitle()"
             idPrefix="comun"
             (opened)="openLightbox($event)"
           />
@@ -87,14 +58,18 @@
               [innerHTML]="role.name | highlight: searchService.activeTerm()"
             ></h2>
             <p
-              class="mt-2 text-justify text-body"
+              class="mt-2 text-body"
               [innerHTML]="role.summary | highlight: searchService.activeTerm()"
             ></p>
 
             @if (role.steps.length) {
-              <app-manual-step-list [steps]="role.steps" (opened)="openLightbox($event)" />
+              <app-manual-step-list
+                [steps]="role.steps"
+                [windowTitle]="screenshotTitle()"
+                (opened)="openLightbox($event)"
+              />
             } @else {
-              <p class="mt-4 text-justify text-sm text-muted">
+              <p class="mt-4 text-sm text-muted">
                 Contenido paso a paso en preparación para este rol.
               </p>
             }
@@ -105,7 +80,7 @@
       @if (product.manualGuides?.length) {
         <section class="mt-16">
           <h2 class="text-2xl font-bold text-heading">Guías paso a paso</h2>
-          <p class="mt-2 text-justify text-body">
+          <p class="mt-2 text-body">
             Cómo registrar los elementos más comunes, con capturas de cada paso.
           </p>
           <div class="mt-8 space-y-16">
@@ -117,7 +92,7 @@
                 ></h3>
                 <p class="mt-1 text-sm font-medium text-accent">{{ guide.role }}</p>
                 <p
-                  class="mt-2 text-justify text-body"
+                  class="mt-2 text-body"
                   [innerHTML]="guide.summary | highlight: searchService.activeTerm()"
                 ></p>
 
@@ -133,13 +108,11 @@
                         class="font-semibold text-heading"
                         [innerHTML]="step.title | highlight: searchService.activeTerm()"
                       ></h4>
-                      <p
-                        class="mt-1.5 text-justify text-body"
-                        [innerHTML]="step.description | highlight: searchService.activeTerm()"
-                      ></p>
+                      <app-doc-content [paragraphs]="[step.description]" />
                       @if (step.screenshot; as shot) {
                         <app-screenshot-block
                           [screenshots]="[shot]"
+                          [windowTitle]="screenshotTitle()"
                           (opened)="openLightbox($event)"
                         />
                       }
@@ -152,7 +125,7 @@
         </section>
       }
     } @else {
-      <p class="mt-8 text-justify text-muted">
+      <p class="mt-8 text-muted">
         El manual de usuario de este producto está en preparación.
       </p>
     }

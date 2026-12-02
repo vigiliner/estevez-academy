@@ -60,7 +60,7 @@ const BACK_TO_TOP_THRESHOLD = 480;
           <main
             #main
             id="main-content"
-            class="min-w-0 flex-1 overflow-y-auto"
+            class="relative min-w-0 flex-1 overflow-y-auto"
             (scroll)="onMainScroll($event)"
           >
             @if (readingProgressVisible()) {

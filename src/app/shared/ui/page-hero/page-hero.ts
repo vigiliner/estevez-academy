@@ -18,7 +18,7 @@ import { HeroFacets } from '../hero-facets/hero-facets';
     <app-hero-facets />
     <div
       class="relative mx-auto px-4 py-7 [@media(max-height:760px)]:py-5"
-      [class.max-w-5xl]="!wide()"
+      [class.max-w-3xl]="!wide()"
       [class.max-w-6xl]="wide()"
     >
       <ng-content />

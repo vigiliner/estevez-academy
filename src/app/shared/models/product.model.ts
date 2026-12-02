@@ -8,7 +8,37 @@ export interface StatusItem {
   readonly tone: StatusItemTone;
 }
 
-export interface DocSection {
+/**
+ * Plain-language blocks shared by doc sections and manual steps ("lectura fácil"): a one-line
+ * summary on top, highlighted boxes and a table of the form's fields. All optional — a section
+ * without them reads exactly as before.
+ */
+export interface EasyReading {
+  /** "En pocas palabras": one plain sentence saying what this is for, shown large on top. */
+  readonly summary?: string;
+  /** Tips, warnings and worked examples, each in its own highlighted box. */
+  readonly callouts?: readonly Callout[];
+  /** The fields of the form this explains: what to put in each and whether it is required. */
+  readonly fields?: readonly FormField[];
+}
+
+/** tip = 💡 Consejo · warning = ⚠️ Ojo · example = 🧩 Por ejemplo (a short real-life story). */
+export type CalloutKind = 'tip' | 'warning' | 'example';
+
+export interface Callout {
+  readonly kind: CalloutKind;
+  readonly text: string;
+}
+
+export interface FormField {
+  /** The field's label as it appears in the screen, e.g. "Tipo de Requisición". */
+  readonly name: string;
+  /** What to put there, in plain words. */
+  readonly what: string;
+  readonly required?: boolean;
+}
+
+export interface DocSection extends EasyReading {
   readonly title: string;
   readonly paragraphs?: readonly string[];
   readonly items?: readonly string[];
@@ -21,6 +51,22 @@ export interface ManualScreenshot {
   readonly width: number;
   readonly height: number;
   readonly alt: string;
+  /**
+   * Numbered markers over the screenshot, pointing at what the step talks about ("① Tipo de
+   * requisición"). Shown as pins on the image plus a legend below it; clicking one zooms there.
+   */
+  readonly markers?: readonly ScreenshotMarker[];
+}
+
+/**
+ * A point of interest on a screenshot. `x`/`y` are percentages (0–100) of the image's width and
+ * height, measured from its top-left corner, so they line up at any display size. Markers are
+ * numbered in the order they are listed.
+ */
+export interface ScreenshotMarker {
+  readonly x: number;
+  readonly y: number;
+  readonly label: string;
 }
 
 /**
@@ -33,7 +79,7 @@ export interface ScreenshotSelection {
   readonly screenshot: ManualScreenshot;
 }
 
-export interface ManualStep {
+export interface ManualStep extends EasyReading {
   readonly title: string;
   readonly description: readonly string[];
   readonly screenshots?: readonly ManualScreenshot[];

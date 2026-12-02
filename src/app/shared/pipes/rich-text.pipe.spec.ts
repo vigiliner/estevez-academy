@@ -1,0 +1,48 @@
+import { TestBed } from '@angular/core/testing';
+import { DomSanitizer } from '@angular/platform-browser';
+import { RichTextPipe, splitLead } from './rich-text.pipe';
+
+describe('RichTextPipe', () => {
+  const render = (value: string, term = '', lead = false) => {
+    const pipe = TestBed.runInInjectionContext(() => new RichTextPipe());
+    const sanitizer = TestBed.inject(DomSanitizer);
+    const safe = pipe.transform(value, term, { lead });
+    // SafeHtml keeps the raw string; read it back the same way Angular would.
+    return sanitizer.sanitize(1, safe) ?? '';
+  };
+
+  it('explains a glossary word only the first time it appears', () => {
+    const html = render('La requisición se aprueba; luego la requisición abre la vacante.');
+    expect(html.match(/class="glossary-term"/g)?.length).toBe(2); // requisición + vacante
+    expect(html).toContain('La solicitud formal');
+  });
+
+  it('does not mark a glossary word inside a longer word', () => {
+    expect(render('Las vacantes y los vacantesxyz')).toContain('vacantesxyz');
+    expect(render('vacantesxyz')).not.toContain('glossary-term');
+  });
+
+  it('escapes HTML in the content', () => {
+    expect(render('<b>hola</b>')).toContain('&lt;b&gt;hola&lt;/b&gt;');
+  });
+
+  it('keeps the search highlight', () => {
+    expect(render('Prueba de manejo', 'manejo')).toContain('<mark');
+  });
+
+  it('puts a list item\'s "term:" lead in bold', () => {
+    expect(render('hr.job: puesto publicable', '', true)).toContain('<strong');
+    expect(splitLead('Sin dos puntos aquí')).toBeNull();
+  });
+});
+
+describe('renderRichText with a shared memory', () => {
+  it('explains each glossary word once across all the texts of a section', async () => {
+    const { renderRichText } = await import('./rich-text.pipe');
+    const seen = new Set<never>();
+    const first = renderRichText('Revisa la vacante.', '', { seen });
+    const second = renderRichText('La vacante se publica.', '', { seen });
+    expect(first).toContain('glossary-term');
+    expect(second).not.toContain('glossary-term');
+  });
+});

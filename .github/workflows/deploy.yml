@@ -32,6 +32,10 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      # Si falta una captura en public/, el deploy se detiene antes de publicar una imagen rota
+      - name: Check screenshots
+        run: npm run check:images
+
       # Si un test falla, el deploy se detiene y el sitio publicado no cambia
       - name: Test
         run: npm test

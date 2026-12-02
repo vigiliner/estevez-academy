@@ -16,6 +16,8 @@ import { SearchService } from '../../../core/search/search.service';
 import { HighlightPipe } from '../../../shared/pipes/highlight.pipe';
 import type { ScreenshotSelection } from '../../../shared/models/product.model';
 import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox';
+import { DocContent } from '../../../shared/ui/doc-content/doc-content';
+import { CapabilityMatrix } from '../../../shared/ui/capability-matrix/capability-matrix';
 import { ManualStepList } from '../../../shared/ui/manual-step-list/manual-step-list';
 import { PageHero } from '../../../shared/ui/page-hero/page-hero';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
@@ -26,7 +28,7 @@ import { ProductsService } from '../data/products.service';
 
 @Component({
   selector: 'app-product-manual',
-  imports: [RouterLink, HighlightPipe, ImageLightbox, ScreenshotBlock, ManualStepList, ProductNotFound, PageHero],
+  imports: [RouterLink, HighlightPipe, ImageLightbox, ScreenshotBlock, ManualStepList, ProductNotFound, PageHero, DocContent, CapabilityMatrix],
   templateUrl: './product-manual.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -41,6 +43,18 @@ export class ProductManual {
   protected readonly product = computed(() => this.productsService.findBySlug(this.slug()));
 
   protected readonly lightboxSelection = signal<ScreenshotSelection | null>(null);
+
+  /** Window-bar title for this product's screenshots, e.g. "Odoo ERP › Reclutamiento". */
+  protected readonly screenshotTitle = computed(() => {
+    const product = this.product();
+    if (!product) {
+      return '';
+    }
+    const family = product.familySlug
+      ? this.productsService.findFamilyBySlug(product.familySlug)
+      : undefined;
+    return family ? `${family.name} › ${product.moduleName ?? product.name}` : product.name;
+  });
 
   private readonly sectionIds = computed(() => {
     const product = this.product();

@@ -1,0 +1,71 @@
+/**
+ * Words a newcomer may not know, explained once for the whole Academy. Wherever one appears in
+ * doc or manual text it gets a dotted underline and shows its definition on hover/focus (see
+ * `RichTextPipe`). Add a term here and every page picks it up; keep definitions to one plain
+ * sentence, as if explaining it to someone on their first day.
+ */
+export interface GlossaryEntry {
+  readonly term: string;
+  /** Other spellings or plurals that should also be marked ("requisiciones"). */
+  readonly aliases?: readonly string[];
+  readonly definition: string;
+}
+
+export const GLOSSARY: readonly GlossaryEntry[] = [
+  {
+    term: 'Requisición',
+    aliases: ['Requisiciones', 'Requisición de Personal'],
+    definition: 'La solicitud formal que hace un área para que le contraten a alguien.',
+  },
+  {
+    term: 'Vacante',
+    aliases: ['Vacantes'],
+    definition:
+      'Un puesto libre que la empresa quiere cubrir y que se publica para recibir candidatos.',
+  },
+  {
+    term: 'Postulante',
+    aliases: ['Postulantes', 'Postulación', 'Postulaciones'],
+    definition: 'La persona que se postuló a una vacante y avanza por las etapas del proceso.',
+  },
+  {
+    term: 'Pipeline',
+    definition: 'La fila de etapas por la que pasa cada postulante, de "Nuevo" a "Contratado".',
+  },
+  {
+    term: 'Kanban',
+    definition:
+      'Una vista en columnas, una por etapa, donde cada tarjeta se arrastra a la siguiente.',
+  },
+  {
+    term: 'EPP',
+    definition: 'Equipo de protección personal: casco, chaleco, botas y lo que el puesto requiera.',
+  },
+  {
+    term: 'RFC',
+    definition: 'Registro Federal de Contribuyentes: la clave fiscal de la persona ante el SAT.',
+  },
+  {
+    term: 'CURP',
+    definition:
+      'Clave Única de Registro de Población: el identificador oficial de cada persona en México.',
+  },
+  {
+    term: 'NSS',
+    definition: 'Número de Seguridad Social: la clave del trabajador ante el IMSS.',
+  },
+  {
+    term: 'Geocerca',
+    aliases: ['Geocercas'],
+    definition:
+      'Una zona dibujada en el mapa; el sistema avisa cuando alguien o algo entra o sale de ella.',
+  },
+  {
+    term: 'Check-in',
+    definition: 'Registrar la hora de entrada al trabajo desde el sistema.',
+  },
+  {
+    term: 'Check-out',
+    definition: 'Registrar la hora de salida del trabajo desde el sistema.',
+  },
+];

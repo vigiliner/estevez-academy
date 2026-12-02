@@ -892,6 +892,14 @@ const PRODUCTS: Product[] = [
     functionalDoc: [
       {
         title: '¿Qué es este módulo?',
+        summary:
+          'Es donde la empresa organiza todo para contratar a alguien: desde que un área lo pide hasta que la persona firma su contrato.',
+        callouts: [
+          {
+            kind: 'example',
+            text: 'Logística necesita un chofer. El jefe del área levanta una requisición, su director la aprueba, Recursos Humanos publica la vacante y cada postulante avanza por entrevistas, prueba de manejo y examen médico hasta quedar contratado.',
+          },
+        ],
         paragraphs: [
           'Es el módulo de Reclutamiento de Odoo 18, ampliado con desarrollos propios de Estevez.Jor (paquete "Reclutamiento Estevez") para cubrir todo el proceso de contratación: desde que un área solicita cubrir una plaza (Requisición de Personal) hasta que el candidato firma contrato, pasando por entrevistas, pruebas psicométricas, prueba de manejo (para puestos operativos) y examen médico.',
           'Es parte de la documentación del ERP Odoo de Estevez.Jor en Estevez Academy — cada módulo (Reclutamiento, Empleados, y los que sigan como Asistencia o Nómina) tiene su propia tarjeta y manual independientes.',
@@ -909,6 +917,13 @@ const PRODUCTS: Product[] = [
       },
       {
         title: 'Flujo general del proceso',
+        summary: 'Primero se pide y se aprueba la plaza; solo después se publica la vacante y llegan candidatos.',
+        callouts: [
+          {
+            kind: 'tip',
+            text: 'Si una vacante no aparece para publicar, revisa que su requisición ya tenga las dos aprobaciones.',
+          },
+        ],
         paragraphs: [
           'El proceso arranca con una Requisición de Personal (petición formal de cubrir una plaza), no directamente con la vacante. Una vez aprobada la requisición en sus dos niveles de visto bueno, se puede abrir/publicar la vacante asociada al Puesto de trabajo; recién ahí empiezan a llegar o registrarse postulaciones.',
           'Cada postulación (Postulante) avanza por un pipeline de etapas configurables. Las etapas estándar del paquete de Estevez son, en orden: Nuevo → Primer Contacto → Primera Entrevista → Pruebas Psicométricas → Prueba de Manejo (solo puestos operativos/de manejo) → Examen Médico → Contratado, con la posibilidad de Rechazar al candidato en cualquier punto.',
@@ -978,6 +993,11 @@ const PRODUCTS: Product[] = [
             width: 1568,
             height: 764,
             alt: 'Paso 1 del asistente de Requisición de Personal: datos del solicitante y tipo de requisición',
+            markers: [
+              { x: 24.2, y: 45, label: 'Datos del solicitante: se llenan solos' },
+              { x: 23.5, y: 62.6, label: 'Elige el Tipo de Requisición' },
+              { x: 76, y: 72.9, label: 'Siguiente: pasa a la descripción del puesto' },
+            ],
           },
         ],
       },
@@ -1052,6 +1072,28 @@ const PRODUCTS: Product[] = [
         steps: [
           {
             title: 'Crear una requisición',
+            summary: 'Llenas un formulario de 3 pasos para pedir que contraten a alguien en tu área.',
+            fields: [
+              {
+                name: 'Tipo de Requisición',
+                what: 'Elige si es un puesto nuevo, la reposición de alguien que se fue o una vacante que ya existía.',
+                required: true,
+              },
+              {
+                name: 'Solicitante',
+                what: 'Se llena solo con tu usuario; no tienes que escribir nada.',
+              },
+              {
+                name: 'Departamento y puesto',
+                what: 'También se llenan solos con tus datos de empleado. Revísalos antes de seguir.',
+              },
+            ],
+            callouts: [
+              {
+                kind: 'tip',
+                text: 'Ten a la mano el nombre del puesto y cuántas personas necesitas: el paso 2 te lo va a pedir.',
+              },
+            ],
             description: [
               'Desde Reclutamiento → Requisición de Personal → Nuevo se abre un asistente de 3 pasos. El paso 1 (Especificaciones) pide el tipo de requisición: Puesto de nueva creación, Reposición de personal o Nueva vacante; los datos del solicitante (nombre, empresa, departamento, puesto) se completan solos con la sesión activa.',
             ],
@@ -1065,6 +1107,11 @@ const PRODUCTS: Product[] = [
                 width: 1568,
                 height: 764,
                 alt: 'Paso 1 del asistente de Requisición de Personal, con el desplegable de Tipo de Requisición',
+                markers: [
+                  { x: 24.2, y: 45, label: 'Datos del solicitante: se llenan solos' },
+                  { x: 23.5, y: 62.6, label: 'Elige el Tipo de Requisición' },
+                  { x: 76, y: 72.9, label: 'Siguiente: pasa a la descripción del puesto' },
+                ],
               },
             ],
           },
@@ -1083,6 +1130,12 @@ const PRODUCTS: Product[] = [
                 width: 1568,
                 height: 764,
                 alt: 'Paso 2 del asistente: detalles del puesto e información general de la vacante',
+                markers: [
+                  { x: 24.6, y: 41.8, label: 'Dirección, departamento y área, en cascada' },
+                  { x: 24.6, y: 59.4, label: 'Puesto solicitado (tras elegir departamento)' },
+                  { x: 54.2, y: 58.9, label: 'Rango de edad: de 18 a 60 años' },
+                  { x: 75.3, y: 96.3, label: 'Siguiente: equipo requerido' },
+                ],
               },
             ],
           },
@@ -1323,6 +1376,11 @@ const PRODUCTS: Product[] = [
               width: 1568,
               height: 764,
               alt: 'Paso 1 del asistente de nueva requisición: Tipo de Requisición',
+              markers: [
+                { x: 24.2, y: 45, label: 'Datos del solicitante: se llenan solos' },
+                { x: 23.5, y: 62.6, label: 'Elige el Tipo de Requisición' },
+                { x: 76, y: 72.9, label: 'Siguiente: pasa a la descripción del puesto' },
+              ],
             },
           },
           {
@@ -1334,6 +1392,12 @@ const PRODUCTS: Product[] = [
               width: 1568,
               height: 764,
               alt: 'Paso 2 del asistente de nueva requisición: datos del puesto requerido',
+              markers: [
+                { x: 24.6, y: 41.8, label: 'Dirección, departamento y área, en cascada' },
+                { x: 24.6, y: 59.4, label: 'Puesto solicitado (tras elegir departamento)' },
+                { x: 54.2, y: 58.9, label: 'Rango de edad: de 18 a 60 años' },
+                { x: 75.3, y: 96.3, label: 'Siguiente: equipo requerido' },
+              ],
             },
           },
           {

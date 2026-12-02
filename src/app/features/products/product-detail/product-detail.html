@@ -90,7 +90,7 @@
     </div>
   </app-page-hero>
 
-  <article class="mx-auto max-w-5xl px-4 py-10">
+  <article class="mx-auto max-w-3xl px-4 py-10">
     <section aria-labelledby="funcional-heading">
       <h2 id="funcional-heading" class="text-xl font-semibold text-heading">
         Documentación funcional
@@ -111,29 +111,24 @@
                 </span>
                 <span [innerHTML]="section.title | highlight: searchService.activeTerm()"></span>
               </h3>
-              @for (paragraph of section.paragraphs; track paragraph) {
-                <p
-                  class="mt-2 text-justify text-body"
-                  [innerHTML]="paragraph | highlight: searchService.activeTerm()"
-                ></p>
-              }
-              @if (section.items?.length) {
-                <ul class="mt-2 list-disc space-y-1 pl-5 text-justify text-body">
-                  @for (item of section.items; track item) {
-                    <li [innerHTML]="item | highlight: searchService.activeTerm()"></li>
-                  }
-                </ul>
-              }
+              <app-doc-content
+                [summary]="section.summary"
+                [paragraphs]="section.paragraphs ?? []"
+                [items]="section.items ?? []"
+                [fields]="section.fields ?? []"
+                [callouts]="section.callouts ?? []"
+              />
               <app-status-list [items]="section.statusItems" />
               <app-screenshot-block
                 [screenshots]="section.screenshots"
+                [windowTitle]="screenshotTitle()"
                 (opened)="openLightbox($event)"
               />
             </div>
           }
         </div>
       } @else {
-        <p class="mt-2 text-justify text-muted">
+        <p class="mt-2 text-muted">
           Contenido en preparación. Próximamente encontrarás aquí la guía paso a paso orientada a
           usuarios finales.
         </p>
@@ -158,29 +153,24 @@
                 </span>
                 <span [innerHTML]="section.title | highlight: searchService.activeTerm()"></span>
               </h3>
-              @for (paragraph of section.paragraphs; track paragraph) {
-                <p
-                  class="mt-2 text-justify text-body"
-                  [innerHTML]="paragraph | highlight: searchService.activeTerm()"
-                ></p>
-              }
-              @if (section.items?.length) {
-                <ul class="mt-2 list-disc space-y-1 pl-5 text-justify text-body">
-                  @for (item of section.items; track item) {
-                    <li [innerHTML]="item | highlight: searchService.activeTerm()"></li>
-                  }
-                </ul>
-              }
+              <app-doc-content
+                [summary]="section.summary"
+                [paragraphs]="section.paragraphs ?? []"
+                [items]="section.items ?? []"
+                [fields]="section.fields ?? []"
+                [callouts]="section.callouts ?? []"
+              />
               <app-status-list [items]="section.statusItems" />
               <app-screenshot-block
                 [screenshots]="section.screenshots"
+                [windowTitle]="screenshotTitle()"
                 (opened)="openLightbox($event)"
               />
             </div>
           }
         </div>
       } @else {
-        <p class="mt-2 text-justify text-muted">
+        <p class="mt-2 text-muted">
           Contenido en preparación. Próximamente encontrarás aquí la guía paso a paso orientada al
           equipo técnico.
         </p>
