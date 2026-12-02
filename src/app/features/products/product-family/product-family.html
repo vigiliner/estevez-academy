@@ -49,8 +49,12 @@
 
     <ol class="mt-5 grid gap-5 xl:auto-cols-fr xl:grid-flow-col [@media(max-height:760px)]:mt-4">
       @for (module of modules(); track module.slug) {
+        <!--
+          group/stage links node, stage label and card: hovering the card lights its node, and
+          hovering the node lights the card ([&:has(>a:hover)_article]).
+        -->
         <li
-          class="relative grid grid-cols-[2.5rem_1fr] gap-x-4 xl:grid-cols-1 xl:grid-rows-[auto_1fr]"
+          class="group/stage relative grid grid-cols-[2.5rem_1fr] gap-x-4 xl:grid-cols-1 xl:grid-rows-[auto_1fr] [&:has(>a:hover)_article]:border-blue-300 [&:has(>a:hover)_article]:shadow-lg dark:[&:has(>a:hover)_article]:border-blue-700"
         >
           @if (!$last) {
             <!-- Segment from this node to the next: vertical below xl, horizontal from xl. -->
@@ -60,15 +64,24 @@
               [style.animation-delay.ms]="$index * 280 + 200"
             ></span>
           }
-          <span
+          <!--
+            Mouse shortcut to the module: the card's own title link is the keyboard and screen
+            reader path to the same page, so the node stays out of the tab order.
+          -->
+          <a
+            [routerLink]="['/productos', module.slug]"
+            tabindex="-1"
             aria-hidden="true"
-            class="animate-node-in relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-[#714B67] to-[#017E84] text-sm font-bold text-white tabular-nums ring-4 ring-canvas"
+            [title]="'Ir a ' + (module.moduleName ?? module.name)"
+            class="animate-node-in relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-[#714B67] to-[#017E84] text-sm font-bold text-white tabular-nums shadow-sm ring-4 ring-canvas transition-[scale,box-shadow] duration-200 group-hover/stage:shadow-lg group-hover/stage:shadow-brand/40 motion-safe:group-hover/stage:scale-115"
             [style.animation-delay.ms]="$index * 280"
           >
             {{ $index + 1 }}
-          </span>
+          </a>
           <div class="flex min-w-0 flex-col">
-            <p class="pt-2.5 text-sm font-medium text-muted xl:pt-3">
+            <p
+              class="pt-2.5 text-sm font-medium text-muted transition-colors duration-200 group-hover/stage:text-accent xl:pt-3"
+            >
               <span class="sr-only">Etapa {{ $index + 1 }}: </span>{{ module.moduleStage }}
             </p>
             <app-module-card [product]="module" class="mt-2 block flex-1" />
