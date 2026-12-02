@@ -37,7 +37,7 @@ const NAV_LINK_ACTIVE_CLASSES = 'text-accent after:scale-x-100';
             </svg>
           </button>
         }
-        <div class="group flex shrink-0 items-center gap-2.5 text-lg font-bold text-heading transition-opacity duration-200 hover:opacity-80">
+        <div class="group flex shrink-0 items-center gap-2.5 font-display text-lg font-bold text-heading transition-opacity duration-200 hover:opacity-80">
           <img
             ngSrc="logo-mark.png"
             width="192"
@@ -70,7 +70,7 @@ const NAV_LINK_ACTIVE_CLASSES = 'text-accent after:scale-x-100';
           <app-theme-toggle class="sm:order-4" />
         </div>
         <div class="order-3 w-full sm:order-2 sm:w-auto sm:flex-1">
-          <app-search />
+          <app-search [shortcut]="true" />
         </div>
       </div>
     </header>

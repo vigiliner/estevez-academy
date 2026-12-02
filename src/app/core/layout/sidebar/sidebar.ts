@@ -1,4 +1,4 @@
-import { NgTemplateOutlet } from '@angular/common';
+import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -22,7 +22,7 @@ const ACTIVE_LINK_CLASS = 'bg-accent-muted';
 
 @Component({
   selector: 'app-sidebar',
-  imports: [RouterLink, RouterLinkActive, NgTemplateOutlet],
+  imports: [RouterLink, RouterLinkActive, NgTemplateOutlet, NgOptimizedImage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ng-template #sectionIcon let-name="name">
@@ -56,7 +56,7 @@ const ACTIVE_LINK_CLASS = 'bg-accent-muted';
         ></span>
         <div class="mb-3 flex items-center justify-between">
           @if (title()) {
-            <p class="px-2 text-xs font-semibold tracking-wider text-muted uppercase">
+            <p class="px-2 font-display text-sm font-semibold text-heading">
               {{ title() }}
             </p>
           }
@@ -81,7 +81,7 @@ const ACTIVE_LINK_CLASS = 'bg-accent-muted';
         <div class="mx-2 mb-3 border-t border-border-subtle"></div>
         <ul class="space-y-0.5">
           @for (item of items(); track item.label) {
-            <li>
+            <li [class.mt-6]="!$first && !!item.children?.length && !item.collapsible">
               @if (item.children?.length) {
                 @if (item.collapsible) {
                   <button
@@ -104,13 +104,15 @@ const ACTIVE_LINK_CLASS = 'bg-accent-muted';
                       stroke-width="1.5"
                       aria-hidden="true"
                     >
-                      <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" />
+                      <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        d="M8.25 4.5l7.5 7.5-7.5 7.5"
+                      />
                     </svg>
                   </button>
                 } @else {
-                  <p
-                    class="mt-5 flex items-center gap-2.5 px-2 py-1 text-xs font-semibold tracking-wide text-muted uppercase first:mt-0"
-                  >
+                  <p class="flex items-center gap-2.5 px-2 py-1 text-xs font-semibold text-muted">
                     <ng-container
                       [ngTemplateOutlet]="sectionIcon"
                       [ngTemplateOutletContext]="{ name: item.icon }"
@@ -119,37 +121,40 @@ const ACTIVE_LINK_CLASS = 'bg-accent-muted';
                   </p>
                 }
                 @if (!item.collapsible || isGroupExpanded(item.label)) {
-                <ul class="mt-1 ml-2 space-y-0.5 border-l border-border-subtle pl-3">
-                  @for (child of item.children; track child.label) {
-                    <li>
-                      @if (child.fragment) {
-                        <a
-                          #navLink
-                          [routerLink]="child.routerLink ?? []"
-                          [fragment]="child.fragment"
-                          (click)="onChildClick(child)"
-                          class="block rounded-md px-2.5 py-1.5 text-sm text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-                          [class.bg-accent-muted]="isChildActive(child)"
-                          [class.text-accent]="isChildActive(child)"
-                          [attr.aria-current]="isChildActive(child) ? 'location' : null"
-                        >
-                          {{ child.label }}
-                        </a>
-                      } @else {
-                        <a
-                          #navLink
-                          [routerLink]="child.routerLink ?? []"
-                          (click)="closeRequested.emit()"
-                          routerLinkActive="bg-accent-muted text-accent"
-                          [routerLinkActiveOptions]="{ exact: true }"
-                          class="block rounded-md px-2.5 py-1.5 text-sm text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-                        >
-                          {{ child.label }}
-                        </a>
-                      }
-                    </li>
-                  }
-                </ul>
+                  <ul class="mt-1 ml-2 space-y-0.5 border-l border-border-subtle pl-3">
+                    @for (child of item.children; track child.label) {
+                      <li>
+                        @if (child.fragment) {
+                          <a
+                            #navLink
+                            [routerLink]="child.routerLink ?? []"
+                            [fragment]="child.fragment"
+                            (click)="onChildClick(child)"
+                            class="block rounded-md px-2.5 py-1.5 text-sm text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                            [class.bg-accent-muted]="isChildActive(child)"
+                            [class.text-accent]="isChildActive(child)"
+                            [attr.aria-current]="isChildActive(child) ? 'location' : null"
+                          >
+                            {{ child.label }}
+                            @if (child.subtitle) {
+                              <span class="block text-xs text-muted">{{ child.subtitle }}</span>
+                            }
+                          </a>
+                        } @else {
+                          <a
+                            #navLink
+                            [routerLink]="child.routerLink ?? []"
+                            (click)="closeRequested.emit()"
+                            routerLinkActive="bg-accent-muted text-accent"
+                            [routerLinkActiveOptions]="{ exact: true }"
+                            class="block rounded-md px-2.5 py-1.5 text-sm text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                          >
+                            {{ child.label }}
+                          </a>
+                        }
+                      </li>
+                    }
+                  </ul>
                 }
               } @else {
                 <a
@@ -160,15 +165,38 @@ const ACTIVE_LINK_CLASS = 'bg-accent-muted';
                   (click)="closeRequested.emit()"
                   routerLinkActive="bg-accent-muted text-accent"
                   [routerLinkActiveOptions]="{ exact: true }"
-                  class="group flex items-start gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  class="group flex gap-2.5 rounded-md px-2.5 py-2 text-sm font-medium text-body transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+                  [class.items-start]="!item.iconUrl"
+                  [class.items-center]="!!item.iconUrl"
                 >
-                  <span class="mt-0.5">
-                    <ng-container
-                      [ngTemplateOutlet]="sectionIcon"
-                      [ngTemplateOutletContext]="{ name: item.icon }"
-                    />
+                  @if (item.iconUrl) {
+                    <span
+                      class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-white p-1.5 shadow-sm ring-1 ring-black/5 transition-transform duration-150 motion-safe:group-hover:scale-105 dark:ring-white/10"
+                    >
+                      <img
+                        [ngSrc]="item.iconUrl"
+                        width="64"
+                        height="64"
+                        alt=""
+                        class="h-full w-full object-contain"
+                      />
+                    </span>
+                  } @else {
+                    <span class="mt-0.5">
+                      <ng-container
+                        [ngTemplateOutlet]="sectionIcon"
+                        [ngTemplateOutletContext]="{ name: item.icon }"
+                      />
+                    </span>
+                  }
+                  <span class="min-w-0 flex-1">
+                    <span class="line-clamp-2 block break-words">{{ item.label }}</span>
+                    @if (item.subtitle) {
+                      <span class="mt-0.5 block truncate text-xs font-normal text-muted">
+                        {{ item.subtitle }}
+                      </span>
+                    }
                   </span>
-                  <span class="line-clamp-2 min-w-0 flex-1 break-words">{{ item.label }}</span>
                   <svg
                     class="mt-0.5 ml-auto h-4 w-4 shrink-0 text-faint transition-all duration-150 group-hover:translate-x-0.5 group-hover:text-subtle"
                     viewBox="0 0 24 24"
@@ -235,7 +263,9 @@ export class Sidebar {
   }
 
   private updateIndicator(): void {
-    const active = this.navLinks().find((ref) => ref.nativeElement.classList.contains(ACTIVE_LINK_CLASS));
+    const active = this.navLinks().find((ref) =>
+      ref.nativeElement.classList.contains(ACTIVE_LINK_CLASS),
+    );
     if (!this.navRoot() || !active) {
       this.indicatorRect.set(null);
       return;

@@ -1,5 +1,10 @@
 import { Injectable, computed, signal } from '@angular/core';
-import { CatalogEntry, Product, ProductFamily } from '../../../shared/models/product.model';
+import {
+  CatalogEntry,
+  FeaturedGuide,
+  Product,
+  ProductFamily,
+} from '../../../shared/models/product.model';
 
 /**
  * Familias que agrupan varios productos (módulos) en una sola tarjeta del catálogo. Un producto
@@ -12,6 +17,9 @@ const PRODUCT_FAMILIES: ProductFamily[] = [
     shortDescription:
       'Recursos Humanos en Odoo: un manual por módulo, de la contratación al día a día.',
     tagline: 'Odoo 18 Community · desarrollos propios de Estevez.Jor',
+    brandColor: '#714b67',
+    kicker: 'Recursos Humanos',
+    iconUrl: 'products/odoo-icon.svg',
     logoUrl: 'products/odoo-erp.png',
     logoWidth: 648,
     logoHeight: 228,
@@ -21,9 +29,12 @@ const PRODUCT_FAMILIES: ProductFamily[] = [
 const PRODUCTS: Product[] = [
   {
     slug: 'vigiliner',
+    brandColor: '#2563eb',
+    kicker: 'Rastreo GPS de flotillas',
+    iconUrl: 'products/vigiliner-icon.png',
     name: 'Vigiliner',
     shortDescription:
-      'Rastreo GPS de flotillas en tiempo real: mapa, unidades, geocercas, alertas y reportes.',
+      'Rastreo GPS de flotillas en tiempo real: mapa, geocercas, alertas y reportes.',
     status: 'disponible',
     statusLabel: 'Versión 1.0.0',
     logoUrl: 'products/vigiliner.png',
@@ -716,6 +727,7 @@ const PRODUCTS: Product[] = [
       },
       {
         id: 'alta-unidad',
+        featuredLabel: 'Dar de alta una unidad',
         title: 'Dar de alta una unidad',
         role: 'Super Administrador',
         summary: 'Registrar un vehículo y, opcionalmente, vincularle GPS y teléfono en el mismo asistente.',
@@ -1297,6 +1309,7 @@ const PRODUCTS: Product[] = [
     manualGuides: [
       {
         id: 'crear-requisicion',
+        featuredLabel: 'Registrar una requisición',
         title: 'Registrar una requisición de personal',
         role: 'Solicitante (cualquier empleado)',
         summary: 'Pedir formalmente que se cubra una plaza, nueva o por reposición.',
@@ -1765,6 +1778,7 @@ const PRODUCTS: Product[] = [
       },
       {
         id: 'solicitar-vacaciones',
+        featuredLabel: 'Solicitar vacaciones',
         title: 'Solicitar vacaciones',
         role: 'Empleado (autoservicio)',
         summary: 'Pedir días de descanso con cargo a los periodos de vacaciones acumulados.',
@@ -2097,6 +2111,7 @@ const PRODUCTS: Product[] = [
       },
       {
         id: 'generar-reporte-nomina',
+        featuredLabel: 'Reporte de nómina',
         title: 'Generar el reporte de nómina',
         role: 'Encargado de Asistencia',
         summary: 'Exportar a Excel el resumen de asistencias, ausencias y faltas de un periodo, listo para nómina.',
@@ -2495,6 +2510,26 @@ export class ProductsService {
 
     return entries;
   });
+
+  /** Tareas frecuentes para los accesos rápidos del inicio, en el orden de `PRODUCTS`. */
+  readonly featuredGuides = computed<FeaturedGuide[]>(() =>
+    this.products().flatMap((product) =>
+      (product.manualGuides ?? []).flatMap((guide) =>
+        guide.featuredLabel
+          ? [
+              {
+                id: `${product.slug}-${guide.id}`,
+                label: guide.featuredLabel,
+                title: guide.title,
+                productLabel: product.moduleName ?? product.name,
+                routerLink: ['/productos', product.slug, 'manual'],
+                fragment: `guia-${guide.id}`,
+              },
+            ]
+          : [],
+      ),
+    ),
+  );
 
   findBySlug(slug: string): Product | undefined {
     return this.products().find((product) => product.slug === slug);

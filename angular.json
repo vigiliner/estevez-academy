@@ -26,6 +26,8 @@
               }
             ],
             "styles": [
+              "node_modules/@fontsource-variable/sora/wght.css",
+              "node_modules/@fontsource-variable/figtree/wght.css",
               "src/styles.css"
             ]
           },

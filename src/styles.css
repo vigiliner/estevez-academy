@@ -28,6 +28,23 @@
   --color-faint: #d1d5db; /* barely-visible decorative elements */
   --color-accent: #1d4ed8; /* links, active state */
   --color-accent-muted: #eff6ff; /* active-item background tint */
+
+  /* Typography: Sora (geometric, angular — echoes the triangle logo) for headings, Figtree for text. */
+  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Sora Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* Brand colors, taken from the Estevez.Jor logo (cyan, deep blue, silver) plus one warm accent. */
+  --color-brand: #1b9ad6;
+  --color-brand-deep: #0b3a6e;
+  --color-brand-silver: #c9d3dd;
+  --color-brand-warm: #f59e0b;
+
+  /* Home hero: bright sky in light theme, deep night blue in dark (see .dark). */
+  --color-hero: #eaf6fd;
+  --color-hero-edge: #ffffff;
+  --color-hero-heading: #0b3a6e;
+  --color-hero-body: #35556f;
+  --color-facet: #1b9ad6;
 }
 
 .dark {
@@ -44,6 +61,11 @@
   --color-faint: #4b5563;
   --color-accent: #60a5fa;
   --color-accent-muted: #172554;
+  --color-hero: #071a33;
+  --color-hero-edge: #030712;
+  --color-hero-heading: #f3f7fb;
+  --color-hero-body: #b4c6d9;
+  --color-facet: #7cc7ee;
   color-scheme: dark;
 }
 
@@ -53,6 +75,13 @@
  * widgets in general; `scrollbar-color` + the ::-webkit-scrollbar-* rules
  * additionally match the exact thumb/track colors to our own palette.
  */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
 html {
   scrollbar-color: var(--color-subtle) transparent;
   scrollbar-width: thin;
@@ -120,7 +149,92 @@ html {
   }
 }
 
+@keyframes facet-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes logo-facet {
+  from {
+    opacity: 0;
+    transform: translate(var(--dx, 0), var(--dy, 0)) rotate(var(--rot, 0)) scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes logo-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Home hero spotlight (see HeroFacets): only for a real pointer and when motion is welcome. */
+.hero-spotlight {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .hero-spotlight {
+    display: block;
+    opacity: var(--spot-on, 0);
+    transition: opacity 400ms ease;
+    -webkit-mask-image: radial-gradient(
+      circle 240px at var(--spot-x, 50%) var(--spot-y, 50%),
+      #000 0%,
+      rgb(0 0 0 / 0.35) 45%,
+      transparent 100%
+    );
+    mask-image: radial-gradient(
+      circle 240px at var(--spot-x, 50%) var(--spot-y, 50%),
+      #000 0%,
+      rgb(0 0 0 / 0.35) 45%,
+      transparent 100%
+    );
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
+  /*
+   * Home hero — the page's single orchestrated moment: the logo's facets fly in and lock into
+   * place (~1 s), the real logo fades in over them, and the background mosaic lights up in a
+   * ripple outward from the logo. Nothing moves afterwards.
+   */
+  .animate-facet-in {
+    animation: facet-in 700ms ease-out both;
+  }
+
+  .animate-logo-facet {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: logo-facet 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  .animate-logo-overlay-out {
+    animation: fade-out 400ms ease-in 1150ms forwards;
+  }
+
+  .animate-logo-in {
+    animation: logo-in 450ms ease-out 1000ms both;
+  }
+
   /* Journey rail on the family page: each segment draws toward the next module, one after another. */
   .animate-draw-line {
     animation: draw-line 450ms ease-out both;

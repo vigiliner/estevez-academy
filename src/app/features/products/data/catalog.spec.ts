@@ -50,4 +50,23 @@ describe('Product catalog', () => {
     expect(findCatalogSlugForTerm(catalog, 'vigiliner')).toBe('vigiliner');
     expect(findCatalogSlugForTerm(catalog, '')).toBeNull();
   });
+
+  it('links every featured guide to a guide that exists in its product manual', () => {
+    const guides = service.featuredGuides();
+    expect(guides.length).toBeGreaterThan(0);
+
+    for (const guide of guides) {
+      const product = service.findBySlug(guide.routerLink[1]);
+      const guideIds = (product?.manualGuides ?? []).map((g) => `guia-${g.id}`);
+      expect(guideIds, guide.id).toContain(guide.fragment);
+      expect(guide.routerLink).toEqual(['/productos', product?.slug, 'manual']);
+    }
+  });
+
+  it('shows each catalog entry in the sidebar with its own product icon', () => {
+    const items = buildProductListSidebarItems(service.catalog());
+
+    expect(items.map((item) => item.label)).toEqual(['Vigiliner', 'Odoo ERP']);
+    expect(items.every((item) => !!item.iconUrl)).toBe(true);
+  });
 });

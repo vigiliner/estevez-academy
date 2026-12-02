@@ -34,14 +34,29 @@ export function matchesProductName(product: Product, normalizedTerm: string): bo
 export function buildProductListSidebarItems(entries: readonly CatalogEntry[]): SidebarItem[] {
   return entries.flatMap((entry): SidebarItem[] => {
     if (entry.kind === 'family') {
+      const count = entry.modules.length;
       return [
-        { label: entry.family.name, routerLink: ['/productos', entry.slug], icon: 'package' },
+        {
+          label: entry.family.name,
+          routerLink: ['/productos', entry.slug],
+          icon: 'package',
+          subtitle: entry.family.kicker ?? `${count} ${count === 1 ? 'módulo' : 'módulos'}`,
+          iconUrl: entry.family.iconUrl,
+        },
       ];
     }
     if (entry.product.status === 'proximamente') {
       return [];
     }
-    return [{ label: entry.product.name, routerLink: ['/productos', entry.slug], icon: 'package' }];
+    return [
+      {
+        label: entry.product.name,
+        routerLink: ['/productos', entry.slug],
+        icon: 'package',
+        subtitle: entry.product.kicker,
+        iconUrl: entry.product.iconUrl,
+      },
+    ];
   });
 }
 

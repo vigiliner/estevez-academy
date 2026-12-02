@@ -1,10 +1,13 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
+  input,
   signal,
+  viewChild,
 } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
@@ -35,6 +38,7 @@ const KIND_BADGE_CLASSES: Record<SearchResultKind, string> = {
   host: {
     class: 'relative block',
     '(focusout)': 'onFocusOut($event)',
+    '(document:keydown)': 'onDocumentKeydown($event)',
   },
   template: `
     <label [for]="inputId" class="sr-only">Buscar en el contenido de los productos</label>
@@ -54,6 +58,7 @@ const KIND_BADGE_CLASSES: Record<SearchResultKind, string> = {
         />
       </svg>
       <input
+        #input
         [id]="inputId"
         type="text"
         [formControl]="control"
@@ -64,8 +69,10 @@ const KIND_BADGE_CLASSES: Record<SearchResultKind, string> = {
         [attr.aria-activedescendant]="activeIndex() >= 0 ? optionId(activeIndex()) : null"
         autocomplete="off"
         placeholder="Buscar en productos…"
+        [attr.aria-keyshortcuts]="shortcut() ? 'Control+K Meta+K' : null"
         class="w-full rounded-lg border border-border bg-surface-alt py-2 pl-9 text-sm text-heading placeholder:text-subtle transition-shadow duration-200 hover:border-subtle focus:outline-none focus-visible:border-blue-600 focus-visible:shadow-[0_0_0_6px_rgba(37,99,235,0.12)] focus-visible:ring-2 focus-visible:ring-blue-600"
-        [class.pr-3]="!showCounter()"
+        [class.pr-3]="!showCounter() && !showShortcutHint()"
+        [class.pr-16]="showShortcutHint()"
         [class.pr-20]="showCounter()"
         (focus)="isOpen.set(true)"
         (input)="isOpen.set(true)"
@@ -78,6 +85,13 @@ const KIND_BADGE_CLASSES: Record<SearchResultKind, string> = {
         >
           {{ counterLabel() }}
         </span>
+      } @else if (showShortcutHint()) {
+        <kbd
+          aria-hidden="true"
+          class="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md border border-border bg-surface px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted"
+        >
+          {{ shortcutLabel }}
+        </kbd>
       }
     </div>
 
@@ -133,6 +147,16 @@ export class Search {
   private readonly searchService = inject(SearchService);
   private readonly router = inject(Router);
 
+  /** Ctrl/⌘+K focuses this instance. Only one instance on a page should enable it. */
+  readonly shortcut = input(false);
+
+  private readonly inputRef = viewChild.required<ElementRef<HTMLInputElement>>('input');
+
+  protected readonly shortcutLabel =
+    typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.userAgent)
+      ? '⌘ K'
+      : 'Ctrl K';
+
   protected readonly control = new FormControl('', { nonNullable: true });
   protected readonly isOpen = signal(false);
   protected readonly activeIndex = signal(-1);
@@ -163,6 +187,7 @@ export class Search {
   });
 
   protected readonly showCounter = computed(() => this.query().trim().length >= MIN_QUERY_LENGTH);
+  protected readonly showShortcutHint = computed(() => this.shortcut() && !this.showCounter());
 
   protected readonly counterLabel = computed(() => {
     const count = this.totalMatches();
@@ -203,6 +228,16 @@ export class Search {
     if (!host || !next || !host.contains(next)) {
       this.close();
     }
+  }
+
+  protected onDocumentKeydown(event: KeyboardEvent): void {
+    if (!this.shortcut() || event.key.toLowerCase() !== 'k' || !(event.ctrlKey || event.metaKey)) {
+      return;
+    }
+    event.preventDefault();
+    const input = this.inputRef().nativeElement;
+    input.focus();
+    input.select();
   }
 
   protected onKeydown(event: KeyboardEvent): void {

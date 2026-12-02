@@ -9,7 +9,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { SidebarService } from '../../core/layout/sidebar/sidebar.service';
 import { SearchService } from '../../core/search/search.service';
@@ -21,12 +20,14 @@ import {
   findCatalogSlugForTerm,
 } from '../products/data/product-sidebar';
 import { ProductsService } from '../products/data/products.service';
+import { HeroFacets } from './hero-facets';
+import { LogoAssembly } from './logo-assembly';
 
 const SCROLL_END_TOLERANCE_PX = 4;
 
 @Component({
   selector: 'app-home',
-  imports: [ProductCard, FamilyCard, RouterLink, NgOptimizedImage],
+  imports: [ProductCard, FamilyCard, RouterLink, HeroFacets, LogoAssembly],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -39,7 +40,9 @@ export class Home {
   private readonly searchService = inject(SearchService);
 
   protected readonly catalog = this.productsService.catalog;
+  protected readonly featuredGuides = this.productsService.featuredGuides;
   protected readonly track = viewChild<ElementRef<HTMLElement>>('track');
+  private readonly hero = viewChild<ElementRef<HTMLElement>>('hero');
 
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(false);
@@ -61,6 +64,25 @@ export class Home {
     });
 
     afterNextRender(() => this.updateScrollState());
+  }
+
+  /**
+   * Moves the hero spotlight with the pointer. Writes CSS variables straight to the element
+   * instead of going through a signal: it fires on every mouse move and nothing else depends on it.
+   */
+  protected moveSpotlight(event: PointerEvent): void {
+    const el = this.hero()?.nativeElement;
+    if (!el || event.pointerType !== 'mouse') {
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    el.style.setProperty('--spot-x', `${event.clientX - rect.left}px`);
+    el.style.setProperty('--spot-y', `${event.clientY - rect.top}px`);
+    el.style.setProperty('--spot-on', '1');
+  }
+
+  protected hideSpotlight(): void {
+    this.hero()?.nativeElement.style.setProperty('--spot-on', '0');
   }
 
   protected scrollByCards(direction: 1 | -1): void {

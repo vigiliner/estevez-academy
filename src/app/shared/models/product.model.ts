@@ -70,6 +70,11 @@ export interface ManualGuideStep {
 export interface ManualGuide {
   readonly id: string;
   readonly title: string;
+  /**
+   * Si existe, la guía es una tarea frecuente: aparece con este texto corto en los accesos
+   * rápidos del inicio (chips del hero y "Guías más usadas" del sidebar).
+   */
+  readonly featuredLabel?: string;
   readonly role: string;
   readonly summary: string;
   readonly steps: readonly ManualGuideStep[];
@@ -88,6 +93,12 @@ export interface ProductFamily {
   readonly shortDescription: string;
   /** Texto corto bajo el título en la página de la familia (versión, plataforma…). */
   readonly tagline?: string;
+  /** Color de marca (hex): filo de la tarjeta y acentos de la familia. */
+  readonly brandColor?: string;
+  /** Qué es, en pocas palabras, para el sidebar del inicio (p. ej. "Recursos Humanos"). */
+  readonly kicker?: string;
+  /** Icono cuadrado (sin texto) para espacios pequeños como el sidebar. */
+  readonly iconUrl?: string;
   readonly logoUrl: string;
   readonly logoWidth: number;
   readonly logoHeight: number;
@@ -104,6 +115,12 @@ export interface Product {
   /** Resumen orientado al usuario, mostrado en la tarjeta del módulo dentro de la familia. */
   readonly moduleSummary?: string;
   readonly moduleIcon?: ModuleIcon;
+  /** Color de marca (hex) de un producto suelto: filo de su tarjeta. */
+  readonly brandColor?: string;
+  /** Qué es, en pocas palabras, para el sidebar del inicio (p. ej. "Rastreo GPS de flotillas"). */
+  readonly kicker?: string;
+  /** Icono cuadrado (sin texto) para espacios pequeños como el sidebar. */
+  readonly iconUrl?: string;
   /** Etapa del recorrido del colaborador que cubre el módulo (p. ej. "Contratación"). */
   readonly moduleStage?: string;
   readonly status: ProductStatus;
@@ -119,6 +136,17 @@ export interface Product {
   readonly manualCommonSteps?: readonly ManualStep[];
   /** Guías paso a paso de alta/registro (crear unidad, usuario, etc.), transversales a los roles. */
   readonly manualGuides?: readonly ManualGuide[];
+}
+
+/** Guía destacada lista para enlazar desde el inicio (derivada de `ManualGuide.featuredLabel`). */
+export interface FeaturedGuide {
+  readonly id: string;
+  readonly label: string;
+  readonly title: string;
+  /** Nombre corto del producto o módulo, p. ej. "Reclutamiento". */
+  readonly productLabel: string;
+  readonly routerLink: readonly string[];
+  readonly fragment: string;
 }
 
 /** Entrada de primer nivel del catálogo: un producto suelto o una familia con sus módulos. */
