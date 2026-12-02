@@ -20,14 +20,15 @@ import {
   findCatalogSlugForTerm,
 } from '../products/data/product-sidebar';
 import { ProductsService } from '../products/data/products.service';
-import { HeroFacets } from './hero-facets';
+import { HeroFacets } from '../../shared/ui/hero-facets/hero-facets';
+import { HeroGreeting } from './hero-greeting';
 import { LogoAssembly } from './logo-assembly';
 
 const SCROLL_END_TOLERANCE_PX = 4;
 
 @Component({
   selector: 'app-home',
-  imports: [ProductCard, FamilyCard, RouterLink, HeroFacets, LogoAssembly],
+  imports: [ProductCard, FamilyCard, RouterLink, HeroFacets, LogoAssembly, HeroGreeting],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

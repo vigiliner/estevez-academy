@@ -15,10 +15,12 @@ import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
 import { SearchService } from '../../../core/search/search.service';
 import { HighlightPipe } from '../../../shared/pipes/highlight.pipe';
 import {
+  MODULE_ICON_PATHS,
   PRODUCT_STATUS_BADGE_CLASSES,
   PRODUCT_STATUS_LABELS,
   type ScreenshotSelection,
 } from '../../../shared/models/product.model';
+import { PageHero } from '../../../shared/ui/page-hero/page-hero';
 import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
@@ -36,6 +38,7 @@ import { ProductsService } from '../data/products.service';
     ScreenshotBlock,
     ProductNotFound,
     StatusList,
+    PageHero,
   ],
   templateUrl: './product-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -60,6 +63,37 @@ export class ProductDetail {
     return product ? PRODUCT_STATUS_BADGE_CLASSES[product.status] : '';
   });
   protected readonly sectionId = docSectionId;
+
+  /** Square icon path for a family module's gradient tile (empty for standalone products). */
+  protected readonly moduleIconPath = computed(() => {
+    const icon = this.product()?.moduleIcon;
+    return icon ? MODULE_ICON_PATHS[icon] : '';
+  });
+
+  /** Where this module sits in its family's journey, e.g. "Etapa 2 de 4: Expediente". */
+  protected readonly journeyLabel = computed(() => {
+    const product = this.product();
+    if (!product?.familySlug || !product.moduleStage) {
+      return null;
+    }
+    const modules = this.productsService.modulesOf(product.familySlug);
+    const position = modules.findIndex((module) => module.slug === product.slug) + 1;
+    return `Etapa ${position} de ${modules.length}: ${product.moduleStage}`;
+  });
+
+  protected readonly manualMeta = computed(() => {
+    const product = this.product();
+    if (!product) {
+      return '';
+    }
+    const roles = product.userManual.length;
+    const guides = product.manualGuides?.length ?? 0;
+    const parts = [`${roles} ${roles === 1 ? 'rol' : 'roles'}`];
+    if (guides) {
+      parts.push(`${guides} ${guides === 1 ? 'guía' : 'guías'}`);
+    }
+    return parts.join(' y ');
+  });
 
   private readonly sectionIds = computed(() => {
     const product = this.product();

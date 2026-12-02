@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input } from '@angular/core';
 import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
+import { PageHero } from '../../../shared/ui/page-hero/page-hero';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { buildProductListSidebarItems } from '../data/product-sidebar';
 import { ProductsService } from '../data/products.service';
@@ -12,7 +13,7 @@ import { ModuleCard } from './module-card';
  */
 @Component({
   selector: 'app-product-family',
-  imports: [ModuleCard, ProductNotFound],
+  imports: [ModuleCard, ProductNotFound, PageHero],
   templateUrl: './product-family.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

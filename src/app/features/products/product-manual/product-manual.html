@@ -1,52 +1,55 @@
 @if (product(); as product) {
-  <article class="mx-auto max-w-5xl px-4 py-10">
-    <header>
-      <h1 class="text-3xl font-bold text-heading">Manual de usuario</h1>
-      <p class="mt-2 text-justify text-body">
-        Guía paso a paso de {{ product.name }} organizada por rol, con descripción y capturas de
-        pantalla reales del sistema.
-      </p>
-    </header>
-
+  <app-page-hero>
+    <h1 class="text-3xl font-semibold tracking-tight text-hero-heading">Manual de usuario</h1>
+    <p class="mt-1 max-w-2xl text-hero-body">
+      Guía paso a paso de {{ product.name }} organizada por rol, con descripción y capturas de
+      pantalla reales del sistema.
+    </p>
     @if (product.userManual.length) {
-      <nav
-        class="mt-8 rounded-lg border border-border bg-surface-alt p-4"
-        aria-label="Roles del manual"
-      >
-        <p class="text-sm font-semibold text-heading">Roles cubiertos</p>
-        <ul class="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm">
-          @for (role of product.userManual; track role.id) {
-            <li>
-              <a
-                [routerLink]="[]"
-                [fragment]="'rol-' + role.id"
-                class="rounded text-accent hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-              >
-                {{ role.name }}
-              </a>
-            </li>
-          }
-        </ul>
+      <nav class="mt-4 flex flex-wrap items-center gap-1.5" aria-label="Roles del manual">
+        <span class="mr-1 text-sm text-hero-body">Roles:</span>
+        @for (role of product.userManual; track role.id) {
+          <a
+            [routerLink]="[]"
+            [fragment]="'rol-' + role.id"
+            class="inline-flex items-center rounded-full border border-border bg-surface/80 px-3 py-1 text-[13px] font-medium text-heading shadow-sm backdrop-blur transition-colors duration-150 hover:border-brand hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            {{ role.name }}
+          </a>
+        }
       </nav>
+    }
+  </app-page-hero>
 
+  <article class="mx-auto max-w-5xl px-4 py-10">
+    @if (product.userManual.length) {
       @if (product.manualOverview; as overview) {
-        <section id="resumen" class="mt-12 scroll-mt-6">
+        <section id="resumen" class="scroll-mt-6">
           <h2 class="text-2xl font-bold text-heading">Matriz de capacidades</h2>
-          <p class="mt-2 text-justify text-body">Qué puede hacer cada rol en {{ product.name }}, de un vistazo.</p>
+          <p class="mt-2 text-justify text-body">
+            Qué puede hacer cada rol en {{ product.name }}, de un vistazo.
+          </p>
           <div class="mt-5 overflow-x-auto rounded-lg border border-border">
             <table class="w-full min-w-150 text-sm">
               <thead class="bg-surface-alt">
                 <tr>
-                  <th scope="col" class="px-4 py-3 text-left font-semibold text-heading">Capacidad</th>
+                  <th scope="col" class="px-4 py-3 text-left font-semibold text-heading">
+                    Capacidad
+                  </th>
                   @for (col of overview.roleColumns; track col) {
-                    <th scope="col" class="px-4 py-3 text-left font-semibold text-heading">{{ col }}</th>
+                    <th scope="col" class="px-4 py-3 text-left font-semibold text-heading">
+                      {{ col }}
+                    </th>
                   }
                 </tr>
               </thead>
               <tbody class="divide-y divide-border-subtle bg-surface">
                 @for (row of overview.rows; track row.capability) {
                   <tr>
-                    <th scope="row" class="px-4 py-3 text-left font-medium text-heading whitespace-nowrap">
+                    <th
+                      scope="row"
+                      class="px-4 py-3 text-left font-medium text-heading whitespace-nowrap"
+                    >
                       {{ row.capability }}
                     </th>
                     @for (value of row.values; track $index) {
@@ -102,7 +105,9 @@
       @if (product.manualGuides?.length) {
         <section class="mt-16">
           <h2 class="text-2xl font-bold text-heading">Guías paso a paso</h2>
-          <p class="mt-2 text-justify text-body">Cómo registrar los elementos más comunes, con capturas de cada paso.</p>
+          <p class="mt-2 text-justify text-body">
+            Cómo registrar los elementos más comunes, con capturas de cada paso.
+          </p>
           <div class="mt-8 space-y-16">
             @for (guide of product.manualGuides; track guide.id) {
               <div [id]="'guia-' + guide.id" class="scroll-mt-6">
@@ -133,7 +138,10 @@
                         [innerHTML]="step.description | highlight: searchService.activeTerm()"
                       ></p>
                       @if (step.screenshot; as shot) {
-                        <app-screenshot-block [screenshots]="[shot]" (opened)="openLightbox($event)" />
+                        <app-screenshot-block
+                          [screenshots]="[shot]"
+                          (opened)="openLightbox($event)"
+                        />
                       }
                     </li>
                   }
@@ -144,7 +152,9 @@
         </section>
       }
     } @else {
-      <p class="mt-8 text-justify text-muted">El manual de usuario de este producto está en preparación.</p>
+      <p class="mt-8 text-justify text-muted">
+        El manual de usuario de este producto está en preparación.
+      </p>
     }
   </article>
 

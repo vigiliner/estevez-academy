@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 
 interface Facet {
   readonly points: string;
@@ -89,7 +89,7 @@ const FACETS = buildFacets();
     >
       @for (facet of facets; track $index) {
         <polygon
-          class="animate-facet-in"
+          [class.animate-facet-in]="animated()"
           [attr.points]="facet.points"
           fill="currentColor"
           [attr.fill-opacity]="facet.opacity"
@@ -101,22 +101,29 @@ const FACETS = buildFacets();
       Spotlight: the same mosaic, brighter, revealed only in a soft circle around the pointer
       (CSS vars --spot-x/--spot-y/--spot-on set by the hero). Hidden on touch and reduced motion.
     -->
-    <svg
-      class="hero-spotlight absolute inset-0 h-full w-full text-facet"
-      [attr.viewBox]="viewBox"
-      preserveAspectRatio="xMaxYMid slice"
-    >
-      @for (facet of facets; track $index) {
-        <polygon
-          [attr.points]="facet.points"
-          fill="currentColor"
-          [attr.fill-opacity]="facet.litOpacity"
-        />
-      }
-    </svg>
+    @if (spotlight()) {
+      <svg
+        class="hero-spotlight absolute inset-0 h-full w-full text-facet"
+        [attr.viewBox]="viewBox"
+        preserveAspectRatio="xMaxYMid slice"
+      >
+        @for (facet of facets; track $index) {
+          <polygon
+            [attr.points]="facet.points"
+            fill="currentColor"
+            [attr.fill-opacity]="facet.litOpacity"
+          />
+        }
+      </svg>
+    }
   `,
 })
 export class HeroFacets {
+  /** Ripple the facets in on load — the home hero's moment; inner pages keep the mosaic still. */
+  readonly animated = input(false);
+  /** Render the pointer spotlight layer (the host must set --spot-x/--spot-y/--spot-on). */
+  readonly spotlight = input(false);
+
   protected readonly facets = FACETS;
   protected readonly viewBox = `0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`;
 }
