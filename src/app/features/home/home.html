@@ -28,7 +28,10 @@
         Centro de conocimiento tecnológico
       </span>
 
-      <h1 id="hero-heading" class="mt-4 text-4xl font-extrabold tracking-tight sm:text-6xl">
+      <h1
+        id="hero-heading"
+        class="mt-4 text-4xl font-extrabold tracking-tight sm:text-6xl [@media(max-height:760px)]:mt-3 sm:[@media(max-height:760px)]:text-5xl"
+      >
         Estevez
         <span
           class="bg-linear-to-r from-cyan-300 via-sky-400 to-blue-500 bg-clip-text text-transparent"
@@ -36,12 +39,14 @@
         >
       </h1>
 
-      <p class="mx-auto mt-3 max-w-xl text-lg leading-relaxed text-slate-300 lg:mx-0">
+      <p
+        class="mx-auto mt-3 max-w-xl text-lg leading-relaxed text-slate-300 lg:mx-0 [@media(max-height:760px)]:text-base"
+      >
         Domina cada producto y servicio de Estevez.jor con documentación funcional y técnica,
         explicada paso a paso. Aprende, construye e innova en un solo lugar.
       </p>
 
-      <div class="mt-5 flex items-center justify-center lg:justify-start">
+      <div class="mt-5 flex items-center justify-center lg:justify-start [@media(max-height:760px)]:mt-4">
         <a
           routerLink="/productos"
           class="rounded-lg bg-linear-to-r from-sky-500 to-blue-600 px-6 py-3 text-base font-semibold text-white shadow-lg shadow-blue-900/40 transition hover:from-sky-400 hover:to-blue-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-950"
@@ -63,7 +68,7 @@
           height="179"
           priority
           alt="Logo de Estevez.Jor"
-          class="w-40 drop-shadow-2xl sm:w-56"
+          class="w-40 drop-shadow-2xl sm:w-56 sm:[@media(max-height:760px)]:w-44"
         />
       </div>
     </div>
@@ -73,7 +78,7 @@
 <section class="mx-auto max-w-6xl px-4 py-5" aria-labelledby="productos-heading">
   <div class="flex items-center justify-between gap-4">
     <h2 id="productos-heading" class="text-2xl font-semibold text-heading">Productos</h2>
-    @if (products().length) {
+    @if (catalog().length) {
       <div class="flex shrink-0 items-center gap-2">
         <button
           type="button"
@@ -123,17 +128,26 @@
     tabindex="0"
     class="mt-1 flex snap-x snap-mandatory gap-6 overflow-x-auto scroll-smooth pt-2 pb-2 [scrollbar-width:none] focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 [&::-webkit-scrollbar]:hidden"
   >
-    @for (product of products(); track product.slug) {
+    @for (entry of catalog(); track entry.slug) {
       <div
-        [id]="'product-card-' + product.slug"
+        [id]="'product-card-' + entry.slug"
         class="animate-fade-in-up w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
         [style.animation-delay.ms]="$index * 60"
       >
-        <app-product-card
-          [product]="product"
-          [highlighted]="highlightedSlug() === product.slug"
-          class="block h-full"
-        />
+        @if (entry.kind === 'family') {
+          <app-family-card
+            [family]="entry.family"
+            [modules]="entry.modules"
+            [highlighted]="highlightedSlug() === entry.slug"
+            class="block h-full"
+          />
+        } @else {
+          <app-product-card
+            [product]="entry.product"
+            [highlighted]="highlightedSlug() === entry.slug"
+            class="block h-full"
+          />
+        }
       </div>
     } @empty {
       <p class="text-muted">Aún no hay productos documentados.</p>
@@ -141,7 +155,7 @@
 
     <div
       class="animate-fade-in-up w-[85%] shrink-0 snap-start sm:w-[calc(50%-0.75rem)] lg:w-[calc(33.333%-1rem)]"
-      [style.animation-delay.ms]="products().length * 60"
+      [style.animation-delay.ms]="catalog().length * 60"
     >
       <div
         class="flex h-full flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border-subtle bg-surface-alt p-6 text-center"

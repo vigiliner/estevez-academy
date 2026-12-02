@@ -75,10 +75,37 @@ export interface ManualGuide {
   readonly steps: readonly ManualGuideStep[];
 }
 
+/** Icono de un módulo dentro de su familia (ver `MODULE_ICON_PATHS`). */
+export type ModuleIcon = 'user-plus' | 'identification' | 'clock' | 'calendar';
+
+/**
+ * Agrupa varios productos (módulos) bajo una sola tarjeta del catálogo, p. ej. "Odoo ERP", que
+ * tiene un manual independiente por módulo. Su página (`/productos/<slug>`) lista los módulos.
+ */
+export interface ProductFamily {
+  readonly slug: string;
+  readonly name: string;
+  readonly shortDescription: string;
+  /** Texto corto bajo el título en la página de la familia (versión, plataforma…). */
+  readonly tagline?: string;
+  readonly logoUrl: string;
+  readonly logoWidth: number;
+  readonly logoHeight: number;
+}
+
 export interface Product {
   readonly slug: string;
   readonly name: string;
   readonly shortDescription: string;
+  /** Si existe, el producto es un módulo de esa familia y el catálogo lo muestra dentro de ella. */
+  readonly familySlug?: string;
+  /** Nombre corto del módulo dentro de su familia (p. ej. "Empleados"). */
+  readonly moduleName?: string;
+  /** Resumen orientado al usuario, mostrado en la tarjeta del módulo dentro de la familia. */
+  readonly moduleSummary?: string;
+  readonly moduleIcon?: ModuleIcon;
+  /** Etapa del recorrido del colaborador que cubre el módulo (p. ej. "Contratación"). */
+  readonly moduleStage?: string;
   readonly status: ProductStatus;
   readonly statusLabel?: string;
   readonly logoUrl?: string;
@@ -93,6 +120,27 @@ export interface Product {
   /** Guías paso a paso de alta/registro (crear unidad, usuario, etc.), transversales a los roles. */
   readonly manualGuides?: readonly ManualGuide[];
 }
+
+/** Entrada de primer nivel del catálogo: un producto suelto o una familia con sus módulos. */
+export type CatalogEntry =
+  | { readonly kind: 'product'; readonly slug: string; readonly product: Product }
+  | {
+      readonly kind: 'family';
+      readonly slug: string;
+      readonly family: ProductFamily;
+      readonly modules: readonly Product[];
+    };
+
+/** Paths SVG (Heroicons outline, 24×24) por icono de módulo. */
+export const MODULE_ICON_PATHS: Record<ModuleIcon, string> = {
+  'user-plus':
+    'M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 019.374 21c-2.331 0-4.512-.645-6.374-1.766z',
+  identification:
+    'M15 9h3.75M15 12h3.75M15 15h3.75M4.5 19.5h15a2.25 2.25 0 002.25-2.25V6.75A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25v10.5A2.25 2.25 0 004.5 19.5zm6-10.125a1.875 1.875 0 11-3.75 0 1.875 1.875 0 013.75 0zm1.294 6.336a6.721 6.721 0 01-3.17.789 6.721 6.721 0 01-3.168-.789 3.376 3.376 0 016.338 0z',
+  clock: 'M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z',
+  calendar:
+    'M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5m-9-6h.008v.008H12v-.008zM12 15h.008v.008H12V15zm0 2.25h.008v.008H12v-.008zM9.75 15h.008v.008H9.75V15zm0 2.25h.008v.008H9.75v-.008zM7.5 15h.008v.008H7.5V15zm0 2.25h.008v.008H7.5v-.008zm6.75-4.5h.008v.008h-.008v-.008zm0 2.25h.008v.008h-.008V15zm0 2.25h.008v.008h-.008v-.008zm2.25-4.5h.008v.008H16.5v-.008zm0 2.25h.008v.008H16.5V15z',
+};
 
 export const PRODUCT_STATUS_LABELS: Record<ProductStatus, string> = {
   disponible: 'Disponible',

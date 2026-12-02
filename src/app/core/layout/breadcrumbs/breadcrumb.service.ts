@@ -31,7 +31,9 @@ export class BreadcrumbService {
   private readonly productsService = inject(ProductsService);
 
   private readonly navigationEnd = toSignal(
-    this.router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd)),
+    this.router.events.pipe(
+      filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+    ),
     { initialValue: null },
   );
 
@@ -64,11 +66,15 @@ export class BreadcrumbService {
     const route = this.routeCrumbs();
     const section = this.sectionCrumbs();
     const lastRouteLabel = route[route.length - 1]?.label;
-    const filteredSection = section.length && section[0].label === lastRouteLabel ? section.slice(1) : section;
+    const filteredSection =
+      section.length && section[0].label === lastRouteLabel ? section.slice(1) : section;
     return [HOME_CRUMB, ...route, ...filteredSection];
   });
 
-  private buildRouteCrumbs(snapshot: ActivatedRouteSnapshot, parentPath: readonly string[]): Breadcrumb[] {
+  private buildRouteCrumbs(
+    snapshot: ActivatedRouteSnapshot,
+    parentPath: readonly string[],
+  ): Breadcrumb[] {
     const accumulatedPath = [...parentPath, ...snapshot.url.map((segment) => segment.path)];
     // `snapshot.data` merges in the parent's data under `paramsInheritanceStrategy: 'always'`, which
     // would re-add the parent's crumb on every childless route. `routeConfig.data` is this route's own.
@@ -78,11 +84,9 @@ export class BreadcrumbService {
     if (data.breadcrumb) {
       crumbs.push({ label: data.breadcrumb, routerLink: toRouterLink(accumulatedPath) });
     } else if (data.breadcrumbParam) {
-      const paramValue = snapshot.paramMap.get(data.breadcrumbParam);
-      const label = (paramValue && this.productsService.findBySlug(paramValue)?.name) ?? paramValue;
-      if (label) {
-        crumbs.push({ label, routerLink: toRouterLink(accumulatedPath) });
-      }
+      crumbs.push(
+        ...this.resolveParamCrumbs(snapshot.paramMap.get(data.breadcrumbParam), accumulatedPath),
+      );
     }
 
     for (const child of snapshot.children) {
@@ -90,5 +94,34 @@ export class BreadcrumbService {
     }
 
     return crumbs;
+  }
+
+  /**
+   * Resolves a slug param to its crumb(s): a family gets its own name; a module of a family gets
+   * the family crumb first (linking back to its module cards) and then its short module name.
+   */
+  private resolveParamCrumbs(slug: string | null, path: readonly string[]): Breadcrumb[] {
+    if (!slug) {
+      return [];
+    }
+    const link = toRouterLink(path);
+    const family = this.productsService.findFamilyBySlug(slug);
+    if (family) {
+      return [{ label: family.name, routerLink: link }];
+    }
+    const product = this.productsService.findBySlug(slug);
+    const parentFamily = product?.familySlug
+      ? this.productsService.findFamilyBySlug(product.familySlug)
+      : undefined;
+    if (product && parentFamily) {
+      return [
+        {
+          label: parentFamily.name,
+          routerLink: toRouterLink([...path.slice(0, -1), parentFamily.slug]),
+        },
+        { label: product.moduleName ?? product.name, routerLink: link },
+      ];
+    }
+    return [{ label: product?.name ?? slug, routerLink: link }];
   }
 }

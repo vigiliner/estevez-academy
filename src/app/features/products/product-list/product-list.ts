@@ -1,14 +1,15 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
 import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
 import { SearchService } from '../../../core/search/search.service';
+import { FamilyCard } from '../../../shared/ui/family-card/family-card';
 import { ProductCard } from '../../../shared/ui/product-card/product-card';
 import { normalizeText } from '../../../shared/utils/normalize-text';
-import { buildProductListSidebarItems, matchesProductName } from '../data/product-sidebar';
+import { buildProductListSidebarItems, findCatalogSlugForTerm } from '../data/product-sidebar';
 import { ProductsService } from '../data/products.service';
 
 @Component({
   selector: 'app-product-list',
-  imports: [ProductCard],
+  imports: [ProductCard, FamilyCard],
   templateUrl: './product-list.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -17,19 +18,15 @@ export class ProductList {
   private readonly sidebarService = inject(SidebarService);
   private readonly searchService = inject(SearchService);
 
-  protected readonly products = this.productsService.allProducts;
+  protected readonly catalog = this.productsService.catalog;
 
   protected readonly highlightedSlug = computed<string | null>(() => {
-    const term = normalizeText(this.searchService.activeTerm());
-    if (!term) {
-      return null;
-    }
-    return this.products().find((product) => matchesProductName(product, term))?.slug ?? null;
+    return findCatalogSlugForTerm(this.catalog(), normalizeText(this.searchService.activeTerm()));
   });
 
   constructor() {
     effect(() => {
-      this.sidebarService.setItems(buildProductListSidebarItems(this.products()), 'Productos');
+      this.sidebarService.setItems(buildProductListSidebarItems(this.catalog()), 'Productos');
     });
 
     effect(() => {

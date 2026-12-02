@@ -1,11 +1,29 @@
-import { Injectable, signal } from '@angular/core';
-import { Product } from '../../../shared/models/product.model';
+import { Injectable, computed, signal } from '@angular/core';
+import { CatalogEntry, Product, ProductFamily } from '../../../shared/models/product.model';
+
+/**
+ * Familias que agrupan varios productos (módulos) en una sola tarjeta del catálogo. Un producto
+ * entra en una familia con `familySlug`; el orden de los módulos es el de `PRODUCTS`.
+ */
+const PRODUCT_FAMILIES: ProductFamily[] = [
+  {
+    slug: 'odoo-erp',
+    name: 'Odoo ERP',
+    shortDescription:
+      'Recursos Humanos en Odoo: un manual por módulo, de la contratación al día a día.',
+    tagline: 'Odoo 18 Community · desarrollos propios de Estevez.Jor',
+    logoUrl: 'products/odoo-erp.png',
+    logoWidth: 648,
+    logoHeight: 228,
+  },
+];
 
 const PRODUCTS: Product[] = [
   {
     slug: 'vigiliner',
     name: 'Vigiliner',
-    shortDescription: 'Documentación funcional y técnica de Vigiliner.',
+    shortDescription:
+      'Rastreo GPS de flotillas en tiempo real: mapa, unidades, geocercas, alertas y reportes.',
     status: 'disponible',
     statusLabel: 'Versión 1.0.0',
     logoUrl: 'products/vigiliner.png',
@@ -846,6 +864,12 @@ const PRODUCTS: Product[] = [
   },
   {
     slug: 'odoo-reclutamiento',
+    familySlug: 'odoo-erp',
+    moduleName: 'Reclutamiento',
+    moduleSummary:
+      'De la requisición de personal a la contratación: vacantes, pipeline de postulantes, pruebas y checklist de documentos.',
+    moduleIcon: 'user-plus',
+    moduleStage: 'Contratación',
     name: 'Odoo ERP · Reclutamiento',
     shortDescription: 'Documentación funcional y técnica del módulo de Reclutamiento en el ERP Odoo de Estevez.Jor.',
     status: 'disponible',
@@ -1328,6 +1352,12 @@ const PRODUCTS: Product[] = [
   },
   {
     slug: 'odoo-empleados',
+    familySlug: 'odoo-erp',
+    moduleName: 'Empleados',
+    moduleSummary:
+      'Expediente completo del trabajador conforme a la ley mexicana: datos fiscales, contratos, vacaciones, actas y préstamos.',
+    moduleIcon: 'identification',
+    moduleStage: 'Expediente',
     name: 'Odoo ERP · Empleados',
     shortDescription: 'Documentación funcional y técnica del módulo de Empleados en el ERP Odoo de Estevez.Jor.',
     status: 'disponible',
@@ -1778,6 +1808,12 @@ const PRODUCTS: Product[] = [
   },
   {
     slug: 'odoo-asistencia',
+    familySlug: 'odoo-erp',
+    moduleName: 'Asistencia',
+    moduleSummary:
+      'Check-in y check-out con geolocalización y foto, aprobación de registros, puntualidad y reportes para nómina.',
+    moduleIcon: 'clock',
+    moduleStage: 'Jornada diaria',
     name: 'Odoo ERP · Asistencia',
     shortDescription: 'Documentación funcional y técnica del módulo de Asistencia en el ERP Odoo de Estevez.Jor.',
     status: 'disponible',
@@ -2085,6 +2121,12 @@ const PRODUCTS: Product[] = [
   },
   {
     slug: 'odoo-tiempo-personal',
+    familySlug: 'odoo-erp',
+    moduleName: 'Tiempo personal',
+    moduleSummary:
+      'Vacaciones, permisos e incapacidades con saldos por antigüedad y flujo de aprobación del jefe directo.',
+    moduleIcon: 'calendar',
+    moduleStage: 'Ausencias',
     name: 'Odoo ERP · Tiempo personal',
     shortDescription: 'Documentación funcional y técnica del módulo de Tiempo personal (vacaciones, permisos e incapacidades) en el ERP Odoo de Estevez.Jor.',
     status: 'disponible',
@@ -2421,10 +2463,48 @@ const PRODUCTS: Product[] = [
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
   private readonly products = signal<Product[]>(PRODUCTS);
+  private readonly families = signal<ProductFamily[]>(PRODUCT_FAMILIES);
 
   readonly allProducts = this.products.asReadonly();
 
+  /**
+   * Primer nivel del catálogo (inicio, listado y sidebar): cada producto suelto y cada familia una
+   * sola vez, en el orden en que aparece su primer módulo en `PRODUCTS`.
+   */
+  readonly catalog = computed<CatalogEntry[]>(() => {
+    const entries: CatalogEntry[] = [];
+    const familyIndex = new Map<string, number>();
+
+    for (const product of this.products()) {
+      const family = product.familySlug ? this.findFamilyBySlug(product.familySlug) : undefined;
+      if (!family) {
+        entries.push({ kind: 'product', slug: product.slug, product });
+        continue;
+      }
+      const index = familyIndex.get(family.slug);
+      if (index === undefined) {
+        familyIndex.set(family.slug, entries.length);
+        entries.push({ kind: 'family', slug: family.slug, family, modules: [product] });
+      } else {
+        const entry = entries[index];
+        if (entry.kind === 'family') {
+          entries[index] = { ...entry, modules: [...entry.modules, product] };
+        }
+      }
+    }
+
+    return entries;
+  });
+
   findBySlug(slug: string): Product | undefined {
     return this.products().find((product) => product.slug === slug);
+  }
+
+  findFamilyBySlug(slug: string): ProductFamily | undefined {
+    return this.families().find((family) => family.slug === slug);
+  }
+
+  modulesOf(familySlug: string): Product[] {
+    return this.products().filter((product) => product.familySlug === familySlug);
   }
 }

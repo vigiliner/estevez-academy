@@ -1,10 +1,22 @@
-import { Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { CanMatchFn, Routes } from '@angular/router';
+import { ProductsService } from './data/products.service';
+
+/** Matches `/productos/:slug` only when the slug is a product family (e.g. `odoo-erp`). */
+const isFamilySlug: CanMatchFn = (_route, segments) =>
+  !!inject(ProductsService).findFamilyBySlug(segments[0]?.path ?? '');
 
 export const PRODUCTS_ROUTES: Routes = [
   {
     path: '',
     loadComponent: () => import('./product-list/product-list').then((m) => m.ProductList),
     data: { breadcrumb: 'Productos' },
+  },
+  {
+    path: ':slug',
+    canMatch: [isFamilySlug],
+    loadComponent: () => import('./product-family/product-family').then((m) => m.ProductFamily),
+    data: { breadcrumbParam: 'slug' },
   },
   {
     path: ':slug',

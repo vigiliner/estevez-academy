@@ -1,11 +1,26 @@
 <section class="mx-auto max-w-5xl px-4 py-12" aria-labelledby="productos-heading">
   <h1 id="productos-heading" class="text-3xl font-bold text-heading">Productos</h1>
-  <p class="mt-2 text-body">Explora la documentación funcional y técnica de cada producto de Estevez.jor.</p>
+  <p class="mt-2 text-body">
+    Explora la documentación funcional y técnica de cada producto de Estevez.jor.
+  </p>
 
   <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
-    @for (product of products(); track product.slug) {
-      <div [id]="'product-card-' + product.slug">
-        <app-product-card [product]="product" [highlighted]="highlightedSlug() === product.slug" />
+    @for (entry of catalog(); track entry.slug) {
+      <div [id]="'product-card-' + entry.slug">
+        @if (entry.kind === 'family') {
+          <app-family-card
+            [family]="entry.family"
+            [modules]="entry.modules"
+            [highlighted]="highlightedSlug() === entry.slug"
+            class="block h-full"
+          />
+        } @else {
+          <app-product-card
+            [product]="entry.product"
+            [highlighted]="highlightedSlug() === entry.slug"
+            class="block h-full"
+          />
+        }
       </div>
     } @empty {
       <p class="text-muted">Aún no hay productos documentados.</p>

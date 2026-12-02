@@ -1,4 +1,4 @@
-import { Product } from '../../../shared/models/product.model';
+import { CatalogEntry, Product } from '../../../shared/models/product.model';
 import { SidebarItem } from '../../../shared/models/sidebar-item.model';
 import { normalizeText } from '../../../shared/utils/normalize-text';
 import { slugify } from '../../../shared/utils/slugify';
@@ -27,36 +27,48 @@ export function matchesProductName(product: Product, normalizedTerm: string): bo
 }
 
 /**
- * Groups products that share a "Familia · Módulo" name (e.g. "Odoo ERP · Empleados") under one
- * collapsible-looking parent, so the sidebar shows the short module name instead of the full,
- * often-truncated product name. Products without the separator stay as flat top-level items.
+ * Top-level catalog in the sidebar: one plain link per standalone product and one per family
+ * (e.g. "Odoo ERP"). A family is a direct link to its page of module cards, not a dropdown —
+ * choosing a module happens there, so the sidebar stays short as more modules are added.
  */
-export function buildProductListSidebarItems(products: readonly Product[]): SidebarItem[] {
-  const items: SidebarItem[] = [];
-  const groupIndexByName = new Map<string, number>();
-
-  for (const product of products.filter((product) => product.status !== 'proximamente')) {
-    const separatorIndex = product.name.indexOf(PRODUCT_GROUP_SEPARATOR);
-    if (separatorIndex === -1) {
-      items.push({ label: product.name, routerLink: ['/productos', product.slug], icon: 'package' });
-      continue;
+export function buildProductListSidebarItems(entries: readonly CatalogEntry[]): SidebarItem[] {
+  return entries.flatMap((entry): SidebarItem[] => {
+    if (entry.kind === 'family') {
+      return [
+        { label: entry.family.name, routerLink: ['/productos', entry.slug], icon: 'package' },
+      ];
     }
+    if (entry.product.status === 'proximamente') {
+      return [];
+    }
+    return [{ label: entry.product.name, routerLink: ['/productos', entry.slug], icon: 'package' }];
+  });
+}
 
-    const groupName = product.name.slice(0, separatorIndex);
-    const moduleLabel = product.name.slice(separatorIndex + PRODUCT_GROUP_SEPARATOR.length);
-    const child: SidebarItem = { label: moduleLabel, routerLink: ['/productos', product.slug] };
-
-    const existingIndex = groupIndexByName.get(groupName);
-    if (existingIndex === undefined) {
-      groupIndexByName.set(groupName, items.length);
-      items.push({ label: groupName, icon: 'package', collapsible: true, children: [child] });
-    } else {
-      const group = items[existingIndex];
-      items[existingIndex] = { ...group, children: [...(group.children ?? []), child] };
+/**
+ * Slug of the catalog card a search term points at: the product itself, or — for a module like
+ * "Asistencia" — the family card that contains it, since modules have no card of their own there.
+ */
+export function findCatalogSlugForTerm(
+  entries: readonly CatalogEntry[],
+  normalizedTerm: string,
+): string | null {
+  if (!normalizedTerm) {
+    return null;
+  }
+  for (const entry of entries) {
+    if (entry.kind === 'product' && matchesProductName(entry.product, normalizedTerm)) {
+      return entry.slug;
+    }
+    if (
+      entry.kind === 'family' &&
+      (normalizeText(entry.family.name) === normalizedTerm ||
+        entry.modules.some((module) => matchesProductName(module, normalizedTerm)))
+    ) {
+      return entry.slug;
     }
   }
-
-  return items;
+  return null;
 }
 
 export function buildProductSidebarItems(product: Product): SidebarItem[] {
@@ -89,7 +101,9 @@ export function buildProductSidebarItems(product: Product): SidebarItem[] {
 
   if (product.userManual.length) {
     const manualLink = [...detailLink, 'manual'];
-    const children: SidebarItem[] = [{ label: 'Matriz de capacidades', routerLink: manualLink, fragment: 'resumen' }];
+    const children: SidebarItem[] = [
+      { label: 'Matriz de capacidades', routerLink: manualLink, fragment: 'resumen' },
+    ];
 
     if (product.manualCommonSteps?.length) {
       children.push(
