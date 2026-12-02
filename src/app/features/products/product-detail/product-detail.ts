@@ -21,6 +21,7 @@ import {
   type ScreenshotSelection,
 } from '../../../shared/models/product.model';
 import { PageHero } from '../../../shared/ui/page-hero/page-hero';
+import { JourneyPager } from './journey-pager';
 import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
@@ -39,6 +40,7 @@ import { ProductsService } from '../data/products.service';
     ProductNotFound,
     StatusList,
     PageHero,
+    JourneyPager,
   ],
   templateUrl: './product-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -68,6 +70,16 @@ export class ProductDetail {
   protected readonly moduleIconPath = computed(() => {
     const icon = this.product()?.moduleIcon;
     return icon ? MODULE_ICON_PATHS[icon] : '';
+  });
+
+  /** The family this product is a module of (e.g. Odoo ERP), if any — drives the journey pager. */
+  protected readonly family = computed(() => {
+    const slug = this.product()?.familySlug;
+    return slug ? this.productsService.findFamilyBySlug(slug) : undefined;
+  });
+  protected readonly familyModules = computed(() => {
+    const slug = this.product()?.familySlug;
+    return slug ? this.productsService.modulesOf(slug) : [];
   });
 
   /** Where this module sits in its family's journey, e.g. "Etapa 2 de 4: Expediente". */

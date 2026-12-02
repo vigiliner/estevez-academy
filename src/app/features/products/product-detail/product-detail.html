@@ -186,6 +186,14 @@
         </p>
       }
     </section>
+
+    @if (family(); as family) {
+      <app-journey-pager
+        [family]="family"
+        [modules]="familyModules()"
+        [currentSlug]="product.slug"
+      />
+    }
   </article>
 
   @if (lightboxSelection(); as selection) {
