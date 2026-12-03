@@ -51,16 +51,23 @@ export async function loadPeople(page) {
       }
       const skip = new Set(neverMask);
       const tokens = new Set();
+      // Whose name each loose word comes from, and in which position: a lone "Ramírez" is then
+      // replaced by the matching word of that same person's fictitious name.
+      const owner = new Map();
       for (const name of names) {
-        for (const word of name.split(/[\s,.]+/)) {
-          if (word.length >= 4 && !skip.has(plain(word))) tokens.add(word);
-        }
+        name.split(/[\s,.]+/).forEach((word, index) => {
+          if (word.length >= 4 && !skip.has(plain(word))) {
+            tokens.add(word);
+            if (!owner.has(plain(word))) owner.set(plain(word), [name, index]);
+          }
+        });
       }
       // Kept only here, in the page's memory.
       const store = {
         names: [...names].filter((n) => !skip.has(plain(n))).sort((a, b) => b.length - a.length),
         tokens: [...tokens].sort((a, b) => b.length - a.length),
         emails: [...emails],
+        owner,
         plain,
       };
       Object.defineProperty(window, '__academyMask', { value: store, configurable: true });
@@ -96,6 +103,11 @@ export async function maskPage(page, options = {}) {
       };
       const fakeWord = (real) => {
         const key = store.plain(real);
+        const owner = store.owner.get(key);
+        if (owner) {
+          const parts = fakeFull(owner[0]).split(' ');
+          return parts[owner[1] % parts.length];
+        }
         if (!firstByWord.has(key))
           firstByWord.set(key, fakeFirst[firstByWord.size % fakeFirst.length]);
         return firstByWord.get(key);
@@ -132,6 +144,8 @@ export async function maskPage(page, options = {}) {
         [/\b[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}\b/g, () => fakeValues.rfc],
         [/\b\d{18}\b/g, () => fakeValues.clabe],
         [/\b\d{11}\b/g, () => fakeValues.nss],
+        [/\b[A-Z]{2}\s?\d{6}\b/g, () => fakeValues.imssFolio],
+        [/\b\d{7,9}\b/g, () => fakeValues.employeeNumber],
         [/(\+?52[\s-]?)?\(?\b\d{2,3}\)?[\s-]?\d{3,4}[\s-]?\d{4}\b/g, () => fakeValues.phone],
       ];
       if (money) patterns.push([/\$\s?[\d,]+(\.\d+)?/g, () => fakeValues.money]);
@@ -174,6 +188,33 @@ export async function maskPage(page, options = {}) {
           const next = clean(el.value);
           if (next !== el.value) el.value = next;
         }
+      }
+
+      // Initials circles of the Estevez dialogs ("JP" for the employee, "Jefe: …" chips): they come
+      // from the real name, so they are recomputed from the fictitious name now next to them.
+      const initialsOf = (s) =>
+        s
+          .replace(/^[^:]*:\s*/, '')
+          .split(/\s+/)
+          .filter((w) => /\p{L}/u.test(w))
+          .slice(0, 2)
+          .map((w) => w[0])
+          .join('')
+          .toUpperCase();
+      for (const av of document.querySelectorAll(
+        '.o_req_av, .o_tof_kind_avatar, .o_avatar_initials, [class*="initials"]',
+      )) {
+        if (av.classList.contains('o_req_av_blue')) continue; // the "RH" badge, not a person
+        const chip = av.closest('.o_req_chip');
+        const holder = chip ?? av.parentElement;
+        const source = chip
+          ? [...chip.childNodes]
+              .filter((n) => n !== av)
+              .map((n) => n.textContent)
+              .join(' ')
+          : (holder?.querySelector('b, .o_tof_kind_name, strong')?.textContent ?? '');
+        av.textContent = initialsOf(source) || 'AL';
+        replaced++;
       }
 
       // Photos and avatars of people → neutral silhouette.
@@ -280,7 +321,8 @@ export async function verifyPage(page) {
             ? 'correo'
             : /\b[a-z][aeioux][a-z]{2}\d{6}[hm][a-z]{5}[a-z0-9]\d\b/.test(text)
               ? 'CURP'
-              : /\b\d{11}\b|\b\d{18}\b/.test(text)
+              : /\b(?!0{11}\b)\d{11}\b|\b(?!0{18}\b)\d{18}\b|\b(?!000)\d{7,9}\b/.test(text) ||
+                  /\b(?!xb\s?000000)[a-z]{2}\s?\d{6}\b/.test(text)
                 ? 'número de 11 o 18 dígitos'
                 : null;
       if (kind) where.push(`${describe(el)} (${kind})`);

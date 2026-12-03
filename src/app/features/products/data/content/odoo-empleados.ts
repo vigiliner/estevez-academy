@@ -358,14 +358,16 @@ export const ODOO_EMPLEADOS: Product = {
         {
           title: 'Mi tiempo',
           description: [
-            'Desde la app "Tiempo personal" → Mi tiempo se ve el calendario anual con los días ya tomados, por aprobar y rechazados (según la leyenda de colores), y cuántas solicitudes están pendientes de respuesta.',
+            'Desde la app "Tiempo personal" → Mi tiempo → Mi tiempo personal ves tus solicitudes y, con "Nueva solicitud", pides vacaciones, un permiso o registras una incapacidad. Tu saldo, tus periodos y tu calendario están en tu ficha, pestaña Vacaciones.',
+            'El paso a paso completo está en el manual de Tiempo personal.',
           ],
           screenshots: [
             {
-              src: 'products/odoo/manual/empleado/01-mi-tiempo.jpg',
-              width: 1519,
-              height: 784,
-              alt: 'Calendario anual de Mi tiempo con solicitudes pendientes, validadas y rechazadas',
+              src: 'products/odoo/tiempo-personal/empleado/01-mi-tiempo-personal.webp',
+              width: 1394,
+              height: 854,
+              alt: 'Mi tiempo personal con el botón Nueva solicitud',
+              hiDpi: true,
             },
           ],
         },
@@ -394,14 +396,16 @@ export const ODOO_EMPLEADOS: Product = {
         {
           title: 'Aprobar solicitudes del equipo',
           description: [
-            'Tiempo personal → Gestión muestra las solicitudes de su equipo pendientes de validar. Al aprobar una ausencia de tipo vacaciones, el sistema distribuye automáticamente los días entre los periodos de vacaciones disponibles del empleado.',
+            'Tiempo personal → Gestión → Tiempo personal, con el filtro "Esperándome", muestra las solicitudes de su equipo que le toca aprobar. El jefe aprueba el primer paso y después Recursos Humanos el segundo. Al aprobarse unas vacaciones, los días se descuentan de los periodos del empleado, empezando por el más antiguo.',
+            'El paso a paso completo está en el manual de Tiempo personal.',
           ],
           screenshots: [
             {
-              src: 'products/odoo/manual/encargado-tiempo/01-aprobacion-dos-niveles.jpg',
-              width: 1519,
-              height: 784,
-              alt: 'Pantalla de aprobación de solicitudes de tiempo personal en dos niveles',
+              src: 'products/odoo/tiempo-personal/rh/01-gestion-esperandome.webp',
+              width: 1394,
+              height: 854,
+              alt: 'Lista de solicitudes de tiempo personal con el filtro Esperándome',
+              hiDpi: true,
             },
           ],
         },

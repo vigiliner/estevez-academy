@@ -93,8 +93,17 @@ export interface ManualScreenshot {
  * numbered in the order they are listed.
  */
 export interface ScreenshotMarker {
+  /** Center of what is pointed at, in % of the image width. */
   readonly x: number;
+  /** Center of what is pointed at, in % of the image height. */
   readonly y: number;
+  /**
+   * Optional size of the area (button, field, card…) in % of the image. With it the marker frames
+   * that area with an outline and puts its small number on the corner, outside, so the number never
+   * covers the text it points at. Without it, only the small number is drawn at `x`/`y`.
+   */
+  readonly w?: number;
+  readonly h?: number;
   readonly label: string;
 }
 

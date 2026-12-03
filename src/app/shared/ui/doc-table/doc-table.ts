@@ -94,7 +94,11 @@ const TONE_CLASSES: Record<DocTableTone, { readonly chip: string; readonly dot: 
                     }
                   </th>
                 } @else {
-                  <td class="px-4 py-3 align-top leading-relaxed text-body" [innerHTML]="cell"></td>
+                  <td
+                    class="px-4 py-3 align-top leading-relaxed text-body"
+                    [attr.data-label]="t.columns[$index]"
+                    [innerHTML]="cell"
+                  ></td>
                 }
               }
             </tr>
@@ -110,6 +114,50 @@ const TONE_CLASSES: Record<DocTableTone, { readonly chip: string; readonly dot: 
     }
     tbody tr:hover th {
       background-color: var(--color-surface-hover);
+    }
+
+    /*
+     * Phones: each row becomes a card (row name on top, then every column with its own label),
+     * so a 6-column comparison reads top to bottom instead of scrolling sideways. The header row
+     * stays in the DOM, only visually hidden, for screen readers.
+     */
+    @media (max-width: 639px) {
+      table {
+        min-width: 0;
+      }
+      thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+        white-space: nowrap;
+      }
+      tbody tr {
+        display: block;
+        padding: 0.875rem 1rem;
+      }
+      tbody th,
+      tbody td {
+        display: block;
+        position: static;
+        padding: 0;
+        background: transparent !important;
+      }
+      tbody th {
+        margin-bottom: 0.375rem;
+      }
+      tbody td {
+        padding-top: 0.375rem;
+      }
+      tbody td::before {
+        content: attr(data-label);
+        display: block;
+        margin-bottom: 0.0625rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--color-muted);
+      }
     }
   `,
 })

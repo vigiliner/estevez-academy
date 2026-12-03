@@ -138,6 +138,11 @@ html {
   background-size: 200% 100%;
 }
 
+/* Still version for "Captura en preparación": no infinite animation repainting forever. */
+.screenshot-skeleton {
+  background: var(--color-surface-alt);
+}
+
 @keyframes dropdown-in {
   from {
     opacity: 0;
@@ -275,8 +280,12 @@ html {
     animation: node-in 300ms ease-out both;
   }
 
+  /*
+   * Twice and stop: screenshots further down the page load lazily, and an infinite shimmer on each
+   * one kept the page repainting 60 times a second while nobody was looking (2026-12-03).
+   */
   .screenshot-shimmer {
-    animation: shimmer 1.6s linear infinite;
+    animation: shimmer 1.6s linear 2;
   }
 
   /* Screenshot markers pop in one after another once the image has loaded. */

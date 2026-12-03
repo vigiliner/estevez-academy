@@ -13,7 +13,14 @@ const call = (model, method, phase = 'locked') =>
   });
 
 test('lets reads through', () => {
-  for (const method of ['web_search_read', 'web_read', 'onchange', 'get_views', 'web_read_group']) {
+  for (const method of [
+    'web_search_read',
+    'web_read',
+    'onchange',
+    'get_views',
+    'web_read_group',
+    'search_panel_select_range',
+  ]) {
     assert.equal(call('hr.leave', method).allow, true, method);
   }
   assert.equal(call('hr.employee', 'get_time_off_flow_employee').allow, true);

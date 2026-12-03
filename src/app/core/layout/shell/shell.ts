@@ -1,7 +1,9 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
+  afterNextRender,
   afterRenderEffect,
   computed,
   inject,
@@ -57,12 +59,7 @@ const BACK_TO_TOP_THRESHOLD = 480;
         />
         <div class="flex min-w-0 flex-1 flex-col">
           <app-breadcrumbs class="shrink-0" />
-          <main
-            #main
-            id="main-content"
-            class="relative min-w-0 flex-1 overflow-y-auto"
-            (scroll)="onMainScroll($event)"
-          >
+          <main #main id="main-content" class="relative min-w-0 flex-1 overflow-y-auto">
             @if (readingProgressVisible()) {
               <div
                 class="sticky top-0 z-10 h-0.75 bg-border-subtle"
@@ -72,9 +69,10 @@ const BACK_TO_TOP_THRESHOLD = 480;
                 aria-valuemax="100"
                 [attr.aria-valuenow]="readingProgressPercent()"
               >
+                <!-- scaleX, not width: the GPU moves it without re-laying out or repainting the page -->
                 <div
-                  class="h-full bg-accent transition-[width] duration-150 ease-out"
-                  [style.width.%]="readingProgressPercent()"
+                  class="h-full origin-left bg-accent"
+                  [style.transform]="'scaleX(' + readingProgress() + ')'"
                 ></div>
               </div>
             }
@@ -90,8 +88,19 @@ const BACK_TO_TOP_THRESHOLD = 480;
               [class.pointer-events-none]="!showBackToTop()"
               [class.translate-y-2]="!showBackToTop()"
             >
-              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4.5 15.75l7.5-7.5 7.5 7.5" />
+              <svg
+                class="h-5 w-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                aria-hidden="true"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  d="M4.5 15.75l7.5-7.5 7.5 7.5"
+                />
               </svg>
             </button>
           </main>
@@ -107,7 +116,7 @@ export class Shell {
 
   private readonly router = inject(Router);
   private readonly main = viewChild<ElementRef<HTMLElement>>('main');
-  private readonly readingProgress = signal(0);
+  protected readonly readingProgress = signal(0);
   private readonly scrollableOverflow = signal(0);
   /** Only used to retrigger measurement below — each new page can have a different content height. */
   private readonly navigationEnd = toSignal(
@@ -120,6 +129,31 @@ export class Shell {
   protected readonly readingProgressPercent = computed(() => this.readingProgress() * 100);
 
   constructor() {
+    // Scroll is handled once per frame, outside the template: a template (scroll) binding ran the
+    // page's change detection on every scroll event, dozens of times per second (2026-12-03).
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.main()?.nativeElement;
+      if (!el) {
+        return;
+      }
+      let frame = 0;
+      const onScroll = (): void => {
+        if (frame) {
+          return;
+        }
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          this.onMainScroll(el);
+        });
+      };
+      el.addEventListener('scroll', onScroll, { passive: true });
+      destroyRef.onDestroy(() => {
+        el.removeEventListener('scroll', onScroll);
+        cancelAnimationFrame(frame);
+      });
+    });
+
     afterRenderEffect(() => {
       this.navigationEnd();
       const el = this.main()?.nativeElement;
@@ -129,8 +163,7 @@ export class Shell {
     });
   }
 
-  protected onMainScroll(event: Event): void {
-    const el = event.target as HTMLElement;
+  private onMainScroll(el: HTMLElement): void {
     this.mainScrolled.set(el.scrollTop > SCROLL_ELEVATION_THRESHOLD);
     this.showBackToTop.set(el.scrollTop > BACK_TO_TOP_THRESHOLD);
     this.updateReadingProgress(el);
@@ -155,6 +188,8 @@ export class Shell {
   private updateReadingProgress(el: HTMLElement): void {
     const overflow = el.scrollHeight - el.clientHeight;
     this.scrollableOverflow.set(overflow);
-    this.readingProgress.set(overflow > 0 ? Math.min(1, Math.max(0, el.scrollTop / overflow)) : 0);
+    const progress = overflow > 0 ? Math.min(1, Math.max(0, el.scrollTop / overflow)) : 0;
+    // Steps of 0.5 %: smooth to the eye, and the bar only re-renders when it visibly moves.
+    this.readingProgress.set(Math.round(progress * 200) / 200);
   }
 }

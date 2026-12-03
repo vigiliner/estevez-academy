@@ -2,7 +2,9 @@ import { NgOptimizedImage } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
+  inject,
   input,
   linkedSignal,
   output,
@@ -85,10 +87,10 @@ import { ScreenshotFrame } from '../screenshot-frame/screenshot-frame';
           @for (shot of shots(); track shot.src + $index) {
             <button
               type="button"
-              (click)="index.set($index)"
+              (click)="select($index)"
               [attr.aria-label]="'Captura ' + ($index + 1) + ': ' + shot.alt"
               [attr.aria-current]="$index === index() ? 'true' : null"
-              class="w-20 overflow-hidden rounded-md ring-2 transition duration-150 focus:outline-none focus-visible:ring-blue-600"
+              class="h-12 w-20 overflow-hidden rounded-md bg-canvas ring-2 transition duration-150 focus:outline-none focus-visible:ring-blue-600"
               [class]="
                 $index === index()
                   ? 'ring-blue-600'
@@ -100,14 +102,42 @@ import { ScreenshotFrame } from '../screenshot-frame/screenshot-frame';
                 [width]="shot.width"
                 [height]="shot.height"
                 alt=""
-                class="h-auto w-full"
+                class="h-full w-full object-cover object-top"
               />
             </button>
           }
         </div>
       }
     } @else if (pending()) {
-      <app-screenshot-frame [windowTitle]="windowTitle()" />
+      <!-- A short note, not an empty window: it reads as planned, not as broken -->
+      <p
+        class="flex items-start gap-3 rounded-xl border border-dashed border-border bg-surface-alt px-4 py-3 text-sm text-muted"
+        role="note"
+      >
+        <svg
+          class="mt-0.5 h-5 w-5 shrink-0 text-subtle"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          aria-hidden="true"
+        >
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M6.827 6.175A2.31 2.31 0 0 1 5.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 0 0-1.134-.175 2.31 2.31 0 0 1-1.64-1.055l-.822-1.316a2.192 2.192 0 0 0-1.736-1.039 48.774 48.774 0 0 0-5.232 0 2.192 2.192 0 0 0-1.736 1.039l-.821 1.316Z"
+          />
+          <path
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M16.5 12.75a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0Z"
+          />
+        </svg>
+        <span>
+          <span class="font-medium text-heading">Captura en preparación.</span>
+          Esta pantalla se documentará con una captura en una próxima actualización.
+        </span>
+      </p>
     }
   `,
 })
@@ -122,4 +152,19 @@ export class ScreenshotBlock {
   protected readonly shots = computed(() => this.screenshots() ?? []);
   protected readonly index = linkedSignal({ source: this.shots, computation: () => 0 });
   protected readonly current = computed(() => this.shots()[this.index()]);
+
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+
+  /**
+   * Shows the chosen capture and brings it to the middle of the screen, smoothly: captures have
+   * different heights, and without this the page "jumped" and left the reader somewhere else.
+   */
+  protected select(index: number): void {
+    this.index.set(index);
+    requestAnimationFrame(() => {
+      const frame = this.host.nativeElement.querySelector('app-screenshot-frame');
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      frame?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    });
+  }
 }
