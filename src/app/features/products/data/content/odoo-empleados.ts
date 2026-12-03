@@ -439,7 +439,7 @@ export const ODOO_EMPLEADOS: Product = {
     },
     {
       id: 'solicitar-vacaciones',
-      featuredLabel: 'Solicitar vacaciones',
+      // Not featured: the home already features "Pedir vacaciones" (Tiempo personal), the full guide.
       title: 'Solicitar vacaciones',
       role: 'Empleado (autoservicio)',
       summary: 'Pedir días de descanso con cargo a los periodos de vacaciones acumulados.',
