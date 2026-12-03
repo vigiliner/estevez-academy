@@ -27,6 +27,7 @@ import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox'
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
 import { StatusList } from '../../../shared/ui/status-list/status-list';
+import { DOC_PAGE_CONTAINER } from '../../../shared/ui/doc-layout/doc-layout';
 import {
   buildModuleSwitcher,
   buildProductSidebarItems,
@@ -71,6 +72,7 @@ export class ProductDetail {
     return product ? PRODUCT_STATUS_BADGE_CLASSES[product.status] : '';
   });
   protected readonly sectionId = docSectionId;
+  protected readonly docContainer = DOC_PAGE_CONTAINER;
 
   /** Square icon path for a family module's gradient tile (empty for standalone products). */
   protected readonly moduleIconPath = computed(() => {

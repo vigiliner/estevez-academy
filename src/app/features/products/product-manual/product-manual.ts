@@ -23,12 +23,23 @@ import { PageHero } from '../../../shared/ui/page-hero/page-hero';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
 import { slugify } from '../../../shared/utils/slugify';
+import { DOC_PAGE_CONTAINER } from '../../../shared/ui/doc-layout/doc-layout';
 import { buildModuleSwitcher, buildProductSidebarItems } from '../data/product-sidebar';
 import { ProductsService } from '../data/products.service';
 
 @Component({
   selector: 'app-product-manual',
-  imports: [RouterLink, HighlightPipe, ImageLightbox, ScreenshotBlock, ManualStepList, ProductNotFound, PageHero, DocContent, CapabilityMatrix],
+  imports: [
+    RouterLink,
+    HighlightPipe,
+    ImageLightbox,
+    ScreenshotBlock,
+    ManualStepList,
+    ProductNotFound,
+    PageHero,
+    DocContent,
+    CapabilityMatrix,
+  ],
   templateUrl: './product-manual.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -43,6 +54,8 @@ export class ProductManual {
   protected readonly product = computed(() => this.productsService.findBySlug(this.slug()));
 
   protected readonly lightboxSelection = signal<ScreenshotSelection | null>(null);
+
+  protected readonly docContainer = DOC_PAGE_CONTAINER;
 
   /** Window-bar title for this product's screenshots, e.g. "Odoo ERP › Reclutamiento". */
   protected readonly screenshotTitle = computed(() => {
@@ -59,7 +72,9 @@ export class ProductManual {
   private readonly sectionIds = computed(() => {
     const product = this.product();
     if (!product) return [];
-    const commonIds = (product.manualCommonSteps ?? []).map((step) => `comun-${slugify(step.title)}`);
+    const commonIds = (product.manualCommonSteps ?? []).map(
+      (step) => `comun-${slugify(step.title)}`,
+    );
     const roleIds = product.userManual.map((role) => `rol-${role.id}`);
     const guideIds = (product.manualGuides ?? []).map((guide) => `guia-${guide.id}`);
     return ['resumen', ...commonIds, ...roleIds, ...guideIds];

@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { HeroFacets } from '../hero-facets/hero-facets';
+import { DOC_PAGE_CONTAINER } from '../doc-layout/doc-layout';
 
 /**
  * Header band for inner pages (family, product documentation, user manual) in the same "Facetas"
@@ -17,9 +18,8 @@ import { HeroFacets } from '../hero-facets/hero-facets';
   template: `
     <app-hero-facets />
     <div
-      class="relative mx-auto px-4 py-7 [@media(max-height:760px)]:py-5"
-      [class.max-w-3xl]="!wide()"
-      [class.max-w-6xl]="wide()"
+      class="relative py-7 [@media(max-height:760px)]:py-5"
+      [class]="wide() ? 'mx-auto max-w-6xl px-4' : docContainer"
     >
       <ng-content />
     </div>
@@ -28,4 +28,7 @@ import { HeroFacets } from '../hero-facets/hero-facets';
 export class PageHero {
   /** Match the wider max width of pages like the family page. */
   readonly wide = input(false);
+
+  /** Default: same width as the documentation body below, so both start at the same edge. */
+  protected readonly docContainer = DOC_PAGE_CONTAINER;
 }

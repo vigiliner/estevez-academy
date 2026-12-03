@@ -97,15 +97,15 @@ const CALLOUT_STYLES: Record<BoxKind, CalloutStyle> = {
     @let rendered = html();
     @if (rendered.summary) {
       <p
-        class="mt-3 text-[17px] leading-relaxed font-medium text-heading"
+        class="mt-3 text-[17px] leading-relaxed font-medium text-heading xl:text-lg"
         [innerHTML]="rendered.summary"
       ></p>
     }
     @for (paragraph of rendered.paragraphs; track $index) {
-      <p class="mt-3 leading-7 text-body" [innerHTML]="paragraph"></p>
+      <p class="mt-3 leading-7 text-body xl:text-[17px] xl:leading-8" [innerHTML]="paragraph"></p>
     }
     @if (rendered.items.length) {
-      <ul class="mt-3 space-y-2 leading-7 text-body">
+      <ul class="mt-3 space-y-2 leading-7 text-body xl:text-[17px] xl:leading-8">
         @for (item of rendered.items; track $index) {
           <li
             class="relative pl-5 before:absolute before:top-[0.7em] before:left-1 before:h-1.5 before:w-1.5 before:rounded-full before:bg-faint"
