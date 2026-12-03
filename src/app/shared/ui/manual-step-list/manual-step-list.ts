@@ -28,6 +28,7 @@ import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
             [summary]="step.summary"
             [paragraphs]="step.description"
             [fields]="step.fields ?? []"
+            [tables]="step.tables ?? []"
             [callouts]="step.callouts ?? []"
             [rules]="step.businessRules ?? []"
           />

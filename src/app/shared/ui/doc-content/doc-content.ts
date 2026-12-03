@@ -1,7 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { SearchService } from '../../../core/search/search.service';
-import type { Callout, CalloutKind, FormField } from '../../models/product.model';
+import type { Callout, CalloutKind, DocTable, FormField } from '../../models/product.model';
+import { DocTableView } from '../doc-table/doc-table';
 import { renderRichText } from '../../pipes/rich-text.pipe';
 import type { GlossaryEntry } from '../../content/glossary';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -51,7 +52,7 @@ const CALLOUT_STYLES: Record<BoxKind, CalloutStyle> = {
  */
 @Component({
   selector: 'app-doc-content',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, DocTableView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -161,6 +162,10 @@ const CALLOUT_STYLES: Record<BoxKind, CalloutStyle> = {
       </div>
     }
 
+    @for (table of tables(); track table.title) {
+      <app-doc-table [table]="table" />
+    }
+
     @for (callout of callouts(); track $index) {
       <ng-container
         [ngTemplateOutlet]="box"
@@ -180,6 +185,8 @@ export class DocContent {
   readonly paragraphs = input<readonly string[]>([]);
   readonly items = input<readonly string[]>([]);
   readonly fields = input<readonly FormField[]>([]);
+  /** Reference tables (states of a workflow, comparison between types…), after the fields. */
+  readonly tables = input<readonly DocTable[]>([]);
   readonly callouts = input<readonly Callout[]>([]);
   /** Business rules: system behaviour that is not obvious, listed in their own box. */
   readonly rules = input<readonly string[]>([]);

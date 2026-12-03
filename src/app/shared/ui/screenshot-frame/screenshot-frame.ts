@@ -8,6 +8,7 @@ import {
   output,
 } from '@angular/core';
 import type { ManualScreenshot, ScreenshotMarker } from '../../models/product.model';
+import { HiDpiLoaderParams, SCREENSHOT_IMAGE_LOADER } from './screenshot-image-loader';
 
 /** How far the "lupa" zooms into a marker. */
 const ZOOM = 2.25;
@@ -25,6 +26,7 @@ const ZOOM = 2.25;
 @Component({
   selector: 'app-screenshot-frame',
   imports: [NgOptimizedImage],
+  providers: [SCREENSHOT_IMAGE_LOADER],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block',
@@ -107,6 +109,8 @@ const ZOOM = 2.25;
             >
               <img
                 [ngSrc]="shot.src"
+                ngSrcset="1x, 2x"
+                [loaderParams]="loaderParamsOf(shot)"
                 [width]="shot.width"
                 [height]="shot.height"
                 [alt]="shot.alt"
@@ -284,6 +288,11 @@ export class ScreenshotFrame {
   protected readonly placeholderRows = [1, 2, 3, 4, 5, 6];
 
   protected readonly markers = computed(() => this.shot()?.markers ?? []);
+
+  /** Tells the screenshot loader when the `@2x` copy may be used (see `ManualScreenshot.hiDpi`). */
+  protected loaderParamsOf(shot: ManualScreenshot): HiDpiLoaderParams | undefined {
+    return shot.hiDpi ? { hiDpi: true, baseWidth: shot.width } : undefined;
+  }
   /** Each state resets when a different screenshot is shown (e.g. paging a carousel). */
   protected readonly loaded = linkedSignal({ source: this.shot, computation: () => false });
   protected readonly hovered = linkedSignal<ManualScreenshot | undefined, number | null>({

@@ -12,6 +12,10 @@ import {
 } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import type { ManualScreenshot } from '../../models/product.model';
+import {
+  HiDpiLoaderParams,
+  SCREENSHOT_IMAGE_LOADER,
+} from '../screenshot-frame/screenshot-image-loader';
 
 /**
  * Full-screen viewer for a group of screenshots: a blurred backdrop, the capture as large as the
@@ -21,6 +25,7 @@ import type { ManualScreenshot } from '../../models/product.model';
 @Component({
   selector: 'app-image-lightbox',
   imports: [NgOptimizedImage],
+  providers: [SCREENSHOT_IMAGE_LOADER],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
@@ -91,6 +96,8 @@ import type { ManualScreenshot } from '../../models/product.model';
       <div class="relative max-h-full overflow-hidden rounded-lg shadow-2xl ring-1 ring-white/10">
         <img
           [ngSrc]="current().src"
+          ngSrcset="1x, 2x"
+          [loaderParams]="currentLoaderParams()"
           [width]="current().width"
           [height]="current().height"
           [alt]="current().alt"
@@ -191,6 +198,11 @@ export class ImageLightbox {
   protected readonly index = linkedSignal(() => Math.max(0, this.startIndex()));
   protected readonly current = computed(() => this.images()[this.index()]);
   protected readonly markers = computed(() => this.current().markers ?? []);
+  /** Full screen is where the `@2x` copy matters most (see `ManualScreenshot.hiDpi`). */
+  protected readonly currentLoaderParams = computed<HiDpiLoaderParams | undefined>(() => {
+    const shot = this.current();
+    return shot.hiDpi ? { hiDpi: true, baseWidth: shot.width } : undefined;
+  });
   protected readonly highlighted = signal<number | null>(null);
   protected readonly hasMultiple = computed(() => this.images().length > 1);
   protected readonly isFirst = computed(() => this.index() === 0);

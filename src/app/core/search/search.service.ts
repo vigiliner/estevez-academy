@@ -20,6 +20,10 @@ function easyReadingText(block: EasyReading): string[] {
   return [
     ...(block.callouts ?? []).map((callout) => callout.text),
     ...(block.fields ?? []).map((field) => `${field.name} ${field.what}`),
+    ...(block.tables ?? []).flatMap((table) => [
+      table.title,
+      ...table.rows.map((row) => row.cells.join(' ')),
+    ]),
   ];
 }
 
@@ -107,7 +111,10 @@ function scoreResult(result: SearchResult, term: string): number {
   if (title.includes(term)) {
     return 2;
   }
-  if (normalizeText(result.snippet).includes(term) || normalizeText(result.sectionLabel).includes(term)) {
+  if (
+    normalizeText(result.snippet).includes(term) ||
+    normalizeText(result.sectionLabel).includes(term)
+  ) {
     return 1;
   }
   return 0;

@@ -13,7 +13,14 @@ import { ThemeService } from '../../../core/theme/theme.service';
       [attr.aria-pressed]="isDark()"
     >
       @if (isDark()) {
-        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+        <svg
+          class="h-5 w-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="1.5"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
           <path
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -21,7 +28,14 @@ import { ThemeService } from '../../../core/theme/theme.service';
           />
         </svg>
       } @else {
-        <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+        <svg
+          class="h-5 w-5"
+          fill="none"
+          viewBox="0 0 24 24"
+          stroke-width="1.5"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
           <path
             stroke-linecap="round"
             stroke-linejoin="round"
@@ -36,5 +50,7 @@ export class ThemeToggle {
   protected readonly themeService = inject(ThemeService);
 
   protected readonly isDark = computed(() => this.themeService.theme() === 'dark');
-  protected readonly label = computed(() => (this.isDark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro'));
+  protected readonly label = computed(() =>
+    this.isDark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro',
+  );
 }

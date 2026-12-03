@@ -78,7 +78,10 @@ import {
           class="mt-auto flex items-center justify-between gap-3 border-t border-border-subtle min-h-12 pt-4 text-sm"
         >
           <span class="text-muted">{{ contentLabel() }}</span>
-          <span class="inline-flex items-center gap-1 font-medium whitespace-nowrap text-accent" aria-hidden="true">
+          <span
+            class="inline-flex items-center gap-1 font-medium whitespace-nowrap text-accent"
+            aria-hidden="true"
+          >
             Ver documentación
             <svg
               class="h-4 w-4 transition-transform duration-200 motion-safe:group-hover:translate-x-1"
@@ -87,7 +90,11 @@ import {
               stroke="currentColor"
               stroke-width="2"
             >
-              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+              />
             </svg>
           </span>
         </span>
