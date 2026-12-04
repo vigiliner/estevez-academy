@@ -95,3 +95,25 @@ Antes de la revisión final, pedir a TI **un usuario de pruebas ligado a un empl
 
 - La historia clínica y la prueba de manejo se capturan **vacías** (el capturador deja en blanco todo campo de esas pestañas): son datos de salud y de evaluación de una persona real.
 - El Tablero de Reclutamiento lleva **cifras ficticias**, como el de Empleados.
+
+### Asistencia (Etapa 4, terminada el 2026-12-04)
+
+**Preguntas para RH**
+
+1. ¿Quiénes son hoy los **aprobadores de asistencia** de Talento Humano, y todos los empleados tienen uno asignado?
+2. Hay una geocerca **«Remoto – Casa …»** (la casa de un colaborador). ¿Es correcto que exista? En el manual no se publica.
+3. ¿La regla de la asistencia automática (08:00–08:09 y 18:00–18:30 en Filiberto 46) sigue vigente y para quiénes?
+4. ¿Se usa el **kiosco**? En Ajustes está configurado (selección manual), pero no encontramos uso.
+
+**Capturas que faltan**
+
+- El **botón de asistencia** del celular (marcar entrada y salida) y **Mis asistencias**: piden un usuario de pruebas ligado a un empleado ficticio.
+- **Registrar asistencia manual** y la **bitácora manual** (el único registro manual en producción es una prueba de TI).
+- **Notificaciones de WhatsApp**: la pantalla crea un registro al abrirse, así que no se abre en producción.
+- Un **intento fallido** con su foto (hoy no hay) y la previsualización de un reporte.
+
+**Decidido**
+
+- Las fotos de la cara (asistencias, intentos y rostros registrados) se cambian por una silueta; el **mapa de cada checada se oculta**; en las listas el puesto se cambia por puestos comunes ficticios, porque un puesto único con su hora real identifica a la persona; el Tablero lleva cifras ficticias.
+- Ajustes se captura solo hasta Jornada: abajo está la URL del kiosco con su token secreto.
+- Modo de asistencia se captura solo con las tarjetas y la regla: la lista de abajo dice qué directivos tienen asistencia automática.

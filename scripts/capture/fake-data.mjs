@@ -123,6 +123,16 @@ export const FIELD_FAKES = {
   partner_phone: '+52 55 0000 0000',
   email_from: 'candidato@ejemplo.com',
   patient_name: 'Paciente de ejemplo',
+  // Attendance: where and from which device someone checked in.
+  in_latitude: '19.4326',
+  in_longitude: '-99.1332',
+  out_latitude: '19.4326',
+  out_longitude: '-99.1332',
+  in_ip_address: '0.0.0.0',
+  out_ip_address: '0.0.0.0',
+  ip_address: '0.0.0.0',
+  latitude: '19.4326',
+  longitude: '-99.1332',
   registro_patronal_id: 'X0000000000 - Durango',
 };
 
@@ -179,4 +189,8 @@ export const NEVER_MASK = [
   'pruebas',
   'fuente',
   'fuentes',
+  // The company's main site, "Filiberto 46" (a public address), is also a first name.
+  'filiberto',
+  // "marcó" (checked in) is everywhere in Asistencia; Marco is also a first name.
+  'marco',
 ];

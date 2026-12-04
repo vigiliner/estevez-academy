@@ -1,5 +1,7 @@
 # Plan Academy — análisis, conexión MCP Gateway y plan de mejoras
 
+> **Estado (2026-12-04):** la migración de contenido y capturas de producción quedó hecha en la rama `feature/academy-contenido-produccion` (plan en `docs/plan-contenido-produccion.md`): Tiempo personal, Empleados con Contratos, Reclutamiento y Asistencia, con capturas reales enmascaradas. Lo pendiente con RH está en `docs/revision-final-rh.md`. Este documento se conserva como el análisis original.
+
 > Borrador para aprobar. Al aprobarlo, este documento se guarda tal cual como `docs/plan-academy.md` (primer y único archivo que se crea en esta fase).
 > Fecha del análisis: 2026-12-01 · rama `main` limpia (último commit `55c3619`).
 

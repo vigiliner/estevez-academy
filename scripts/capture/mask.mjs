@@ -129,7 +129,17 @@ export async function loadPeople(page) {
  */
 export async function maskPage(page, options = {}) {
   return page.evaluate(
-    ({ fakePeople, fakeFirst, fakeValues, fieldFakes, textFakes, money, blank, interfaceText }) => {
+    ({
+      fakePeople,
+      fakeFirst,
+      fakeValues,
+      fieldFakes,
+      extraFields,
+      textFakes,
+      money,
+      blank,
+      interfaceText,
+    }) => {
       const store = window.__academyMask;
       if (!store) throw new Error('Falta cargar la lista de personas (loadPeople).');
       const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -254,10 +264,14 @@ export async function maskPage(page, options = {}) {
       }
 
       // Personal fields by name (addresses, emergency contacts, licenses…): always fictitious.
-      for (const [name, fake] of Object.entries(fieldFakes)) {
+      // Per-capture extra fields (a list of values rotates row by row: "Auxiliar", "Chofer"…).
+      const allFields = { ...fieldFakes, ...extraFields };
+      for (const [name, value] of Object.entries(allFields)) {
+        let row = 0;
         for (const widget of document.querySelectorAll(
           `.o_field_widget[name="${name}"], .o_field_cell[name="${name}"], td.o_data_cell[name="${name}"]`,
         )) {
+          const fake = Array.isArray(value) ? value[row++ % value.length] : value;
           const controls = widget.querySelectorAll('input:not([type=checkbox]), textarea');
           if (controls.length) {
             for (const control of controls) if (control.value) control.value = fake;
@@ -331,7 +345,9 @@ export async function maskPage(page, options = {}) {
           '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#cbd5e1"/><circle cx="32" cy="25" r="11" fill="#f8fafc"/><path d="M12 58c2-12 10-18 20-18s18 6 20 18z" fill="#f8fafc"/></svg>',
         );
       const PERSON_IMAGE =
-        /\/web\/image\/(hr\.employee|hr\.employee\.public|res\.partner|res\.users|hr\.candidate|hr\.applicant)|avatar|image_1920|image_128|image_256|image_512|image_1024/;
+        // Attendance photos (check-in/out, failed attempts, registered faces) are faces too, and a
+        // photo just taken by the camera arrives as a data: URL.
+        /\/web\/image\/(hr\.employee|hr\.employee\.public|res\.partner|res\.users|hr\.candidate|hr\.applicant)|avatar|image_1920|image_128|image_256|image_512|image_1024|hr\.attendance|hr\.employee\.faces|check_in_photo|check_out_photo|[?&]field=photo|\/photo\b|data:image\/(jpeg|png|webp);base64/;
       let images = 0;
       for (const img of document.querySelectorAll('img')) {
         if (PERSON_IMAGE.test(img.currentSrc || img.src)) {
@@ -363,6 +379,7 @@ export async function maskPage(page, options = {}) {
       textFakes: TEXT_FAKES,
       money: !!options.money,
       blank: options.blank ?? null,
+      extraFields: options.extraFields ?? {},
       interfaceText: INTERFACE_TEXT,
     },
   );

@@ -514,7 +514,8 @@ const applicantForm = (id, find, more = {}) => ({
 /** Health and evaluation tabs: every field is left empty (see mask.mjs, `blank`). */
 const PRIVATE_TABS = '.o_notebook .tab-content';
 
-export const EXPLORE = [
+/** Exploration of Reclutamiento (Etapa 3, done). */
+export const EXPLORE_RECLUTAMIENTO = [
   {
     id: 'r-dashboard',
     url: REC.dashboard,
@@ -650,4 +651,200 @@ SHOTS.push(
   }),
   recList('rc-candidatos', 'reclutador/07-candidatos', REC.candidates),
   recList('rc-informe', 'reclutador/09-informe-general', REC.general),
+);
+
+// ---------------------------------------------------------------------------------------------
+// Asistencia (Etapa 4). Menu actions read from production (ir.ui.menu, read-only).
+// ---------------------------------------------------------------------------------------------
+const ATT = {
+  dashboard: '/odoo/action-1572',
+  management: '/odoo/action-431',
+  guards: '/odoo/action-1849',
+  attempts: '/odoo/action-1823',
+  report: '/odoo/action-1575',
+  payroll: '/odoo/action-1574',
+  legal: '/odoo/action-1842',
+  settings: '/odoo/action-438',
+  mode: '/odoo/action-1834',
+  whatsapp: '/odoo/action-1840',
+  geofences: '/odoo/action-1801',
+  map: '/odoo/action-1802',
+  reasons: '/odoo/action-1803',
+  tags: '/odoo/action-1804',
+  mine: '/odoo/my-attendances',
+};
+const attendance = (more = []) => [
+  {
+    model: 'hr.attendance',
+    domain: [['employee_id.job_id.no_of_employee', '>', 2], ['check_out', '!=', false], ...more],
+  },
+];
+const attForm = (id, find, more = {}) => ({
+  id,
+  url: '/odoo/action-431/:id',
+  find,
+  waitFor: '.o_form_view',
+  viewport: { width: 1440, height: 1300 },
+  ...more,
+});
+const page = (id, url, more = {}) => ({
+  id,
+  url,
+  waitFor: '.o_action_manager .o_action',
+  actions: [{ wait: 2500 }],
+  ...more,
+});
+
+export const EXPLORE = [
+  page('a-dashboard', ATT.dashboard, {
+    viewport: { width: 1440, height: 1300 },
+    fakeData: 'get_dashboard_data',
+  }),
+  page('a-management', ATT.management),
+  attForm('a-form-systray', [
+    {
+      model: 'hr.attendance',
+      domain: [
+        ['in_mode', 'in', ['systray', 'manual']],
+        ['employee_id.job_id.no_of_employee', '>', 2],
+      ],
+    },
+  ]),
+  attForm('a-form-manual', [{ model: 'hr.attendance', domain: [['in_mode', '=', 'hr_manual']] }]),
+  attForm('a-form-auto', [{ model: 'hr.attendance', domain: [['in_mode', '=', 'automatic']] }]),
+  attForm('a-form-closed', [
+    {
+      model: 'hr.attendance',
+      domain: [
+        ['is_auto_closed', '=', true],
+        ['employee_id.job_id.no_of_employee', '>', 2],
+      ],
+    },
+  ]),
+  page('a-guards', ATT.guards),
+  page('a-attempts', ATT.attempts),
+  page('a-report', ATT.report, { waitFor: '.modal-content, .o_form_view', clip: '.modal-content' }),
+  page('a-payroll', ATT.payroll, {
+    waitFor: '.modal-content, .o_form_view',
+    clip: '.modal-content',
+  }),
+  page('a-legal', ATT.legal, { waitFor: '.modal-content, .o_form_view', clip: '.modal-content' }),
+  page('a-settings', ATT.settings, { viewport: { width: 1440, height: 2200 } }),
+  page('a-mode', ATT.mode, { viewport: { width: 1440, height: 1300 } }),
+  page('a-geofences', ATT.geofences),
+  page('a-map', ATT.map, { waitFor: '.o_action_manager', actions: [{ wait: 8000 }] }),
+  page('a-reasons', ATT.reasons),
+  page('a-tags', ATT.tags),
+  page('a-mine', ATT.mine),
+  {
+    id: 'a-emp-tab',
+    url: '/odoo/employees/:id',
+    find: EMP,
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1400 },
+    actions: [tab('Asistencia'), { scroll: '.o_notebook' }],
+  },
+];
+
+// Asistencia (Etapa 4): final captures.
+const AS = 'products/odoo/asistencia';
+/** Common jobs, rotated row by row in attendance lists: a unique job would point at a real person. */
+const COMMON_JOBS = [
+  'Auxiliar',
+  'Chofer',
+  'Ejecutivo de Call Center',
+  'Técnico Instalador',
+  'Montador',
+  'Vigilante',
+];
+/** Where someone checked in (the map of an attendance) is never in the picture. */
+const CHECK_IN_MAP = ['.ol-viewport'];
+const asPage = (id, out, url, more = {}) => ({
+  id,
+  out: `${AS}/${out}`,
+  url,
+  waitFor: '.o_action_manager .o_action',
+  clip: CONTENT,
+  actions: [{ wait: 2500 }],
+  ...more,
+});
+const asForm = (id, out, find, more = {}) =>
+  asPage(id, out, '/odoo/action-431/:id', {
+    find,
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1000 },
+    hide: CHECK_IN_MAP,
+    extraFields: { job_id: COMMON_JOBS },
+    ...more,
+  });
+
+SHOTS.push(
+  asPage('as-tablero', 'rh/01-tablero', ATT.dashboard, {
+    viewport: { width: 1440, height: 1300 },
+    fakeData: 'get_dashboard_data',
+  }),
+  asPage('as-gestion', 'rh/02-gestion-asistencias', ATT.management, {
+    extraFields: { job_id: COMMON_JOBS },
+  }),
+  asForm('as-asistencia', 'rh/03-asistencia-por-revisar', [
+    {
+      model: 'hr.attendance',
+      domain: [
+        ['in_mode', 'in', ['systray', 'manual']],
+        ['employee_id.job_id.no_of_employee', '>', 2],
+      ],
+    },
+  ]),
+  asForm('as-no-registro', 'rh/04-salida-no-registrada', [
+    {
+      model: 'hr.attendance',
+      domain: [
+        ['is_auto_closed', '=', true],
+        ['employee_id.job_id.no_of_employee', '>', 2],
+      ],
+    },
+  ]),
+  asForm('as-automatica', 'rh/05-asistencia-automatica', [
+    { model: 'hr.attendance', domain: [['in_mode', '=', 'automatic']] },
+  ]),
+  asPage('as-guardias', 'rh/06-guardias-sabatinas', ATT.guards, {
+    extraFields: { job_id: COMMON_JOBS },
+  }),
+  asPage('as-intentos', 'rh/07-intentos-fallidos', ATT.attempts),
+  asPage('as-reporte', 'rh/08-reporte-asistencias', ATT.report, {
+    waitFor: '.modal-content',
+    clip: '.modal-content',
+  }),
+  asPage('as-nomina', 'rh/09-reporte-nomina', ATT.payroll, {
+    waitFor: '.modal-content',
+    clip: '.modal-content',
+  }),
+  asPage('as-legal', 'rh/10-reporte-legal', ATT.legal, {
+    waitFor: '.modal-content',
+    clip: '.modal-content',
+  }),
+  // Only the cards and the rule: the list below shows which executives are automatic.
+  asPage('as-modo', 'admin/01-modo-de-asistencia', ATT.mode, {
+    viewport: { width: 1440, height: 600 },
+  }),
+  // Up to "Jornada": the kiosk section below shows the kiosk URL with its secret token.
+  asPage('as-ajustes', 'admin/02-ajustes', ATT.settings, {
+    viewport: { width: 1440, height: 1280 },
+  }),
+  asPage('as-geocerca', 'admin/03-geocerca-oficinas', '/odoo/action-1801/:id', {
+    find: { model: 'hr.attendance.geofence', domain: [['name', 'ilike', 'Filiberto']] },
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1000 },
+    actions: [{ wait: 6000 }],
+  }),
+  {
+    id: 'as-rostros',
+    out: `${AS}/rh/11-ficha-pestana-asistencia`,
+    url: '/odoo/employees/:id',
+    find: EMP,
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1400 },
+    clip: '.o_notebook',
+    actions: [tab('Asistencia'), { scroll: '.o_notebook' }],
+  },
 );

@@ -284,13 +284,19 @@ try {
         content:
           '*{caret-color:transparent!important;animation:none!important;transition:none!important}' +
           // The floating "Asistente IA" button is not part of the screen being documented.
-          '[class*="o_ai_assistant"]{display:none!important}',
+          '[class*="o_ai_assistant"]{display:none!important}' +
+          // `hide`: things that must not be in the picture (the map of where someone checked in).
+          (shot.hide ? `${shot.hide.join(',')}{visibility:hidden!important}` : ''),
       });
       const people = await loadPeople(page);
       log(
         `  lista en memoria: ${people.people} personas, ${people.words} palabras, ${people.emails} correos`,
       );
-      const masked = await maskPage(page, { money: shot.money, blank: shot.blank });
+      const masked = await maskPage(page, {
+        money: shot.money,
+        blank: shot.blank,
+        extraFields: shot.extraFields,
+      });
       log(`  enmascarado: ${masked.replaced} textos, ${masked.images} fotos`);
       if (masked.unmaskable)
         throw new Error(
