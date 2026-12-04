@@ -167,9 +167,34 @@ async function outlinePage(page) {
         ),
       ].slice(0, 80),
       menus: list('.o_menu_sections a, .o_menu_sections button'),
-      body: text(document.querySelector('.o_action_manager') ?? document.body).slice(0, 1500),
+      body: text(document.querySelector('.o_action_manager') ?? document.body).slice(0, 4000),
     };
   });
+}
+
+/**
+ * Every figure of a dashboard answer, replaced by a fictitious one: each number is multiplied by
+ * its own factor (0.35–0.85, fixed per position, so a capture can be repeated identically).
+ * Record ids, dates, labels, the period and domains are kept, so the screen still works.
+ */
+function fakeFigures(value, path = '') {
+  const KEEP = /(^|\.)(id|ids|[a-z_]+_ids|months|domain|key|days|birthday_month)$/;
+  if (Array.isArray(value)) return value.map((item, i) => fakeFigures(item, `${path}[${i}]`));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => {
+        const at = path ? `${path}.${key}` : key;
+        return [key, KEEP.test(at) ? item : fakeFigures(item, at)];
+      }),
+    );
+  }
+  if (typeof value !== 'number' || value === 0) return value;
+  let hash = 7;
+  for (const ch of path) hash = (hash * 31 + ch.charCodeAt(0)) % 1000;
+  const fake = value * (0.35 + (hash / 1000) * 0.5);
+  return Number.isInteger(value)
+    ? Math.round(fake) || Math.sign(value)
+    : Math.round(fake * 10) / 10;
 }
 
 /** Writes a WebP within budget, lowering quality step by step if needed. */
@@ -227,6 +252,9 @@ try {
       await page.setViewportSize(shot.viewport ?? { width: 1440, height: 900 });
       let url = shot.url;
       if (shot.find) {
+        // The search runs inside the page with relative URLs: the new tab must be on Odoo's origin
+        // first (a light static page, no Odoo screen opens).
+        await page.goto(`${ODOO}/robots.txt`);
         // `find` may be a list: the ideal example first, then plan B, C…
         let id = null;
         for (const query of [shot.find].flat()) {
@@ -237,13 +265,26 @@ try {
           throw new Error(`no hay ningún registro de ejemplo para ${[shot.find].flat()[0].model}`);
         url = url.replace(':id', String(id));
       }
+      if (shot.fakeData) {
+        // Company figures (headcount, turnover…) are not personal, but the site is public: the
+        // answer of this READ method is replaced by fictitious figures before the page sees it.
+        await page.route(`**/web/dataset/call_kw/*/${shot.fakeData}`, async (route) => {
+          const response = await route.fetch();
+          const json = await response.json();
+          if (json.result) json.result = fakeFigures(json.result);
+          log(`  cifras ficticias en ${shot.fakeData}`);
+          await route.fulfill({ response, json });
+        });
+      }
       await page.goto(`${ODOO}${url}`);
       await page.waitForSelector(shot.waitFor, { state: 'visible', timeout: 60_000 });
       await settle(page);
       for (const action of shot.actions ?? []) await runAction(page, action);
       await page.addStyleTag({
         content:
-          '*{caret-color:transparent!important;animation:none!important;transition:none!important}',
+          '*{caret-color:transparent!important;animation:none!important;transition:none!important}' +
+          // The floating "Asistente IA" button is not part of the screen being documented.
+          '[class*="o_ai_assistant"]{display:none!important}',
       });
       const people = await loadPeople(page);
       log(

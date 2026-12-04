@@ -31,6 +31,8 @@ const READ_METHODS = new Set([
   'read_progress_bar',
   'search_panel_select_range',
   'search_panel_select_multi_range',
+  // Org chart (Odoo 18 hierarchy view): reads managers and subordinates.
+  'hierarchy_read',
   'has_access',
   'has_group',
   'check_access_rights',

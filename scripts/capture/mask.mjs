@@ -10,7 +10,14 @@
 //  4. Photos and avatars → a neutral silhouette.
 //  5. Verification: the visible text and attributes are searched again, without accents and in
 //     lowercase, for any real name, name word or pattern. One hit and the capture is discarded.
-import { FAKE_FIRST_NAMES, FAKE_PEOPLE, FAKE_VALUES, NEVER_MASK } from './fake-data.mjs';
+import {
+  FAKE_FIRST_NAMES,
+  FAKE_PEOPLE,
+  FAKE_VALUES,
+  FIELD_FAKES,
+  NEVER_MASK,
+  TEXT_FAKES,
+} from './fake-data.mjs';
 
 /** Loads the people list into the page (call once per page, after login). Returns only counts. */
 export async function loadPeople(page) {
@@ -50,6 +57,15 @@ export async function loadPeople(page) {
         if (u.login?.includes('@')) emails.add(u.login.trim());
       }
       const skip = new Set(neverMask);
+      // Company names are not people: their words ("Rastreo", "Satelital", "Kuali"…) are never
+      // masked, even when a system user carries the same name.
+      for (const company of await rpc('res.company', ['name'])) {
+        for (const word of (company.name ?? '').split(/[\s,.&]+/)) if (word) skip.add(plain(word));
+      }
+      for (const name of [...names]) {
+        const words = name.split(/[\s,.&]+/).filter(Boolean);
+        if (words.length && words.every((w) => skip.has(plain(w)))) names.delete(name);
+      }
       const tokens = new Set();
       // Whose name each loose word comes from, and in which position: a lone "Ramírez" is then
       // replaced by the matching word of that same person's fictitious name.
@@ -87,7 +103,7 @@ export async function loadPeople(page) {
  */
 export async function maskPage(page, options = {}) {
   return page.evaluate(
-    ({ fakePeople, fakeFirst, fakeValues, money }) => {
+    ({ fakePeople, fakeFirst, fakeValues, fieldFakes, textFakes, money }) => {
       const store = window.__academyMask;
       if (!store) throw new Error('Falta cargar la lista de personas (loadPeople).');
       const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -190,6 +206,50 @@ export async function maskPage(page, options = {}) {
         }
       }
 
+      // Personal fields by name (addresses, emergency contacts, licenses…): always fictitious.
+      for (const [name, fake] of Object.entries(fieldFakes)) {
+        for (const widget of document.querySelectorAll(
+          `.o_field_widget[name="${name}"], .o_field_cell[name="${name}"], td.o_data_cell[name="${name}"]`,
+        )) {
+          const controls = widget.querySelectorAll('input:not([type=checkbox]), textarea');
+          if (controls.length) {
+            for (const control of controls) if (control.value) control.value = fake;
+          } else {
+            const nodes = [];
+            const tw = document.createTreeWalker(widget, NodeFilter.SHOW_TEXT);
+            for (let n = tw.nextNode(); n; n = tw.nextNode()) if (n.nodeValue.trim()) nodes.push(n);
+            nodes.forEach((n, i) => (n.nodeValue = i === 0 ? fake : ''));
+          }
+          for (const el of [widget, ...widget.querySelectorAll('[title]')])
+            if (el.getAttribute('title')) el.setAttribute('title', fake);
+          replaced++;
+        }
+      }
+
+      // Name fields of the employee form, consistent with the (already fictitious) full name above.
+      const title = document.querySelector('.o_field_widget[name="display_name"]');
+      const fullName = (title?.querySelector('input')?.value ?? title?.textContent ?? '').trim();
+      const parts = fullName.split(/\s+/).filter(Boolean);
+      if (parts.length >= 3) {
+        const split = {
+          names: parts.slice(0, -2).join(' '),
+          last_name: parts.at(-2),
+          mother_last_name: parts.at(-1),
+        };
+        for (const [name, value] of Object.entries(split)) {
+          const input = document.querySelector(`.o_field_widget[name="${name}"] input`);
+          if (input) input.value = value;
+        }
+      }
+
+      // Free texts that tell what happened to a person (acta excerpts…): fictitious text.
+      for (const [selector, fake] of Object.entries(textFakes)) {
+        for (const el of document.querySelectorAll(selector)) {
+          el.textContent = fake;
+          replaced++;
+        }
+      }
+
       // Initials circles of the Estevez dialogs ("JP" for the employee, "Jefe: …" chips): they come
       // from the real name, so they are recomputed from the fictitious name now next to them.
       const initialsOf = (s) =>
@@ -252,6 +312,8 @@ export async function maskPage(page, options = {}) {
       fakePeople: FAKE_PEOPLE,
       fakeFirst: FAKE_FIRST_NAMES,
       fakeValues: { ...FAKE_VALUES, email: undefined, emailExample: FAKE_VALUES.email(0) },
+      fieldFakes: FIELD_FAKES,
+      textFakes: TEXT_FAKES,
       money: !!options.money,
     },
   );
@@ -319,7 +381,10 @@ export async function verifyPage(page) {
             : `palabra de nombre (${words[wordIndex].length} letras)`
           : emails.some((e) => text.includes(e))
             ? 'correo'
-            : /\b[a-z][aeioux][a-z]{2}\d{6}[hm][a-z]{5}[a-z0-9]\d\b/.test(text)
+            : // the fictitious CURP of fake-data.mjs has a valid shape: it is ours, not a leak
+              /\b(?!xexx010101hnexxxa4\b)[a-z][aeioux][a-z]{2}\d{6}[hm][a-z]{5}[a-z0-9]\d\b/.test(
+                  text,
+                )
               ? 'CURP'
               : /\b(?!0{11}\b)\d{11}\b|\b(?!0{18}\b)\d{18}\b|\b(?!000)\d{7,9}\b/.test(text) ||
                   /\b(?!xb\s?000000)[a-z]{2}\s?\d{6}\b/.test(text)

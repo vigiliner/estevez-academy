@@ -139,4 +139,20 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     aliases: ['Finiquitos'],
     definition: 'El pago final que recibe una persona cuando deja la empresa.',
   },
+  {
+    term: 'Acta administrativa',
+    aliases: ['Actas administrativas', 'Actas Administrativas'],
+    definition:
+      'El documento que deja por escrito una falta del trabajador, con el artículo 47 de la Ley Federal del Trabajo.',
+  },
+  {
+    term: 'Registro patronal',
+    aliases: ['Registro Patronal'],
+    definition: 'El número con el que la empresa da de alta a sus trabajadores en el IMSS.',
+  },
+  {
+    term: 'Expediente',
+    definition:
+      'Los datos y documentos de una persona que RH guarda en su ficha: INE, CURP, comprobantes y demás.',
+  },
 ];

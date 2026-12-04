@@ -46,3 +46,28 @@ Antes de la revisión final, pedir a TI **un usuario de pruebas ligado a un empl
 
 - El rol "RH – Atracción de Talento" podría validar incapacidades y ver los saldos de todos. Se infirió del código y no está probado.
 - Conviene una API key de Odoo **solo de lectura** para el MCP.
+
+### Empleados con Contratos (Etapa 2, terminada el 2026-12-04)
+
+**Preguntas para RH**
+
+1. ¿El expediente en Google Drive ya está activo para todos? El módulo está instalado desde el 2026-12-01, pero en modo lectura no se puede confirmar si cada empleado ya tiene su carpeta. Si ya está activo, se agrega al manual el botón **Drive** de la ficha.
+2. En Configuración → Tipos de contrato hay dos «Determinado» y varios en inglés (Permanent, Temporary, Seasonal, Part-Time, Apprenticeship). ¿Cuáles se usan? En el manual solo aparecen Determinado, Indeterminado y Por Proyecto.
+3. El menú Empleados → Configuración → Empleado → «System incidents» está en inglés. ¿Lo traducimos a «Incidencias de System», como en Tiempo personal?
+4. ¿Qué fracción del artículo 47 sugiere Odoo para cada tipo de acta? ¿Es la que RH usa siempre?
+5. ¿Cuándo se usa el **Addendum** y cuándo un contrato nuevo?
+6. ¿Préstamos y anticipos se van a usar? Hoy la pestaña está oculta en la ficha.
+7. Hay contratos cancelados heredados con el nombre «Contrato Final» y una duración de 30 días. ¿Se corrigen o se dejan así?
+
+**Capturas que faltan**
+
+- «Nuevo» empleado (alta) y la confirmación «¿Estás seguro de que deseas guardar un empleado nuevo?».
+- El diálogo **Documentos** del expediente, con «N de 23 entregados».
+- El diálogo **Nueva acta** y la ventana con el detalle de un acta.
+- El diálogo **Archivar Empleado** (Dar de baja) y el de **Dar de alta**.
+- **Generar Contrato** y **Addendum** (el Word que se descarga).
+- El **Directorio** y la ficha pública, vistos con un usuario de empleado (sin RH).
+
+**Decidido**
+
+- La captura del Tablero de Empleados lleva **cifras ficticias** (el capturador cambia la respuesta de `get_dashboard_data` antes de mostrarla): el sitio es público y no se exponen indicadores internos.

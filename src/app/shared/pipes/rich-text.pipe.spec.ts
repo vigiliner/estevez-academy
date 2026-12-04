@@ -30,6 +30,19 @@ describe('RichTextPipe', () => {
     expect(render('Prueba de manejo', 'manejo')).toContain('<mark');
   });
 
+  it('turns **words** into bold without showing the asterisks', () => {
+    const html = render('Presiona **Cancelar Contrato** y después **Nuevo**.');
+    expect(html).not.toContain('**');
+    expect(html.match(/<strong/g)?.length).toBe(2);
+    expect(html).toContain('>Cancelar Contrato</strong>');
+  });
+
+  it('keeps glossary definitions inside bold text', () => {
+    const html = render('Los **archivos del expediente** solo los ve RH.');
+    expect(html).not.toContain('**');
+    expect(html).toContain('glossary-term');
+  });
+
   it('puts a list item\'s "term:" lead in bold', () => {
     expect(render('hr.job: puesto publicable', '', true)).toContain('<strong');
     expect(splitLead('Sin dos puntos aquí')).toBeNull();

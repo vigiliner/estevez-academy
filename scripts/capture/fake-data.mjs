@@ -81,6 +81,57 @@ export const FAKE_VALUES = {
 };
 
 /**
+ * Personal fields that are ALWAYS replaced by field name (`.o_field_widget[name=…]`), whatever
+ * they contain: addresses, emergency contacts, spouse, licenses… are not in the people list, so
+ * the name and pattern barriers alone would not catch them. Values are fictitious.
+ */
+export const FIELD_FAKES = {
+  private_street: 'Av. Ejemplo',
+  private_street2: '100',
+  private_colonia: 'Centro',
+  private_zip: '00000',
+  fiscal_zip: '00000',
+  municipality_id: 'Municipio',
+  private_email: 'colaborador@ejemplo.com',
+  private_phone: '+52 55 0000 0000',
+  work_phone: '+52 55 0000 0000',
+  mobile_phone: '+52 55 0000 0000',
+  work_email: 'colaborador@ejemplo.com',
+  birthday: '01/01/1990',
+  age: '35',
+  voter_key: 'XXXXXX00000000X000',
+  infonavit: '0000000000',
+  license_number: 'LIC000000',
+  license_expiration_date: '01/01/2030',
+  emergency_contact: 'Contacto de ejemplo',
+  emergency_phone: '+52 55 0000 0000',
+  emergency_contact_2: 'Contacto de ejemplo',
+  emergency_phone_2: '+52 55 0000 0000',
+  spouse_complete_name: 'Nombre de ejemplo',
+  account_number: '0000000000',
+  bank_account: '0000000000',
+  clabe: '000000000000000000',
+  rfc: 'XAXX010101000',
+  curp: 'XEXX010101HNEXXXA4',
+  nss: '00000000000',
+  employee_number: '00012345',
+  barcode: '00012345',
+  visa_no: 'X0000000',
+  permit_no: 'X0000000',
+  imss_folio: 'XB 000000',
+  wage: '$ 0.00',
+  registro_patronal_id: 'X0000000000 - Durango',
+};
+
+/**
+ * Free texts about what happened to a person, replaced by CSS selector (they are not a field and
+ * have no pattern): the excerpt of each administrative record in the employee's Actas tab.
+ */
+export const TEXT_FAKES = {
+  '.o_emp_memo_body > p': 'Hechos de ejemplo: qué pasó, cuándo, dónde y quién estuvo presente.',
+};
+
+/**
  * Words that may appear in a real name but must not be replaced: the company, system users and
  * plain interface words. Compared in lowercase, without accents.
  */
@@ -115,4 +166,8 @@ export const NEVER_MASK = [
   'rechazada',
   'cancelada',
   'borrador',
+  // Placeholders of the employee form ("Nombre del primer / segundo contacto").
+  'primer',
+  'primero',
+  'segundo',
 ];

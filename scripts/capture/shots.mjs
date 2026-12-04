@@ -9,74 +9,191 @@
 //   clip     optional CSS selector to crop to (default: the whole 1440×900 viewport).
 //   money    true to also blank amounts with `$` (contracts, payroll).
 //
-// Rule: a capture never clicks a button that saves, sends, approves or deletes. Opening a dialog
-// or typing in a field (which only computes a preview) is fine; the write guard blocks the rest.
+// Rule (production, 2026-12-03): only menus, tabs and URLs. The runner refuses any click that is not
+// on a form tab and any typing; the write guard is the safety net, not the permission.
 
 const MY_TIME = '/odoo/action-hr_holidays.hr_leave_action_my';
-/** An employee with vacation periods, as example for the profile tabs (found inside the browser). */
-const EXAMPLE_EMPLOYEE = {
-  model: 'hr.employee',
-  domain: [
-    ['vacation_period_ids', '!=', false],
-    ['user_id', '!=', false],
-  ],
-};
 const tab = (name) => ({ click: `.nav-link:has-text("${name}")` });
+
+// ---------------------------------------------------------------------------------------------
+// Empleados con Contratos (Etapa 2). Menu actions read from production (ir.ui.menu, read-only).
+// ---------------------------------------------------------------------------------------------
+const ACT = {
+  dashboard: '/odoo/action-1423',
+  employees: '/odoo/action-244',
+  directory: '/odoo/action-242',
+  contracts: '/odoo/action-445',
+  directions: '/odoo/action-566',
+  areas: '/odoo/action-247',
+  departments: '/odoo/action-567',
+  jobs: '/odoo/action-1143',
+  orgChart: '/odoo/action-252',
+  report: '/odoo/action-1599',
+  registros: '/odoo/action-1792',
+};
+const isoDay = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10);
+/** An active employee with a running contract, a direct boss and a job: the typical profile. */
+const EMP = [
+  {
+    model: 'hr.employee',
+    domain: [
+      ['contract_id.state', '=', 'open'],
+      ['parent_id', '!=', false],
+      ['job_id', '!=', false],
+      ['direction_id', '!=', false],
+    ],
+  },
+  { model: 'hr.employee', domain: [['contract_id.state', '=', 'open']] },
+];
+const empTab = (id, name, more = {}) => ({
+  id,
+  url: '/odoo/employees/:id',
+  find: EMP,
+  waitFor: '.o_form_view',
+  viewport: { width: 1440, height: 1300 },
+  ...more,
+  actions: [tab(name), { scroll: '.o_notebook' }],
+});
+const CONTRACT = {
+  soon: {
+    model: 'hr.contract',
+    domain: [
+      ['state', '=', 'open'],
+      ['date_end', '>=', isoDay(0)],
+      ['date_end', '<=', isoDay(15)],
+      ['employee_id.active', '=', true],
+    ],
+  },
+  running: {
+    model: 'hr.contract',
+    domain: [
+      ['state', '=', 'open'],
+      ['date_end', '>', isoDay(30)],
+      ['employee_id.active', '=', true],
+    ],
+  },
+  expired: {
+    model: 'hr.contract',
+    domain: [
+      ['state', '=', 'close'],
+      ['employee_id.active', '=', true],
+    ],
+  },
+  final: {
+    model: 'hr.contract',
+    domain: [
+      ['name', '=', 'Contrato Final'],
+      ['state', '=', 'open'],
+      ['contract_duration', '=', 'indefinite'],
+      ['work_location', 'not ilike', '46'],
+      // A common job: a unique one (Director, Gerente…) would point at a real person.
+      ['job_id.name', 'not ilike', 'Director'],
+      ['job_id.name', 'not ilike', 'Gerente'],
+      ['job_id.name', 'not ilike', 'Coordinador'],
+      ['job_id.name', 'not ilike', 'CEO'],
+      ['job_id.no_of_employee', '>', 2],
+    ],
+  },
+  signed: {
+    model: 'hr.contract',
+    domain: [
+      ['document_file', '!=', false],
+      ['state', '=', 'open'],
+    ],
+  },
+  cancelled: {
+    model: 'hr.contract',
+    domain: [
+      ['state', '=', 'cancel'],
+      ['name', '!=', 'Contrato Final'],
+      ['contract_type_id', '!=', false],
+      ['work_location', 'not ilike', '46'],
+    ],
+  },
+};
+/**
+ * Every example is someone with a common job (more than 2 people in it): with a unique job
+ * (Director, a one-person role…) the screenshot would point at a real person even with a
+ * fictitious name.
+ */
+const COMMON_JOB = ['job_id.no_of_employee', '>', 2];
+for (const query of Object.values(CONTRACT)) query.domain.push(COMMON_JOB);
+EMP.forEach((query) => query.domain.push(COMMON_JOB));
+
+const contract = (id, find, more = {}) => ({
+  id,
+  url: '/odoo/action-445/:id',
+  find,
+  waitFor: '.o_form_view',
+  money: true,
+  ...more,
+});
 
 /**
  * Exploration of the screens (only with `--explore`, saved as drafts outside the repo): a masked
  * preview plus the exact labels of each screen, to write the manual with the names users see.
  */
 export const EXPLORE = [
-  { id: 'x-overview', url: '/odoo/action-472', waitFor: '.o_action_manager .o_content' },
-  { id: 'x-management', url: '/odoo/action-455', waitFor: '.o_action_manager .o_content' },
-  { id: 'x-report-employee', url: '/odoo/action-457', waitFor: '.o_action_manager .o_content' },
-  { id: 'x-emp-form', url: '/odoo/employees/:id', find: EXAMPLE_EMPLOYEE, waitFor: '.o_form_view' },
   {
-    id: 'x-emp-vacaciones',
+    id: 'e-dashboard',
+    url: ACT.dashboard,
+    waitFor: '.o_action_manager .o_action',
+    viewport: { width: 1440, height: 1800 },
+    actions: [{ wait: 4000 }],
+  },
+  { id: 'e-employees', url: ACT.employees, waitFor: '.o_action_manager .o_content' },
+  { id: 'e-employees-list', url: `${ACT.employees}?view_type=list`, waitFor: '.o_list_view' },
+  { id: 'e-directory', url: ACT.directory, waitFor: '.o_action_manager .o_content' },
+  {
+    id: 'e-form',
     url: '/odoo/employees/:id',
-    find: EXAMPLE_EMPLOYEE,
+    find: EMP,
     waitFor: '.o_form_view',
-    actions: [tab('Vacaciones')],
+    viewport: { width: 1440, height: 1300 },
   },
+  empTab('e-tab-laboral', 'Información Laboral'),
+  empTab('e-tab-personal', 'Información Personal'),
+  empTab('e-tab-actas', 'Actas Administrativas', {
+    find: [{ model: 'hr.employee', domain: [['memorandum_ids', '!=', false]] }, ...EMP],
+  }),
+  empTab('e-tab-cursos', 'Cursos'),
+  empTab('e-tab-asistencia', 'Asistencia'),
+  empTab('e-tab-ajustes', 'Ajustes'),
   {
-    id: 'x-emp-permisos',
+    id: 'e-baja',
     url: '/odoo/employees/:id',
-    find: EXAMPLE_EMPLOYEE,
+    find: { model: 'hr.employee', domain: [['active', '=', false]] },
     waitFor: '.o_form_view',
-    actions: [tab('Permisos')],
+  },
+  { id: 'e-contracts', url: ACT.contracts, waitFor: '.o_list_view', money: true },
+  contract('e-contract-soon', [CONTRACT.soon, CONTRACT.running]),
+  contract('e-contract-running', CONTRACT.running),
+  contract('e-contract-expired', CONTRACT.expired),
+  contract('e-contract-final', CONTRACT.final),
+  contract('e-contract-signed', CONTRACT.signed),
+  contract('e-contract-cancelled', CONTRACT.cancelled),
+  contract('e-contract-convenio', CONTRACT.cancelled, { actions: [tab('Convenio de salida')] }),
+  contract('e-contract-finiquito', CONTRACT.cancelled, {
+    actions: [tab('Comprobantes de finiquito')],
+  }),
+  { id: 'e-directions', url: ACT.directions, waitFor: '.o_action_manager .o_content' },
+  { id: 'e-areas', url: ACT.areas, waitFor: '.o_action_manager .o_content' },
+  { id: 'e-departments', url: ACT.departments, waitFor: '.o_action_manager .o_content' },
+  { id: 'e-jobs', url: ACT.jobs, waitFor: '.o_action_manager .o_content' },
+  {
+    id: 'e-orgchart',
+    url: ACT.orgChart,
+    waitFor: '.o_action_manager .o_action',
+    actions: [{ wait: 2500 }],
   },
   {
-    id: 'x-emp-incapacidades',
-    url: '/odoo/employees/:id',
-    find: EXAMPLE_EMPLOYEE,
-    waitFor: '.o_form_view',
-    actions: [tab('Incapacidades')],
-  },
-  {
-    id: 'x-leave-validate1',
-    url: '/odoo/action-455/:id',
-    find: { model: 'hr.leave', domain: [['state', '=', 'validate1']] },
+    id: 'e-acta',
+    url: '/odoo/hr.memorandum/:id',
+    find: { model: 'hr.memorandum', domain: [] },
     waitFor: '.o_form_view',
   },
-  {
-    id: 'x-leave-validate',
-    url: '/odoo/action-455/:id',
-    find: {
-      model: 'hr.leave',
-      domain: [
-        ['state', '=', 'validate'],
-        ['system_ref', '=', false],
-      ],
-    },
-    waitFor: '.o_form_view',
-  },
-  {
-    id: 'x-incapacity',
-    url: '/odoo/hr.incapacity/:id',
-    find: { model: 'hr.incapacity', domain: [['state', '=', 'confirm']] },
-    waitFor: '.o_form_view',
-  },
+  { id: 'e-altas', url: '/odoo/altas', waitFor: '.o_action_manager .o_content' },
+  { id: 'e-bajas', url: '/odoo/bajas', waitFor: '.o_action_manager .o_content' },
 ];
 
 // ---------------------------------------------------------------------------------------------
@@ -246,3 +363,113 @@ export const SHOTS = [
     clip: CONTENT,
   },
 ];
+
+// ---------------------------------------------------------------------------------------------
+// Empleados con Contratos (Etapa 2): final captures. RH sees all of these; the example records are
+// found inside the browser (only ids), and every personal field is replaced (FIELD_FAKES).
+// ---------------------------------------------------------------------------------------------
+const EM = 'products/odoo/empleados';
+const empForm = (id, out, more = {}) => ({
+  id,
+  out: `${EM}/${out}`,
+  url: '/odoo/employees/:id',
+  find: EMP,
+  waitFor: '.o_form_view',
+  ...more,
+});
+const notebookTab = (id, out, name, more = {}) =>
+  empForm(id, out, {
+    viewport: { width: 1440, height: 1400 },
+    clip: '.o_notebook',
+    ...more,
+    actions: [tab(name), { scroll: '.o_notebook' }],
+  });
+const contractShot = (id, out, find, more = {}) => ({
+  id,
+  out: `${EM}/${out}`,
+  url: '/odoo/action-445/:id',
+  find,
+  waitFor: '.o_form_view',
+  money: true,
+  viewport: { width: 1440, height: 1000 },
+  clip: CONTENT,
+  ...more,
+});
+const listShot = (id, out, url, more = {}) => ({
+  id,
+  out: `${EM}/${out}`,
+  url,
+  waitFor: '.o_action_manager .o_content',
+  clip: CONTENT,
+  ...more,
+});
+
+SHOTS.push(
+  {
+    ...listShot('em-tablero', 'rh/01-tablero', ACT.dashboard, {
+      fakeData: 'get_dashboard_data',
+      waitFor: '.o_action_manager .o_action',
+      viewport: { width: 1440, height: 1800 },
+      actions: [{ wait: 4000 }],
+    }),
+  },
+  listShot('em-lista', 'rh/02-lista-empleados', `${ACT.employees}?view_type=list`),
+  empForm('em-ficha', 'rh/03-ficha', { clip: CONTENT }),
+  notebookTab('em-laboral', 'rh/04-informacion-laboral', 'Información Laboral'),
+  notebookTab('em-personal', 'rh/05-informacion-personal', 'Información Personal', {
+    viewport: { width: 1440, height: 2100 },
+  }),
+  notebookTab('em-actas', 'rh/06-actas', 'Actas Administrativas', {
+    find: [{ model: 'hr.employee', domain: [['memorandum_ids', '!=', false]] }, ...EMP],
+  }),
+  notebookTab('em-ajustes', 'rh/07-ajustes', 'Ajustes'),
+  empForm('em-baja', 'rh/08-empleado-de-baja', {
+    find: { model: 'hr.employee', domain: [['active', '=', false]] },
+    clip: CONTENT,
+  }),
+  listShot('em-bajas', 'rh/09-lista-bajas', '/odoo/bajas'),
+  listShot('em-contratos', 'contratos/01-lista-contratos', ACT.contracts, { money: true }),
+  contractShot('em-c-por-vencer', 'contratos/02-por-vencer', [CONTRACT.soon, CONTRACT.running]),
+  contractShot('em-c-vencido', 'contratos/03-vencido', CONTRACT.expired),
+  contractShot('em-c-final', 'contratos/04-contrato-final', CONTRACT.final),
+  contractShot('em-c-cancelado', 'contratos/05-cancelado', CONTRACT.cancelled),
+  contractShot('em-c-firmado', 'contratos/06-contrato-firmado', CONTRACT.signed, {
+    viewport: { width: 1440, height: 1060 },
+  }),
+  contractShot(
+    'em-c-convenio',
+    'contratos/07-convenio-de-salida',
+    [
+      {
+        model: 'hr.contract',
+        domain: [
+          ['exit_agreement_attachment_ids', '!=', false],
+          ['work_location', 'not ilike', '46'],
+          COMMON_JOB,
+        ],
+      },
+      CONTRACT.cancelled,
+    ],
+    { viewport: { width: 1440, height: 1060 }, actions: [tab('Convenio de salida')] },
+  ),
+  contractShot(
+    'em-c-finiquito',
+    'contratos/08-comprobantes-de-finiquito',
+    [
+      {
+        model: 'hr.contract',
+        domain: [
+          ['settlement_attachment_ids', '!=', false],
+          ['work_location', 'not ilike', '46'],
+          COMMON_JOB,
+        ],
+      },
+      CONTRACT.cancelled,
+    ],
+    { viewport: { width: 1440, height: 1060 }, actions: [tab('Comprobantes de finiquito')] },
+  ),
+  listShot('em-direcciones', 'organizacion/01-direcciones', ACT.directions),
+  listShot('em-areas', 'organizacion/02-areas', ACT.areas),
+  listShot('em-departamentos', 'organizacion/03-departamentos', ACT.departments),
+  listShot('em-puestos', 'organizacion/04-puestos', ACT.jobs),
+);
