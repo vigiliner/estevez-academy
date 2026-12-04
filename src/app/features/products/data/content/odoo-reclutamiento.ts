@@ -1,17 +1,79 @@
-import { Product } from '../../../../shared/models/product.model';
+import { ManualScreenshot, Product } from '../../../../shared/models/product.model';
 
-/** Reclutamiento: requisición de personal, pipeline de postulantes y conversión a empleado. */
+/**
+ * Reclutamiento, tal como funciona hoy en producción (Odoo 18 + hr_recruitment_estevez).
+ * Fuentes: menús, etapas, grupos y tareas automáticas de producción leídos en modo solo lectura,
+ * las pantallas reales (capturas con datos ficticios; la historia clínica y la prueba de manejo
+ * se capturan vacías) y el código y la especificación del módulo. Las dudas abiertas para RH
+ * están en docs/revision-final-rh.md.
+ */
+
+const RC = 'products/odoo/reclutamiento';
+
+const SHOT = {
+  tablero: {
+    src: `${RC}/reclutador/01-tablero.webp`,
+    width: 1394,
+    height: 2354,
+    alt: 'Tablero de Reclutamiento: tarjetas del periodo, alertas, desempeño, embudo, mes a mes, fuentes y equipo',
+    hiDpi: true,
+    markers: [
+      { x: 73.1, y: 2, w: 51.8, h: 2.4, label: 'Periodo, Reclutador y Dirección' },
+      { x: 50, y: 8.3, w: 97.8, h: 6.8, label: 'Postulaciones, en proceso, contratados…' },
+      { x: 17, y: 15.3, w: 31.8, h: 2.8, label: 'Requiere atención' },
+      { x: 50, y: 22.3, w: 97.8, h: 6.6, label: 'Días para contratar, conversión y retención' },
+      { x: 50, y: 40.1, w: 97.8, h: 27.6, label: 'Embudo por etapa' },
+      { x: 50, y: 89.6, w: 97.8, h: 10.4, label: 'Equipo de reclutamiento' },
+    ],
+  },
+  requisicion: {
+    src: `${RC}/solicitante/01-requisicion-asistente.webp`,
+    width: 1394,
+    height: 1154,
+    alt: 'Requisición en Borrador, paso 2 de 3 (Puesto y perfil) del asistente, con los datos del solicitante',
+    hiDpi: true,
+    markers: [
+      { x: 50, y: 23, w: 94.2, h: 5.4, label: 'Los 3 pasos del asistente' },
+      { x: 81.1, y: 7.3, w: 35.6, h: 3, label: 'Estado de la requisición' },
+      { x: 71.6, y: 54.3, w: 14.4, h: 3.1, label: 'Rango de edad (18 a 60)' },
+      { x: 94.2, y: 87.7, w: 6, h: 3, label: 'Siguiente' },
+      { x: 9.1, y: 17.9, w: 12.4, h: 2.2, label: 'Formato DA-F0-TH-006' },
+    ],
+  },
+  postulante: {
+    src: `${RC}/reclutador/04-postulante.webp`,
+    width: 1394,
+    height: 854,
+    alt: 'Ficha de un postulante en Recolección de Documentos, con la barra de etapas y los botones Documentos y Rechazar',
+    hiDpi: true,
+    markers: [
+      { x: 56.8, y: 9.8, w: 82, h: 4.4, label: 'Etapa actual y tiempo en ella' },
+      { x: 63.6, y: 2.9, w: 9.4, h: 4.2, label: 'Documentos' },
+      { x: 4, y: 9.8, w: 6, h: 4.4, label: 'Rechazar' },
+      { x: 25, y: 38.2, w: 47.6, h: 20.4, label: 'Contacto, fuente y proyecto' },
+      { x: 72.7, y: 35.5, w: 47.6, h: 15, label: 'Puesto, reclutador y entrevistadores' },
+      {
+        x: 17.1,
+        y: 60.5,
+        w: 28.6,
+        h: 4.8,
+        label: 'Pestañas (Prueba de Manejo aparece en su etapa)',
+      },
+    ],
+  },
+} satisfies Record<string, ManualScreenshot>;
+
 export const ODOO_RECLUTAMIENTO: Product = {
   slug: 'odoo-reclutamiento',
   familySlug: 'odoo-erp',
   moduleName: 'Reclutamiento',
   moduleSummary:
-    'De la requisición de personal a la contratación: vacantes, pipeline de postulantes, pruebas y checklist de documentos.',
+    'De la requisición de personal a la contratación: aprobaciones, vacantes, etapas del postulante, prueba de manejo, examen médico, documentos y alta como empleado.',
   moduleIcon: 'user-plus',
   moduleStage: 'Contratación',
   name: 'Odoo ERP · Reclutamiento',
   shortDescription:
-    'Documentación funcional y técnica del módulo de Reclutamiento en el ERP Odoo de Estevez.Jor.',
+    'Cómo pedir, aprobar y cubrir una vacante, y llevar a cada postulante hasta su contratación en el ERP Odoo de Estevez.Jor.',
   status: 'disponible',
   statusLabel: 'Manual disponible',
   logoUrl: 'products/odoo-erp.png',
@@ -19,75 +81,419 @@ export const ODOO_RECLUTAMIENTO: Product = {
   logoHeight: 228,
   functionalDoc: [
     {
-      title: '¿Qué es este módulo?',
+      title: '¿Qué es Reclutamiento?',
       summary:
-        'Es donde la empresa organiza todo para contratar a alguien: desde que un área lo pide hasta que la persona firma su contrato.',
+        'Es donde se pide una plaza, se aprueba, se publica la vacante y se lleva a cada candidato por sus etapas hasta contratarlo.',
+      paragraphs: [
+        'Todo empieza con una **Requisición de Personal**: un área pide formalmente cubrir un puesto. La aprueba primero su Dirección y después el jefe del Director; ya aprobada, Talento Humano publica la vacante.',
+        'Cada persona que se postula es un **postulante** que avanza por **etapas**: primer contacto, pruebas psicométricas, entrevistas, prueba de manejo (puestos operativos), examen médico y recolección de documentos, hasta quedar **Contratado**. Al contratarlo, se convierte en **empleado** con sus documentos.',
+      ],
+      items: [
+        'Reclutamiento → **Dashboard**: el Tablero de Reclutamiento.',
+        'Reclutamiento → **Requisición de Personal**: las requisiciones y su aprobación.',
+        'Reclutamiento → **Postulaciones**: por puesto de trabajo, todas las postulaciones y los candidatos.',
+        'Reclutamiento → **Reportes**: Análisis de reclutamiento, Informe General e Informe General Vacantes Ofertadas.',
+        'Reclutamiento → **Configuración**: etapas, motivos de rechazo, etiquetas, puestos y fuentes.',
+      ],
       callouts: [
         {
           kind: 'example',
-          text: 'Logística necesita un chofer. El jefe del área levanta una requisición, su director la aprueba, Recursos Humanos publica la vacante y cada postulante avanza por entrevistas, prueba de manejo y examen médico hasta quedar contratado.',
+          text: 'Construcción necesita dos choferes. Su coordinador levanta una requisición, el Director de Construcción la aprueba y después la aprueba su jefe. Talento Humano publica la vacante. Carlos Ramírez se postula, pasa las pruebas, la prueba de manejo y el examen médico, entrega sus documentos y queda Contratado; RH lo convierte en empleado y sus documentos pasan solos a su ficha.',
         },
       ],
-      paragraphs: [
-        'Es el módulo de Reclutamiento de Odoo 18, ampliado con desarrollos propios de Estevez.Jor (paquete "Reclutamiento Estevez") para cubrir todo el proceso de contratación: desde que un área solicita cubrir una plaza (Requisición de Personal) hasta que el candidato firma contrato, pasando por entrevistas, pruebas psicométricas, prueba de manejo (para puestos operativos) y examen médico.',
-        'Es parte de la documentación del ERP Odoo de Estevez.Jor en Estevez Academy — cada módulo (Reclutamiento, Empleados, y los que sigan como Asistencia o Nómina) tiene su propia tarjeta y manual independientes.',
-      ],
     },
     {
-      title: 'Roles de usuario',
-      items: [
-        'Solicitante: cualquier empleado con acceso al sistema puede levantar una Requisición de Personal para pedir cubrir una plaza (nueva, por reposición o por reemplazo de alguien específico).',
-        'Aprobador (Director / Jefe inmediato del director): revisa y aprueba o rechaza las requisiciones en dos etapas antes de que se pueda abrir la vacante. Nadie puede aprobar su propia requisición.',
-        'Reclutador: da seguimiento a las vacantes y postulantes — publica la vacante, agenda entrevistas, mueve a los candidatos por las etapas del proceso, gestiona su checklist de documentos y consulta el dashboard/reportes.',
-        'Instructor de manejo: solo ve a los postulantes que están exactamente en la etapa "Prueba de Manejo" y captura ahí la evaluación práctica y teórica de manejo.',
-        'Doctor: solo ve a los postulantes que están en la etapa "Examen Médico" y completa ahí la historia clínica del candidato.',
+      title: 'Quién hace qué',
+      summary: 'Cada quien ve y hace solo lo que le toca en el proceso.',
+      tables: [
+        {
+          title: 'Roles de Reclutamiento',
+          columns: ['Rol', 'Quién es en Odoo', 'Qué puede hacer'],
+          rows: [
+            {
+              cells: [
+                'Solicitante',
+                'Quien pide la plaza y tiene acceso a Reclutamiento',
+                'Crear su requisición en tres pasos y enviarla a aprobación; corregirla si se la rechazan.',
+              ],
+            },
+            {
+              cells: [
+                'Aprobador',
+                'El Director de la Dirección del puesto (1ª aprobación) y su jefe inmediato (aprobación final)',
+                'Aprobar o rechazar con motivo. Le llega una actividad y un mensaje cuando le toca.',
+              ],
+            },
+            {
+              cells: [
+                'Reclutador (Talento Humano)',
+                'Grupos «Encargado: gestionar todos los postulantes» y «Administrador» de Reclutamiento',
+                'Publicar y cerrar vacantes, mover postulantes de etapa, rechazar, pedir documentos, contratar y convertir en empleado, ver el Tablero y los reportes.',
+              ],
+            },
+            {
+              cells: [
+                'Entrevistador',
+                'Grupo «Entrevistador»',
+                'Ver a los postulantes que entrevista y sus documentos.',
+              ],
+            },
+            {
+              cells: [
+                'Instructor de manejo',
+                'Grupo de pruebas de manejo',
+                'Calificar la prueba práctica y enviar el examen teórico, solo de postulantes en Prueba de Manejo.',
+              ],
+            },
+            {
+              cells: [
+                'Doctor',
+                'Grupo de examen médico',
+                'Llenar la historia clínica y el resultado (Apto, No Apto o Apto Condicionado), solo de postulantes en Examen Médico.',
+              ],
+            },
+          ],
+        },
       ],
-    },
-    {
-      title: 'Flujo general del proceso',
-      summary:
-        'Primero se pide y se aprueba la plaza; solo después se publica la vacante y llegan candidatos.',
       callouts: [
         {
           kind: 'tip',
-          text: 'Si una vacante no aparece para publicar, revisa que su requisición ya tenga las dos aprobaciones.',
+          text: 'Si el Director no tiene usuario o no hay aprobador configurado, Talento Humano puede aprobar para que la requisición no se atore.',
         },
       ],
+    },
+    {
+      title: 'La Requisición de Personal',
+      summary:
+        'Se llena en tres pasos, se envía y pasa por dos aprobaciones antes de poder publicar la vacante.',
       paragraphs: [
-        'El proceso arranca con una Requisición de Personal (petición formal de cubrir una plaza), no directamente con la vacante. Una vez aprobada la requisición en sus dos niveles de visto bueno, se puede abrir/publicar la vacante asociada al Puesto de trabajo; recién ahí empiezan a llegar o registrarse postulaciones.',
-        'Cada postulación (Postulante) avanza por un pipeline de etapas configurables. Las etapas estándar del paquete de Estevez son, en orden: Nuevo → Primer Contacto → Primera Entrevista → Pruebas Psicométricas → Prueba de Manejo (solo puestos operativos/de manejo) → Examen Médico → Contratado, con la posibilidad de Rechazar al candidato en cualquier punto.',
+        'El asistente tiene tres pasos: **1 Especificaciones** (tipo de requisición y motivo), **2 Puesto y perfil** (dirección, área, departamento y puesto, número de vacantes, proyecto, horario y el perfil del candidato) y **3 Equipo y observaciones** (cómputo, celular, uniformes, equipo de protección personal y etiquetas). Lleva la clave de formato **DA-F0-TH-006**.',
+        'Al presionar **Enviar a aprobación** se asigna el **folio** (los borradores no gastan folio) y le llega una actividad al primer aprobador.',
+      ],
+      tables: [
+        {
+          title: 'Estados de una requisición',
+          columns: ['Estado', 'Qué significa', 'Quién actúa', 'Qué sigue'],
+          rows: [
+            {
+              tone: 'neutral',
+              cells: [
+                'Borrador',
+                'Se está llenando; todavía no tiene folio.',
+                'El solicitante',
+                'Al enviarla pasa a «Aprobación Dirección».',
+              ],
+            },
+            {
+              tone: 'warning',
+              cells: [
+                'Aprobación Dirección',
+                'Espera el visto bueno del Director de la Dirección del puesto.',
+                'El Director',
+                'Aprobada pasa a «Aprobación Final»; rechazada, a «Rechazada».',
+              ],
+            },
+            {
+              tone: 'info',
+              cells: [
+                'Aprobación Final',
+                'La Dirección ya aprobó; falta el jefe inmediato del Director.',
+                'El jefe del Director',
+                'Aprobada queda «Aprobada»; rechazada, «Rechazada».',
+              ],
+            },
+            {
+              tone: 'success',
+              cells: [
+                'Aprobada',
+                'Ya se puede publicar la vacante.',
+                'Talento Humano',
+                'Publica la vacante y recibe postulaciones.',
+              ],
+            },
+            {
+              tone: 'danger',
+              cells: [
+                'Rechazada',
+                'No procede; guarda quién la rechazó y el motivo.',
+                'El solicitante o Talento Humano',
+                'Puede regresarla a Borrador, corregirla y enviarla otra vez.',
+              ],
+            },
+          ],
+        },
+        {
+          title: 'Tipos de requisición',
+          columns: ['Tipo', 'Cuándo se usa', 'Pide además'],
+          rows: [
+            { cells: ['Puesto de nueva creación', 'Un puesto que no existía.', '—'] },
+            {
+              cells: [
+                'Reposición de personal',
+                'Alguien deja su puesto y hay que cubrirlo.',
+                'El empleado a reemplazar (su puesto se llena solo).',
+              ],
+            },
+            { cells: ['Nueva vacante', 'Una plaza más en un puesto que ya existe.', '—'] },
+          ],
+        },
+      ],
+      items: [
+        'Motivos de la vacante: Retiro Voluntario, Cancelación de Contrato, Licencia por Maternidad, Terminación de Contrato, Promoción, Jubilación u Otro (con descripción).',
+        'Si el solicitante es el propio Director, su envío cuenta como la aprobación de Dirección y pasa directo a «Aprobación Final».',
+        'Una requisición Aprobada solo la regresa a Borrador Talento Humano (**Regresar a Borrador**); al hacerlo, la vacante publicada se cierra.',
+      ],
+      callouts: [
+        {
+          kind: 'warning',
+          text: 'Si falta algo, Odoo no deja avanzar: «Completa los campos obligatorios: • Tipo de Requisición». Y si quien intenta aprobar no es el aprobador: «Esta requisición la debe aprobar {nombre}».',
+        },
+      ],
+      screenshots: [SHOT.requisicion],
+    },
+    {
+      title: 'Etapas del postulante',
+      summary:
+        'Cada postulante avanza por etapas; la barra de arriba de su ficha dice en cuál está y cuánto tiempo lleva ahí.',
+      tables: [
+        {
+          title: 'Etapas configuradas en producción',
+          columns: ['Etapa', 'Qué pasa aquí'],
+          rows: [
+            {
+              cells: [
+                'Nuevo · Calificación Inicial',
+                'Llegó la postulación; se revisa si cumple el perfil.',
+              ],
+            },
+            {
+              cells: ['Primer Contacto', 'Se le llama o escribe. Desde aquí cuenta en el Tablero.'],
+            },
+            { cells: ['Pruebas Psicométricas', 'Se aplican las pruebas psicométricas.'] },
+            {
+              cells: [
+                'Primera Entrevista · Examen Técnico / Conocimiento · entrevistas técnicas',
+                'Entrevistas y exámenes del área según el puesto.',
+              ],
+            },
+            {
+              cells: [
+                'Prueba de Manejo',
+                'Solo puestos que manejan: el instructor califica la prueba práctica y se envía el examen teórico.',
+              ],
+            },
+            { cells: ['Examen Médico', 'El doctor llena la historia clínica y el resultado.'] },
+            {
+              cells: [
+                'Recolección de Documentos',
+                'Se juntan los documentos del expediente («N de 23 entregados»).',
+              ],
+            },
+            { cells: ['Propuesta de Contrato', 'Se le presenta la oferta.'] },
+            {
+              cells: [
+                'Contratado',
+                'Lleva la cinta CONTRATADO y la fecha de contratación; se convierte en empleado.',
+              ],
+            },
+          ],
+        },
+      ],
+      items: [
+        '**Bloqueo por tiempo:** cada día Odoo revisa a quienes llevan más de **24 horas** en Primer Contacto, en Pruebas Psicométricas o en entrevista, y más de **48 horas** en Prueba de Manejo, sin una actividad agendada a futuro. Los marca como **bloqueados** y deja el mensaje «¡Ups! El candidato … sigue en espera. Quizás sea un buen momento para revisar su estatus. 😉».',
+        'Un postulante bloqueado no se puede mover de etapa hasta quitar el bloqueo: «El postulante está bloqueado y no puede avanzar en el proceso hasta que el bloqueo sea resuelto o eliminado manualmente por un usuario autorizado.»',
+        '**Rechazar** pide el motivo (por ejemplo «Declinó por Sueldo») y pone la cinta RECHAZADO; **Restaurar** lo regresa al proceso.',
+        'Para evitar el bloqueo, agenda una actividad con fecha futura (una llamada, la entrevista).',
+      ],
+      screenshots: [
+        SHOT.postulante,
+        {
+          src: `${RC}/reclutador/05-postulante-rechazado.webp`,
+          width: 1394,
+          height: 854,
+          alt: 'Postulante rechazado con la cinta RECHAZADO, el motivo de rechazo y el botón Restaurar',
+          hiDpi: true,
+          markers: [
+            { x: 4.1, y: 9.8, w: 6, h: 4.4, label: 'Restaurar' },
+            { x: 31.7, y: 30, w: 31, h: 4, label: 'Motivo de rechazo' },
+            { x: 93.3, y: 21.3, w: 10.6, h: 17.2, label: 'Cinta RECHAZADO' },
+          ],
+        },
       ],
     },
     {
-      title: 'Documentos requeridos del postulante',
-      paragraphs: [
-        'Cada postulante tiene un checklist de documentos que se gestiona desde el botón "Documentos" en su ficha. El sistema marca en verde los que ya están adjuntos y en gris los pendientes, comparando el nombre del documento contra los archivos adjuntos reales.',
+      title: 'Prueba de manejo',
+      summary:
+        'Para puestos que manejan: 20 factores calificados del 1 al 5 más un examen teórico; se aprueba con 70 o más.',
+      tables: [
+        {
+          title: 'Cómo se calcula la calificación',
+          columns: ['Bloque', 'Factores', 'Vale'],
+          rows: [
+            {
+              cells: [
+                '1. Conocimiento, inspección y adaptación del vehículo',
+                '5 (niveles, batería, llantas, cinturón y espejos, luces)',
+                '10 puntos',
+              ],
+            },
+            {
+              cells: [
+                '2. Destreza y habilidades en el manejo',
+                '10 (arranque, puesta en marcha, línea recta, coordinación, cambios, pendientes, adelantamiento, embrague, frenos, parqueo en reversa)',
+                '70 puntos',
+              ],
+            },
+            {
+              cells: [
+                '3. Comportamiento del conductor frente al tránsito',
+                '5 (reglamento, distancia, cambios de carril, uso de carriles, direccionales)',
+                '20 puntos',
+              ],
+            },
+            {
+              cells: [
+                'Resultado Examen Práctico (90%)',
+                'La suma de los tres bloques, al 90 %',
+                'hasta 90',
+              ],
+            },
+            {
+              cells: [
+                'Resultado Examen Teórico',
+                'La encuesta que contesta el candidato',
+                'hasta 10',
+              ],
+            },
+            {
+              tone: 'success',
+              cells: [
+                'Calificación Final de la Prueba',
+                'Práctico + teórico. Con **70 o más**: Aprobado; con menos, Reprobado',
+                '100',
+              ],
+            },
+          ],
+        },
       ],
       items: [
-        'Identificación y datos personales: INE (frente/reverso), CURP, Acta de Nacimiento, Comprobante de domicilio.',
-        'Trayectoria y referencias: Currículum, Comprobante de estudios, Cartas de recomendación laboral y personal, Referencias personales/laborales.',
-        'Seguridad social y fiscal: Comprobante de Número de Seguridad Social, Constancia de semanas cotizadas IMSS, Constancia de situación fiscal (SAT), Carta de retención Infonavit, Carta de retención FONACOT, Cuenta bancaria.',
-        'Evaluaciones del proceso: Prueba Psicométrica, Evidencia de prueba de manejo, Historia Clínica, Licencia de conducir.',
-        'Trámite administrativo: Solicitud de empleo, Cuestionario de salud, Anexo G — Aviso de Privacidad de Candidatos, Acuse de Kit de contratación.',
+        'Cada factor se califica: 1 Deficiente, 2 Malo, 3 Regular, 4 Bueno o 5 Excelente.',
+        'La pestaña **Prueba de Manejo** aparece desde que el postulante llega a esa etapa.',
+        '**Enviar Entrevista Teórica** le manda al candidato por correo el enlace a la evaluación teórica, con su tiempo límite.',
       ],
     },
     {
-      title: 'Evaluaciones especiales',
+      title: 'Examen médico',
+      summary:
+        'El doctor llena la historia clínica en la ficha del postulante y marca si es Apto, No Apto o Apto Condicionado.',
       items: [
-        'Prueba de manejo: aplica a puestos operativos con manejo de vehículo. Se evalúan 20 factores en tres bloques — Conocimiento e inspección del vehículo (10% del total), Destreza y habilidades de manejo (70%) y Comportamiento ante el tránsito (20%) — más un examen teórico enviado como encuesta al correo del candidato (10% adicional del puntaje final). Se aprueba con 70 puntos o más sobre 100; el formulario solo es editable mientras el candidato está exactamente en la etapa "Prueba de Manejo".',
-        'Examen médico: mientras el postulante está en la etapa "Examen Médico", su ficha habilita un formulario extenso de historia clínica (antecedentes familiares y personales, tipo de vivienda, hábitos, etc.) que completa el Doctor asignado.',
+        'La pestaña **Historia Clínica General** aparece solo mientras el postulante está en **Examen Médico**.',
+        'Secciones: Ficha de identificación, Antecedentes heredo familiares, personales no patológicos, patológicos y gineco-obstétricos, Padecimiento actual, Interrogatorio por aparatos y sistemas, Signos vitales (con el IMC calculado), Exploración física, Resultados de laboratorio, Diagnóstico, Tratamiento, Próxima cita y Pronóstico.',
+        'Arriba, **Resultado del examen médico**: Apto, No Apto o Apto Condicionado.',
+        '**Guardar** genera el reporte del examen médico en PDF.',
+      ],
+      callouts: [
+        {
+          kind: 'warning',
+          text: 'La historia clínica son datos de salud: solo la ven el doctor y Recursos Humanos. En este manual las capturas se muestran vacías a propósito.',
+        },
       ],
     },
     {
-      title: 'Dashboard e indicadores',
+      title: 'Documentos y alta como empleado',
+      summary:
+        'El postulante entrega sus documentos en el mismo diálogo que usa Empleados; al contratarlo, pasan a su ficha de empleado.',
       paragraphs: [
-        'El Dashboard de Reclutamiento resume, para un rango de fechas configurable, el desempeño del proceso completo: postulaciones totales, en progreso, preseleccionados, rechazados, contratados y vacantes abiertas, además de requisiciones pendientes de aprobar.',
+        'El botón **Documentos** de la ficha del postulante abre el mismo diálogo que en Empleados: «N de 23 entregados», el estado de cada documento y **Descargar expediente (PDF)**.',
+        'Con el postulante en **Contratado**, RH lo convierte en empleado: Odoo crea su ficha con su nombre, puesto, dirección, área y departamento del puesto, correo y celular personales y proyecto, y le copia los documentos. Arriba aparece el botón **Empleado** que abre su ficha.',
       ],
       items: [
-        'Eficiencia de contratación por reclutador: candidatos que superan la Primera Entrevista y llegan a contratación, por cada reclutador.',
-        'Fuentes de reclutamiento: de dónde vienen los candidatos contratados y qué tan efectiva es cada fuente.',
-        'Declinaciones y rechazos: en qué etapas se concentran las bajas del proceso, tanto por decisión del candidato como de la empresa.',
-        'Embudo de reclutamiento por vacante: cuántos postulantes hay en cada etapa, filtrable por puesto de trabajo.',
+        'Si después se sube un documento en el postulante, también llega al empleado; **Sincronizar Documentos** fuerza la copia.',
+        'Para crear el empleado, el candidato necesita su **Apellido Paterno**: «El apellido paterno es obligatorio para crear el empleado.»',
+      ],
+      screenshots: [
+        {
+          src: `${RC}/reclutador/06-contratado-empleado.webp`,
+          width: 1394,
+          height: 854,
+          alt: 'Postulante Contratado con la cinta CONTRATADO, la fecha de contratación y el botón Empleado',
+          hiDpi: true,
+          markers: [
+            { x: 37.2, y: 2.9, w: 11.4, h: 4.2, label: 'Empleado: abre su ficha' },
+            { x: 7.4, y: 9.8, w: 12.6, h: 4.4, label: 'Sincronizar Documentos' },
+            { x: 79.9, y: 46.4, w: 32.2, h: 4, label: 'Fecha de contratación' },
+            { x: 92.4, y: 21.3, w: 10.6, h: 17.2, label: 'Cinta CONTRATADO' },
+          ],
+        },
+      ],
+    },
+    {
+      title: 'Tablero de Reclutamiento',
+      summary:
+        'El mismo diseño que el Tablero de Empleados: cómo va el reclutamiento del periodo y dónde se atora.',
+      paragraphs: [
+        'Reclutamiento → **Dashboard**. Arriba eliges el **Periodo** (Este mes, Mes anterior, Últimos 3, 6 o 12 meses, Este año o fechas propias), el **Reclutador** y la **Dirección**. Toda cifra se puede tocar para ver los registros.',
+      ],
+      tables: [
+        {
+          title: 'Qué muestra el Tablero',
+          columns: ['Bloque', 'Qué cuenta'],
+          rows: [
+            {
+              cells: [
+                'Tarjetas',
+                'Postulaciones (desde primer contacto), En proceso, Contratados, Rechazados (incluye declinaciones), Vacantes abiertas y Requisiciones por aprobar.',
+              ],
+            },
+            {
+              cells: [
+                'Requiere atención',
+                'Candidatos sin avanzar en más de 7 días, vacantes abiertas hace más de 30 días y vacantes sin postulantes en 14 días.',
+              ],
+            },
+            {
+              cells: [
+                'Desempeño',
+                'Días para contratar (mediana), Cobertura de vacante, Conversión (de las postulaciones del periodo, cuántas se contrataron) y Retención a 90 días.',
+              ],
+            },
+            {
+              cells: [
+                'Embudo',
+                'Cuántos candidatos llegaron a cada etapa y qué porcentaje pasa a la siguiente.',
+              ],
+            },
+            {
+              cells: [
+                'Mes a mes · Cuellos de botella',
+                'Postulaciones y contrataciones de 6 meses, y la etapa más lenta.',
+              ],
+            },
+            {
+              cells: [
+                'Fuentes · ¿Por qué no se concreta?',
+                'De dónde vienen los contratados y los motivos de rechazo.',
+              ],
+            },
+            {
+              cells: [
+                'Equipo de reclutamiento',
+                'Por reclutador: vacantes activas, postulaciones, contratados, conversión, días para contratar y sin avanzar.',
+              ],
+            },
+          ],
+        },
+      ],
+      screenshots: [SHOT.tablero],
+    },
+    {
+      title: 'Preguntas frecuentes',
+      items: [
+        '¿Por qué no puedo aperturar la vacante?: La requisición todavía no está Aprobada.',
+        '¿Por qué no puedo mover a un postulante?: Está bloqueado por tiempo en su etapa. Revisa su caso, quita el bloqueo y agenda la siguiente actividad.',
+        '¿Por qué no veo la pestaña Prueba de Manejo o Historia Clínica?: Solo aparecen cuando el postulante llega a esa etapa.',
+        '¿Por qué no se crea el empleado?: Al candidato le falta el Apellido Paterno.',
+        '¿Dónde quedan los documentos del postulante?: En su botón Documentos y, al contratarlo, también en su ficha de empleado.',
       ],
     },
   ],
@@ -95,92 +501,45 @@ export const ODOO_RECLUTAMIENTO: Product = {
     {
       title: 'Arquitectura',
       paragraphs: [
-        'Odoo 18.0 Community, desplegado con Docker Compose (Odoo + PostgreSQL 15 + pgAdmin). El módulo core `hr_recruitment` se extiende con el addon propio `hr_recruitment_estevez` (carpeta `custom_addons/`), sin modificar el core.',
+        'Base: `hr_recruitment` y `survey` (Odoo 18). Extensión propia: `hr_recruitment_estevez`: requisición con doble aprobación, etapas propias con bloqueo por tiempo, prueba de manejo, historia clínica, documentos del postulante (mismo mixin que Empleados, `hr_estevez`), Tablero de Reclutamiento y conversión a empleado.',
       ],
     },
     {
       title: 'Modelo de datos',
       items: [
-        'hr.job: puesto/vacante publicable. Puede vincularse a una hr.requisition que fue la que originó su apertura.',
-        'hr.candidate / hr.applicant: Odoo 18 separa a la persona candidata (hr.candidate, sus datos de contacto y CV) de cada postulación puntual a una vacante (hr.applicant). Los desarrollos de Estevez extienden principalmente hr.applicant.',
-        'hr.requisition (custom): la solicitud formal de cubrir una plaza. Guarda quién la pidió, a qué dirección/departamento/área pertenece el puesto, tipo de requisición (nueva creación, reposición, nueva vacante), motivo de vacante, rango de edad/experiencia/escolaridad deseados, y el equipo a asignar (cómputo, celular, uniformes, EPP, software).',
-        'hr.requisition.uniform / hr.requisition.epp / hr.requisition.software / hr.requisition.tag (custom): catálogos many2many usados como checklist de equipo dentro de la requisición.',
-        'hr.applicant.document (custom): una fila por documento requerido y por postulante; su campo `attached` se calcula comparando (por nombre normalizado) contra los ir.attachment reales del postulante.',
-        'hr.applicant.stage.history (custom): bitácora de los cambios de etapa de cada postulante, para poder medir tiempos por etapa en el dashboard.',
-        'hr.recruitment.stage: etapas del pipeline, identificadas por nombre (ej. "prueba de manejo", "primer contacto") — varias automatizaciones e reglas de seguridad las buscan por nombre (`ilike`), no por un campo técnico fijo, así que renombrar una etapa clave puede romper esas automatizaciones.',
+        'hr.requisition: folio (al enviar), tipo, motivo, puesto en cascada (dirección → área → departamento → puesto), vacantes, perfil, equipo (cómputo, celular, uniformes, EPP, software), aprobaciones con fecha y quién, motivo de rechazo y publicación de la vacante.',
+        'hr.applicant: nombre en tres campos, proyecto, fuente, prueba de manejo (20 factores, promedios por bloque, resultado), historia clínica y `aptitude_state` (Apto / No Apto / Apto Condicionado).',
+        'hr.applicant.document: una fila por documento requerido; hr.applicant.stage.history: el historial de etapas para medir tiempos.',
+        'hr.recruitment.executive.dashboard: todas las cifras del Tablero (`get_dashboard_data`).',
       ],
     },
     {
-      title: 'Flujo y estados de hr.requisition',
-      paragraphs: [
-        'Estados: Por Aprobar → En Curso (primera aprobación) → Aprobado (segunda aprobación) — o Rechazado en cualquiera de los dos pasos, con posibilidad de "Restablecer" una requisición aprobada o rechazada de vuelta a Por Aprobar. Al aprobar/rechazar/crear se publican notas en el chatter dirigidas al director de la dirección correspondiente y a su jefe inmediato.',
-        'El asistente de captura tiene 3 pasos controlados por el campo `wizard_step` (especificaciones → datos del puesto → equipo), con validación server-side antes de avanzar de paso (p. ej. no se puede pasar del paso 1 sin elegir el "Tipo de Requisición").',
-      ],
-      screenshots: [
-        {
-          src: 'products/odoo/manual/solicitante/01-requisicion-paso1-especificaciones.jpg',
-          width: 1568,
-          height: 764,
-          alt: 'Paso 1 del asistente de Requisición de Personal: datos del solicitante y tipo de requisición',
-          markers: [
-            { x: 24.2, y: 45, label: 'Datos del solicitante: se llenan solos' },
-            { x: 23.5, y: 62.6, label: 'Elige el Tipo de Requisición' },
-            { x: 76, y: 72.9, label: 'Siguiente: pasa a la descripción del puesto' },
-          ],
-        },
-      ],
-    },
-    {
-      title: 'Automatizaciones (cron jobs)',
-      paragraphs: [
-        'Cuatro tareas programadas revisan, cada 24 h (48 h para prueba de manejo), si hay postulantes estancados en una etapa clave sin actividad futura agendada: Primer Contacto, Primera Entrevista, Pruebas Psicométricas y Prueba de Manejo. Al postulante estancado se le marca `kanban_state = blocked` (la banderita roja del kanban de Odoo) y se publica un comentario automático en su chatter avisando al reclutador. Si el postulante ya tiene una actividad futura programada, no se marca.',
-        'Esta detección depende de que la etapa se llame exactamente (o contenga) el texto esperado — p. ej. "prueba de manejo" — así que renombrar etapas del pipeline sin avisar a sistemas puede desactivar silenciosamente esta alerta.',
-      ],
-    },
-    {
-      title: 'Seguridad y roles técnicos',
+      title: 'Automatizaciones',
       items: [
-        'hr.requisition no tiene un grupo de seguridad propio: cualquier usuario interno (base.group_user) puede crear y en teoría aprobar/rechazar cualquier requisición — el único control es de visibilidad de botones, no de permisos: los botones Aprobar/Confirmar/Rechazar se ocultan únicamente cuando el usuario conectado es el mismo que la solicitó (requestor_id == uid).',
-        'group_hr_recruitment_own_manager ("Encargado: gestionar candidatos propios y sin reclutador asignado"): limita, vía reglas de registro, la vista de hr.applicant/hr.candidate a los propios más los que no tienen reclutador asignado.',
-        "group_hr_recruitment_driving_test / group_driving_test_supervisor: acceso de solo lectura a hr.job y hr.recruitment.stage, y lectura/escritura a hr.applicant, restringido por regla de registro a `stage_id.name = 'Prueba de Manejo'`.",
-        'group_hr_recruitment_medical_exam ("Doctor"): acceso de solo lectura a hr.applicant, restringido por regla de registro a `stage_id.name = \'Examen Médico\'`.',
+        'Diario — «Check First Contact Stage», «Check Psychometric Tests Stage» y «Check Interview Stage»: bloquean a quien lleva más de 24 h en esa etapa sin actividad futura.',
+        'Cada 2 días — «Check Driving Test Stage»: lo mismo con 48 h en Prueba de Manejo.',
+        'Al enviar, aprobar o rechazar una requisición: actividad al siguiente aprobador y mensaje al solicitante.',
+        'Al subir un documento en el postulante: copia al empleado ligado.',
       ],
     },
     {
-      title: 'Reportes',
+      title: 'Seguridad',
       items: [
-        'Informe de Examen Médico (hr_applicant_doctor_report): PDF de la historia clínica capturada para el postulante.',
-        'Informe de Prueba de Manejo (hr_applicant_driving_test_report): PDF con la calificación por bloques y el resultado final (aprobado/reprobado) de la evaluación de manejo.',
-        'Análisis de reclutamiento, Informe General e Informe General de Vacantes Ofertadas: reportes estándar de Odoo (pivote/gráfico) sobre postulaciones.',
-      ],
-      screenshots: [
-        {
-          src: 'products/odoo/manual/reclutador/05-analisis-reclutamiento.jpg',
-          width: 1568,
-          height: 764,
-          alt: 'Reporte de Análisis de reclutamiento agrupado por puesto de trabajo y mes de creación',
-        },
+        'Cada requisición, documento e historial de etapas pertenece a una empresa y solo se ve desde las empresas activas del usuario.',
+        'Solo el aprobador pendiente puede aprobar o rechazar; sin aprobador configurado, Talento Humano.',
+        'El instructor de manejo y el doctor solo ven postulantes en su etapa.',
+        'El rol «Reclutamiento: consultar y convertir contratados» ve todo, pero solo puede crear el empleado de un postulante Contratado.',
       ],
     },
     {
       title: 'Estado actual',
       statusItems: [
-        { label: 'Pipeline de postulantes (Odoo estándar)', tone: 'done' },
+        { label: 'Etapas, bloqueo por tiempo y Tablero de Reclutamiento', tone: 'done' },
+        { label: 'Documentos del postulante y conversión a empleado', tone: 'done' },
+        { label: 'Prueba de manejo y examen médico', tone: 'done' },
         {
           label: 'Requisición de Personal',
-          text: 'Alta, flujo de doble aprobación y publicación de vacante.',
-          tone: 'done',
-        },
-        { label: 'Checklist de documentos del postulante', tone: 'done' },
-        { label: 'Dashboard de Reclutamiento', tone: 'done' },
-        {
-          label: 'Prueba de manejo',
-          text: 'Modelo, cálculo de calificación y reporte ya funcionan; falta cargar en este ambiente las etapas custom (Primer Contacto, Prueba de Manejo, etc.) para verlo con datos reales.',
-          tone: 'partial',
-        },
-        {
-          label: 'Examen médico (historia clínica)',
-          text: 'Mismo pendiente que Prueba de manejo respecto a etapas custom.',
+          text: 'Funciona con su doble aprobación; en producción todavía casi no se usa (hay una sola, en borrador).',
           tone: 'partial',
         },
       ],
@@ -189,254 +548,257 @@ export const ODOO_RECLUTAMIENTO: Product = {
   manualOverview: {
     roleColumns: ['Solicitante', 'Aprobador', 'Reclutador', 'Instructor de manejo', 'Doctor'],
     rows: [
-      { capability: 'Levantar una requisición', values: ['Sí', '—', 'Sí', '—', '—'] },
+      { capability: 'Crear y enviar una requisición', values: ['Sí', 'Sí', 'Sí', '—', '—'] },
       {
-        capability: 'Aprobar / rechazar requisición',
-        values: ['No (la propia)', 'Sí', 'Si no la solicitó', '—', '—'],
+        capability: 'Aprobar o rechazar una requisición',
+        values: ['—', 'Sí, si le toca', 'Si no hay aprobador', '—', '—'],
       },
-      {
-        capability: 'Publicar / cerrar una vacante',
-        values: ['—', '—', 'Sí (requisición aprobada)', '—', '—'],
-      },
+      { capability: 'Publicar y cerrar la vacante', values: ['—', '—', 'Sí', '—', '—'] },
       {
         capability: 'Ver postulantes',
-        values: ['—', '—', 'Todos', 'Solo en Prueba de Manejo', 'Solo en Examen Médico'],
+        values: ['—', '—', 'Todos', 'En Prueba de Manejo', 'En Examen Médico'],
       },
-      { capability: 'Mover de etapa / rechazar postulante', values: ['—', '—', 'Sí', '—', '—'] },
-      { capability: 'Gestionar checklist de documentos', values: ['—', '—', 'Sí', '—', '—'] },
-      { capability: 'Capturar prueba de manejo', values: ['—', '—', '—', 'Sí', '—'] },
-      { capability: 'Capturar historia clínica', values: ['—', '—', '—', '—', 'Sí'] },
-      { capability: 'Dashboard y reportes', values: ['—', '—', 'Sí', '—', '—'] },
+      { capability: 'Mover de etapa, rechazar y restaurar', values: ['—', '—', 'Sí', '—', '—'] },
+      { capability: 'Documentos del postulante', values: ['—', '—', 'Sí', '—', '—'] },
+      { capability: 'Calificar la prueba de manejo', values: ['—', '—', '—', 'Sí', '—'] },
+      { capability: 'Historia clínica', values: ['—', '—', '—', '—', 'Sí'] },
+      { capability: 'Convertir en empleado', values: ['—', '—', 'Sí', '—', '—'] },
+      { capability: 'Tablero y reportes', values: ['—', '—', 'Sí', '—', '—'] },
     ],
   },
   userManual: [
     {
       id: 'solicitante',
       name: 'Solicitante',
-      summary:
-        'Cualquier empleado con acceso al ERP puede levantar una Requisición de Personal para pedir que se cubra una plaza. No hace falta un rol especial: el control real está en la aprobación, no en quién puede pedir.',
+      summary: 'Pide formalmente la plaza que necesita tu área y sigue su aprobación.',
       steps: [
         {
-          title: 'Crear una requisición',
-          summary: 'Llenas un formulario de 3 pasos para pedir que contraten a alguien en tu área.',
+          title: 'Llenar la requisición en tres pasos',
+          summary: 'El asistente te lleva paso a paso y no deja avanzar si falta algo.',
+          description: [
+            'Abre Reclutamiento → **Requisición de Personal** y presiona **Nuevo**. Tus datos de solicitante (empresa, puesto, dirección y área) se llenan solos.',
+            '**Paso 1, Especificaciones:** elige el **Tipo de Requisición** y el motivo de la vacante. Si es una reposición, elige al empleado que se va: su puesto se llena solo.',
+            '**Paso 2, Puesto y perfil:** elige en cascada la **Dirección**, el **Área** y el **Departamento del Puesto**, y el **Puesto Solicitado**; el **Número de Vacantes**, el proyecto y el horario. En el perfil: género, rango de edad, años de experiencia, escolaridad, software y funciones generales.',
+            '**Paso 3, Equipo y observaciones:** marca si requiere equipo de cómputo o celular y elige uniformes, equipo de protección personal y etiquetas.',
+            'Presiona **Enviar a aprobación**. La requisición toma su folio y pasa a «Aprobación Dirección».',
+          ],
           fields: [
             {
               name: 'Tipo de Requisición',
-              what: 'Elige si es un puesto nuevo, la reposición de alguien que se fue o una vacante que ya existía.',
+              what: 'Puesto de nueva creación, Reposición de personal o Nueva vacante.',
+              required: true,
+            },
+            { name: 'Empleado a reemplazar', what: 'Solo en una reposición.', required: true },
+            { name: 'Tipo de Puesto', what: 'Administrativo u Operativo.', required: true },
+            {
+              name: 'Dirección, Área y Puesto Solicitado',
+              what: 'Dónde va la plaza, en cascada.',
               required: true,
             },
             {
-              name: 'Solicitante',
-              what: 'Se llena solo con tu usuario; no tienes que escribir nada.',
+              name: 'Número de Vacantes',
+              what: 'Cuántas personas necesitas (1 o más).',
+              required: true,
             },
-            {
-              name: 'Departamento y puesto',
-              what: 'También se llenan solos con tus datos de empleado. Revísalos antes de seguir.',
-            },
+            { name: 'Rango de edad', what: 'De 18 a 60 años; el máximo mayor que el mínimo.' },
+          ],
+          businessRules: [
+            'El motivo «Otro» pide escribir la descripción.',
+            'Si eres el Director de la Dirección, tu envío cuenta como la primera aprobación.',
           ],
           callouts: [
             {
-              kind: 'tip',
-              text: 'Ten a la mano el nombre del puesto y cuántas personas necesitas: el paso 2 te lo va a pedir.',
+              kind: 'warning',
+              text: 'Si falta algo, Odoo responde «Completa los campos obligatorios:» con la lista. El rango de edad: «La edad mínima no puede ser menor a 18 años» y «La edad máxima no puede exceder los 60 años».',
             },
           ],
-          description: [
-            'Desde Reclutamiento → Requisición de Personal → Nuevo se abre un asistente de 3 pasos. El paso 1 (Especificaciones) pide el tipo de requisición: Puesto de nueva creación, Reposición de personal o Nueva vacante; los datos del solicitante (nombre, empresa, departamento, puesto) se completan solos con la sesión activa.',
-          ],
-          businessRules: [
-            'No se puede avanzar de este paso sin elegir un "Tipo de Requisición" — el sistema lo bloquea con un mensaje de validación.',
-            'Si el tipo es "Reposición de personal" hay que indicar a qué empleado se reemplaza; si el motivo de vacante es "Otro", hay que describirlo — ambos son obligatorios solo en esos casos.',
-          ],
-          screenshots: [
-            {
-              src: 'products/odoo/manual/solicitante/01-requisicion-paso1-especificaciones.jpg',
-              width: 1568,
-              height: 764,
-              alt: 'Paso 1 del asistente de Requisición de Personal, con el desplegable de Tipo de Requisición',
-              markers: [
-                { x: 24.2, y: 45, label: 'Datos del solicitante: se llenan solos' },
-                { x: 23.5, y: 62.6, label: 'Elige el Tipo de Requisición' },
-                { x: 76, y: 72.9, label: 'Siguiente: pasa a la descripción del puesto' },
-              ],
-            },
-          ],
+          screenshots: [SHOT.requisicion],
         },
         {
-          title: 'Describir el puesto requerido',
+          title: 'Seguir y corregir tu requisición',
+          summary: 'La barra de estados te dice en qué aprobación va.',
           description: [
-            'El paso 2 pide el detalle del puesto a cubrir: dirección/departamento/área (en cascada, cada uno filtra al siguiente), puesto solicitado, número de vacantes, horario, género y rango de edad deseados, años de experiencia, funciones generales, escolaridad y el software que usará quien ocupe el puesto.',
+            'En Requisición de Personal abre tu requisición: arriba ves **Borrador → Aprobación Dirección → Aprobación Final → Aprobada**.',
+            'Cada aprobación o rechazo te llega como mensaje en la requisición.',
+            'Si te la rechazan, ves quién y el **Motivo de rechazo**. Presiona **Corregir y reenviar**: regresa a Borrador para corregirla y enviarla otra vez.',
           ],
-          businessRules: [
-            'El campo "Puesto Solicitado" solo muestra opciones una vez elegido el Departamento del Puesto — si aparece vacío, revisa que el departamento ya esté seleccionado.',
-            'El rango de edad se valida al guardar: el mínimo no puede ser menor a 18, el máximo no puede superar 60, y el máximo debe ser mayor al mínimo.',
-          ],
-          screenshots: [
-            {
-              src: 'products/odoo/manual/solicitante/02-requisicion-paso2-descripcion.jpg',
-              width: 1568,
-              height: 764,
-              alt: 'Paso 2 del asistente: detalles del puesto e información general de la vacante',
-              markers: [
-                { x: 24.6, y: 41.8, label: 'Dirección, departamento y área, en cascada' },
-                { x: 24.6, y: 59.4, label: 'Puesto solicitado (tras elegir departamento)' },
-                { x: 54.2, y: 58.9, label: 'Rango de edad: de 18 a 60 años' },
-                { x: 75.3, y: 96.3, label: 'Siguiente: equipo requerido' },
-              ],
-            },
-          ],
-        },
-        {
-          title: 'Equipo requerido y envío',
-          description: [
-            'El paso 3 pregunta si el puesto requiere equipo de cómputo o celular, y permite elegir uniformes, equipo de protección personal (EPP) y etiquetas de la requisición. Al terminar, la requisición queda en estado "Por Aprobar" y notifica automáticamente al director de la dirección correspondiente.',
-          ],
-          screenshots: [
-            {
-              src: 'products/odoo/manual/solicitante/04-equipo-requerido.jpg',
-              width: 1519,
-              height: 784,
-              alt: 'Paso 3 del asistente: equipo de cómputo, equipo celular, uniformes y EPP requeridos',
-            },
-          ],
-        },
-        {
-          title: 'Dar seguimiento a mis requisiciones',
-          description: [
-            'El listado de Requisiciones muestra el estado de la vacante (Por Abrir / Abierta / Cerrada) y el estado de la requisición (Por Aprobar / En Curso / Rechazado / Aprobado) de un vistazo, por columnas.',
-          ],
-          screenshots: [
-            {
-              src: 'products/odoo/manual/solicitante/03-requisiciones-lista.jpg',
-              width: 1568,
-              height: 764,
-              alt: 'Listado de Requisiciones con el estado de vacante y de aprobación',
-            },
-          ],
+          pendingScreenshots: true,
         },
       ],
     },
     {
       id: 'aprobador',
-      name: 'Aprobador (Director / Jefe inmediato)',
-      summary:
-        'Da el visto bueno a las requisiciones de su dirección en dos pasos antes de que se pueda abrir la vacante. El sistema le avisa por notificación interna cuando le toca actuar; nunca puede aprobar o rechazar una requisición que él mismo levantó.',
+      name: 'Aprobador (Director y su jefe)',
+      summary: 'Da el visto bueno a las requisiciones de su Dirección en dos pasos.',
       steps: [
         {
-          title: 'Primera aprobación',
+          title: 'Aprobar o rechazar',
+          summary: 'Te llega una actividad «Aprobar requisición de personal» cuando te toca.',
           description: [
-            'Al crearse una requisición, el director de esa dirección recibe una notificación. Desde el formulario o el listado, presiona "Aprobar": la requisición pasa a estado "En Curso" y se notifica automáticamente al jefe inmediato del director para la segunda aprobación.',
+            'Abre la actividad o la requisición. Revisa el puesto, las vacantes y el perfil.',
+            'Si eres el Director y está en «Aprobación Dirección», presiona **Aprobar**: pasa a «Aprobación Final» y le llega al jefe del Director.',
+            'Si eres el jefe del Director y está en «Aprobación Final», presiona **Aprobación final**: queda **Aprobada** y Talento Humano ya puede aperturar la vacante.',
+            'Para rechazar presiona **Rechazar** y escribe el **Motivo del rechazo**: le llega al solicitante.',
           ],
           businessRules: [
-            'Los botones "Aprobar" y "Rechazar" solo se muestran si quien tiene la sesión abierta no es el solicitante de esa requisición — nadie puede aprobar su propia requisición.',
+            'Solo el aprobador pendiente puede aprobar; si otra persona lo intenta: «Esta requisición la debe aprobar {nombre}.»',
+            'Rechazar siempre pide el motivo.',
           ],
-          screenshots: [
-            {
-              src: 'products/odoo/manual/aprobador/01-primera-aprobacion.jpg',
-              width: 1519,
-              height: 784,
-              alt: 'Requisición en estado Por Aprobar con los botones Aprobar y Rechazar visibles',
-            },
-          ],
-        },
-        {
-          title: 'Confirmación final',
-          description: [
-            'Con la requisición "En Curso", el segundo aprobador presiona "Confirmar Aprobación": pasa a "Aprobado" y se notifica tanto al director como al solicitante original. Recién en este punto el Reclutador puede publicar la vacante.',
-          ],
-          businessRules: [
-            'Rechazar es posible en cualquiera de los dos pasos con el botón "Rechazar"; se notifica al solicitante (y al director, si el rechazo ocurrió en el segundo paso).',
-            'Una requisición Aprobada o Rechazada se puede regresar a "Por Aprobar" con "Restablecer" para volver a tramitarla desde cero.',
-          ],
-          screenshots: [
-            {
-              src: 'products/odoo/manual/aprobador/02-confirmacion-final.jpg',
-              width: 1519,
-              height: 784,
-              alt: 'Requisición en estado En Curso con el botón Confirmar Aprobación visible',
-            },
-          ],
+          pendingScreenshots: true,
         },
       ],
     },
     {
       id: 'reclutador',
-      name: 'Reclutador',
+      name: 'Reclutador (Talento Humano)',
       summary:
-        'Da seguimiento operativo día a día al proceso: publica vacantes ya aprobadas, gestiona el pipeline de postulantes, su checklist de documentos, y consulta el dashboard y los reportes del área.',
+        'Publica vacantes, lleva a los postulantes por sus etapas y los convierte en empleados.',
       steps: [
         {
-          title: 'Puestos de trabajo',
+          title: 'Revisar el Tablero de Reclutamiento',
+          summary: 'Tu punto de partida: qué entró, qué se atora y cómo va cada reclutador.',
           description: [
-            'Reclutamiento → Postulaciones → Por puestos de trabajo muestra cada vacante con su estado de publicación, postulaciones recibidas, plazas por cubrir y actividades atrasadas.',
+            'Abre Reclutamiento → **Dashboard**. Elige el **Periodo**, y si quieres un **Reclutador** o una **Dirección**.',
+            'Empieza por **Requiere atención**: los candidatos sin avanzar en más de 7 días y las vacantes que llevan mucho tiempo abiertas.',
+            'Revisa el **Embudo** (dónde se quedan los candidatos) y los **Cuellos de botella** (la etapa más lenta).',
           ],
-          screenshots: [
+          callouts: [
             {
-              src: 'products/odoo/manual/reclutador/01-puestos-de-trabajo.jpg',
-              width: 1568,
-              height: 764,
-              alt: 'Listado de puestos de trabajo con estado de publicación y postulaciones recibidas',
+              kind: 'tip',
+              text: 'La tabla Equipo de reclutamiento se ordena por cualquier columna: ordénala por «Sin avanzar» para ver quién necesita apoyo.',
             },
           ],
+          screenshots: [SHOT.tablero],
         },
         {
-          title: 'Pipeline de postulaciones',
+          title: 'Publicar o cerrar la vacante',
+          summary: 'Solo una requisición Aprobada se puede aperturar.',
           description: [
-            'Todas las postulaciones se ven en un tablero kanban agrupado por etapa. Cada tarjeta muestra el candidato, el puesto al que aplica, su calificación (estrellas), etiquetas y el reclutador asignado; se arrastra de una columna a otra para avanzarlo de etapa.',
+            'Abre la requisición **Aprobada** y presiona **Aperturar Vacante**: queda la fecha de publicación y el puesto se publica en la página de empleos.',
+            'Cuando se cubre, presiona **Cerrar Vacante**: queda la fecha de cierre.',
+            'En Postulaciones → **Por puestos de trabajo** ves cada puesto con la cinta PUBLICADO, sus nuevas postulaciones, cuántas plazas faltan por reclutar y el enlace a su página.',
           ],
           businessRules: [
-            'Un postulante que lleva demasiado tiempo sin actividad en Primer Contacto, Primera Entrevista, Pruebas Psicométricas o Prueba de Manejo se marca automáticamente con la bandera roja de "bloqueado" y recibe un comentario de recordatorio en su chatter — es la señal de que hay que revisar su caso.',
+            'Si la requisición no está aprobada: «Solo puedes publicar vacantes aprobadas».',
           ],
           screenshots: [
             {
-              src: 'products/odoo/manual/reclutador/02-postulaciones-kanban.jpg',
-              width: 1568,
-              height: 764,
-              alt: 'Tablero kanban de postulaciones agrupado por etapa del proceso',
+              src: `${RC}/reclutador/02-puestos.webp`,
+              width: 1394,
+              height: 854,
+              alt: 'Puestos de trabajo en tarjetas con la cinta PUBLICADO, nuevas postulaciones y plazas por reclutar',
+              hiDpi: true,
             },
           ],
         },
         {
-          title: 'Ficha de un postulante y sus documentos',
+          title: 'Ver las postulaciones por etapa',
+          summary: 'Todas las postulaciones agrupadas por etapa, con su evaluación en estrellas.',
           description: [
-            'Al abrir un postulante se ve su información de contacto, el puesto, el reclutador y las etiquetas, con pestañas de Nota, Detalles (paquete salarial, fuente de reclutamiento) y Habilidades. Los botones superiores dan acceso directo a Reuniones, WhatsApp (si el candidato tiene teléfono) y al checklist de Documentos.',
+            'Abre Postulaciones → **Todas las postulaciones**. La lista viene agrupada por **Etapa**: Nuevo, Calificación Inicial, Primer Contacto, Pruebas Psicométricas, entrevistas, Prueba de Manejo, Examen Médico, Recolección de Documentos…',
+            'Cada fila trae el nombre, cuándo aplicó, el puesto, el candidato, la evaluación (estrellas) y las etiquetas.',
+            'En **Candidatos** ves a cada persona una sola vez, aunque se haya postulado a varios puestos.',
+          ],
+          screenshots: [
+            {
+              src: `${RC}/reclutador/03-postulaciones-por-etapa.webp`,
+              width: 1394,
+              height: 854,
+              alt: 'Lista de postulaciones agrupada por etapa con fecha, puesto, candidato y evaluación',
+              hiDpi: true,
+            },
+            {
+              src: `${RC}/reclutador/07-candidatos.webp`,
+              width: 1394,
+              height: 854,
+              alt: 'Candidatos en tarjetas',
+              hiDpi: true,
+            },
+          ],
+        },
+        {
+          title: 'Mover a un postulante de etapa',
+          summary: 'Abres su ficha y eliges la siguiente etapa en la barra de arriba.',
+          description: [
+            'Abre la postulación. La barra de arriba muestra las etapas y cuánto lleva en la actual (por ejemplo «1d y 35min»).',
+            'Presiona la siguiente etapa. Cuando llega a **Prueba de Manejo** o **Examen Médico**, aparece su pestaña para el instructor o el doctor.',
+            'Usa **WhatsApp** para escribirle desde Odoo y agenda la siguiente actividad para que no se bloquee.',
           ],
           businessRules: [
-            'El checklist de Documentos compara por nombre el documento contra los archivos adjuntos reales del postulante — subir un archivo con un nombre distinto al esperado no lo marcará como entregado.',
+            'Más de 24 h en Primer Contacto, Pruebas Psicométricas o entrevista (48 h en Prueba de Manejo) sin actividad futura: queda bloqueado y no se puede mover hasta quitar el bloqueo.',
+          ],
+          screenshots: [SHOT.postulante],
+        },
+        {
+          title: 'Pedir y revisar sus documentos',
+          summary: 'El botón Documentos lleva la cuenta de lo que ya entregó.',
+          description: [
+            'En la ficha presiona **Documentos**: ves «N de 23 entregados» y cada documento con su estado.',
+            'Sube lo que te entregue con **Subir archivo**, y con **Descargar expediente (PDF)** juntas todo en un solo PDF.',
+          ],
+          pendingScreenshots: true,
+        },
+        {
+          title: 'Rechazar o restaurar',
+          summary: 'Rechazar pide el motivo; Restaurar lo regresa al proceso.',
+          description: [
+            'Presiona **Rechazar** y elige el motivo (por ejemplo «Declinó por Sueldo» si fue el candidato quien no aceptó).',
+            'La ficha queda con la cinta RECHAZADO y el **Motivo de rechazo**. Con **Restaurar** vuelve al proceso.',
           ],
           screenshots: [
             {
-              src: 'products/odoo/manual/reclutador/03-postulante-detalle.jpg',
-              width: 1568,
-              height: 764,
-              alt: 'Ficha de un postulante con los botones de Reuniones, WhatsApp y Documentos',
+              src: `${RC}/reclutador/05-postulante-rechazado.webp`,
+              width: 1394,
+              height: 854,
+              alt: 'Postulante rechazado con el motivo de rechazo y el botón Restaurar',
+              hiDpi: true,
+              markers: [
+                { x: 4.1, y: 9.8, w: 6, h: 4.4, label: 'Restaurar' },
+                { x: 31.7, y: 30, w: 31, h: 4, label: 'Motivo de rechazo' },
+              ],
             },
           ],
         },
         {
-          title: 'Dashboard de Reclutamiento',
+          title: 'Contratar y convertir en empleado',
+          summary: 'En Contratado, creas su ficha de empleado con sus documentos.',
           description: [
-            'Panel ejecutivo con KPIs del rango de fechas seleccionado (postulaciones, en progreso, preseleccionados, rechazados, contratados, vacantes abiertas y requisiciones por aprobar), la eficiencia de contratación por reclutador, la efectividad por fuente de reclutamiento y el análisis de declinaciones/rechazos por etapa.',
+            'Mueve al postulante a **Contratado**: queda la cinta CONTRATADO y la **Fecha de contratación**.',
+            'Crea el empleado desde la postulación. Odoo llena su ficha con su nombre, puesto, organización, correo y celular personales y proyecto, y le copia los documentos.',
+            'Arriba aparece el botón **Empleado** que abre su ficha. Desde ahí sigue el manual de **Empleados** (contrato, ajustes, aprobadores).',
+          ],
+          businessRules: [
+            'Sin Apellido Paterno no se crea: «El apellido paterno es obligatorio para crear el empleado.»',
           ],
           screenshots: [
             {
-              src: 'products/odoo/manual/reclutador/04-dashboard-reclutamiento.jpg',
-              width: 1568,
-              height: 764,
-              alt: 'Dashboard de Reclutamiento con KPIs ejecutivos y gráfica de eficiencia por reclutador',
+              src: `${RC}/reclutador/06-contratado-empleado.webp`,
+              width: 1394,
+              height: 854,
+              alt: 'Postulante Contratado con el botón Empleado y la fecha de contratación',
+              hiDpi: true,
+              markers: [
+                { x: 37.2, y: 2.9, w: 11.4, h: 4.2, label: 'Empleado: abre su ficha' },
+                { x: 79.9, y: 46.4, w: 32.2, h: 4, label: 'Fecha de contratación' },
+              ],
             },
           ],
         },
         {
           title: 'Reportes',
+          summary: 'Análisis, Informe General e Informe de vacantes ofertadas.',
           description: [
-            'Reportes → Análisis de reclutamiento abre un pivote/gráfico estándar de Odoo sobre las postulaciones (agrupable por puesto, etapa, mes, reclutador, etc.), además de los informes generales de vacantes ofertadas.',
+            'Reclutamiento → Reportes → **Informe General**: cada postulación con fecha, reclutador, candidato y puesto.',
+            '**Informe General Vacantes Ofertadas**: por vacante, su objetivo, total de postulaciones, en proceso, contratados y rechazados.',
+            '**Análisis de reclutamiento**: tabla y gráfica que se agrupan como quieras (puesto, etapa, mes, reclutador).',
           ],
           screenshots: [
             {
-              src: 'products/odoo/manual/reclutador/05-analisis-reclutamiento.jpg',
-              width: 1568,
-              height: 764,
-              alt: 'Reporte de Análisis de reclutamiento por puesto y mes de creación',
+              src: `${RC}/reclutador/09-informe-general.webp`,
+              width: 1394,
+              height: 854,
+              alt: 'Informe General de postulaciones con fecha, reclutador, candidato y puesto',
+              hiDpi: true,
             },
           ],
         },
@@ -446,39 +808,41 @@ export const ODOO_RECLUTAMIENTO: Product = {
       id: 'instructor-manejo',
       name: 'Instructor de manejo',
       summary:
-        'Solo ve, en un menú dedicado, a los postulantes que están exactamente en la etapa "Prueba de Manejo". Ahí captura la evaluación práctica y envía el examen teórico.',
+        'Califica la prueba práctica y envía el examen teórico de quienes están en Prueba de Manejo.',
       steps: [
         {
-          title: 'Evaluar la prueba práctica',
+          title: 'Calificar la prueba de manejo',
+          summary: '20 factores del 1 al 5; Odoo calcula los promedios y el resultado.',
           description: [
-            'El formulario de prueba de manejo pide tipo y número de licencia, número de unidad, y calificar del 1 al 5 veinte factores agrupados en tres bloques: Conocimiento e inspección del vehículo, Destreza y habilidades de manejo, y Comportamiento ante el tránsito. El sistema calcula el promedio de cada bloque y el resultado práctico ponderado automáticamente.',
+            'Abre la postulación (en etapa **Prueba de Manejo**) y la pestaña **Prueba de Manejo**.',
+            'Llena **Información del evaluador** y **Información de la licencia** (tipo, número de licencia y número de unidad).',
+            'Califica cada factor de los tres bloques: 1 Deficiente, 2 Malo, 3 Regular, 4 Bueno o 5 Excelente. Odoo calcula el promedio de cada bloque.',
+            'Presiona **Enviar Entrevista Teórica**: al candidato le llega el enlace a la evaluación teórica.',
+            'Con el teórico contestado, Odoo calcula la **Calificación Final de la Prueba** y el **Resultado Final** (Aprobado con 70 o más). Presiona **Guardar Información**.',
           ],
           businessRules: [
-            'El formulario solo es editable mientras el candidato está exactamente en la etapa "Prueba de Manejo" — si ya avanzó o fue regresado de etapa, se bloquea la edición.',
+            'Práctico: Conocimiento 10 + Destreza 70 + Comportamiento 20 puntos, al 90 %. Teórico: hasta 10 puntos.',
           ],
           screenshots: [
             {
-              src: 'products/odoo/manual/instructor-manejo/01-evaluar-prueba-practica.jpg',
-              width: 1519,
-              height: 784,
-              alt: 'Formulario de Prueba de Manejo con el bloque Conocimiento, Inspección y Adaptación del Vehículo y su promedio',
-            },
-          ],
-        },
-        {
-          title: 'Enviar el examen teórico',
-          description: [
-            'El botón "Enviar entrevista teórica" dispara por correo una encuesta ("Evaluación Teórica Prueba de Manejo") al candidato; su resultado se combina automáticamente con la parte práctica (10% teórico + 90% práctico) para dar la Calificación Final. Con 70 puntos o más el resultado es "Aprobado".',
-          ],
-          businessRules: [
-            'El candidato necesita un correo electrónico registrado para poder enviarle el examen teórico.',
-          ],
-          screenshots: [
-            {
-              src: 'products/odoo/manual/instructor-manejo/02-enviar-examen-teorico.jpg',
-              width: 1519,
-              height: 784,
-              alt: 'Pestaña Prueba de Manejo con el botón Enviar Entrevista Teórica',
+              src: `${RC}/instructor-manejo/01-prueba-de-manejo.webp`,
+              width: 1314,
+              height: 1651,
+              alt: 'Pestaña Prueba de Manejo vacía: evaluador, licencia, los tres bloques de factores y el resultado final',
+              hiDpi: true,
+              markers: [
+                { x: 50, y: 4.3, w: 15.4, h: 2.2, label: 'Enviar Entrevista Teórica' },
+                { x: 57, y: 44.8, w: 16, h: 3, label: 'Promedio Conocimiento (10 puntos)' },
+                { x: 56.6, y: 68.1, w: 15, h: 3, label: 'Promedio Destreza (70 puntos)' },
+                { x: 56.4, y: 82.7, w: 14.6, h: 3.8, label: 'Promedio Comportamiento (20 puntos)' },
+                {
+                  x: 56.2,
+                  y: 91.9,
+                  w: 14.4,
+                  h: 4.8,
+                  label: 'Calificación y Resultado Final (70 para aprobar)',
+                },
+              ],
             },
           ],
         },
@@ -488,19 +852,43 @@ export const ODOO_RECLUTAMIENTO: Product = {
       id: 'doctor',
       name: 'Doctor',
       summary:
-        'Solo ve a los postulantes que están en la etapa "Examen Médico" y completa ahí su historia clínica como parte del expediente de contratación.',
+        'Llena la historia clínica y el resultado del examen médico de quienes están en Examen Médico.',
       steps: [
         {
-          title: 'Capturar la historia clínica',
+          title: 'Llenar la historia clínica',
+          summary: 'Una sola pestaña con toda la historia; al guardar, sale el PDF.',
           description: [
-            'Mientras el postulante está en "Examen Médico", su ficha habilita un formulario extenso: ficha de identificación, antecedentes heredofamiliares, antecedentes personales no patológicos (vivienda, hábitos, mascotas) y demás secciones clínicas, que alimentan el reporte de Examen Médico en PDF.',
+            'Abre la postulación (en etapa **Examen Médico**) y la pestaña **Historia Clínica General**.',
+            'Llena la **Ficha de identificación** y los **Antecedentes** (heredo familiares, personales no patológicos y patológicos, gineco-obstétricos).',
+            'Captura el **Padecimiento actual**, el **Interrogatorio por aparatos y sistemas**, los **Signos vitales** (Odoo calcula el IMC con el peso y la talla) y la **Exploración física**.',
+            'Escribe los resultados de laboratorio, el **Diagnóstico**, el **Tratamiento**, la **Próxima cita** y el **Pronóstico**.',
+            'Arriba marca el **Resultado del examen médico**: Apto, No Apto o Apto Condicionado. Presiona **Guardar** para generar el PDF.',
+          ],
+          callouts: [
+            {
+              kind: 'warning',
+              text: 'Son datos de salud: no los compartas fuera de Odoo. La captura de este manual está vacía a propósito.',
+            },
           ],
           screenshots: [
             {
-              src: 'products/odoo/manual/doctor/01-historia-clinica.jpg',
-              width: 1519,
-              height: 784,
-              alt: 'Pestaña Historia Clínica General con el resultado del examen médico y la ficha de identificación',
+              src: `${RC}/doctor/01-historia-clinica.webp`,
+              width: 1298,
+              height: 3253,
+              alt: 'Pestaña Historia Clínica General vacía con todas sus secciones y el botón Guardar',
+              hiDpi: true,
+              markers: [
+                {
+                  x: 50,
+                  y: 3.4,
+                  w: 99,
+                  h: 2.2,
+                  label: 'Resultado: Apto, No Apto o Apto Condicionado',
+                },
+                { x: 24.4, y: 12.5, w: 48.8, h: 13.8, label: 'Ficha de identificación' },
+                { x: 24.4, y: 75.8, w: 48.8, h: 12.2, label: 'Signos vitales (calcula el IMC)' },
+                { x: 50, y: 98.8, w: 7, h: 1.8, label: 'Guardar (genera el PDF)' },
+              ],
             },
           ],
         },
@@ -512,64 +900,67 @@ export const ODOO_RECLUTAMIENTO: Product = {
       id: 'crear-requisicion',
       featuredLabel: 'Registrar una requisición',
       title: 'Registrar una requisición de personal',
-      role: 'Solicitante (cualquier empleado)',
-      summary: 'Pedir formalmente que se cubra una plaza, nueva o por reposición.',
+      role: 'Solicitante',
+      summary: 'Pedir formalmente que se cubra una plaza y enviarla a aprobación.',
       steps: [
         {
-          title: 'Paso 1 — Especificaciones',
-          description:
-            'En Requisición de Personal, presiona "Nuevo" y elige el Tipo de Requisición (Puesto de nueva creación, Reposición de personal o Nueva vacante). Es el único campo obligatorio para poder avanzar.',
-          screenshot: {
-            src: 'products/odoo/manual/solicitante/01-requisicion-paso1-especificaciones.jpg',
-            width: 1568,
-            height: 764,
-            alt: 'Paso 1 del asistente de nueva requisición: Tipo de Requisición',
-            markers: [
-              { x: 24.2, y: 45, label: 'Datos del solicitante: se llenan solos' },
-              { x: 23.5, y: 62.6, label: 'Elige el Tipo de Requisición' },
-              { x: 76, y: 72.9, label: 'Siguiente: pasa a la descripción del puesto' },
-            ],
-          },
+          title: 'Abre el asistente',
+          description: 'Reclutamiento → Requisición de Personal → Nuevo.',
         },
         {
-          title: 'Paso 2 — Datos del puesto',
+          title: 'Paso 1 — Especificaciones',
+          description: 'Tipo de Requisición y motivo (en una reposición, el empleado que se va).',
+        },
+        {
+          title: 'Paso 2 — Puesto y perfil',
           description:
-            'Completa dirección, departamento y área del puesto (en cascada), el puesto solicitado, número de vacantes, horario, perfil deseado (género, edad, experiencia, escolaridad) y las funciones generales.',
-          screenshot: {
-            src: 'products/odoo/manual/solicitante/02-requisicion-paso2-descripcion.jpg',
-            width: 1568,
-            height: 764,
-            alt: 'Paso 2 del asistente de nueva requisición: datos del puesto requerido',
-            markers: [
-              { x: 24.6, y: 41.8, label: 'Dirección, departamento y área, en cascada' },
-              { x: 24.6, y: 59.4, label: 'Puesto solicitado (tras elegir departamento)' },
-              { x: 54.2, y: 58.9, label: 'Rango de edad: de 18 a 60 años' },
-              { x: 75.3, y: 96.3, label: 'Siguiente: equipo requerido' },
-            ],
-          },
+            'Dirección, Área, Departamento y Puesto Solicitado; número de vacantes y el perfil.',
         },
         {
           title: 'Paso 3 — Equipo y envío',
           description:
-            'Indica si necesita equipo de cómputo o celular, y selecciona uniformes/EPP si aplica. Al guardar, la requisición queda "Por Aprobar" y se notifica automáticamente al director correspondiente — no hace falta avisarle por fuera del sistema.',
+            'Equipo de cómputo, celular, uniformes y EPP; presiona Enviar a aprobación. Le llega al Director.',
         },
       ],
     },
     {
-      id: 'publicar-vacante',
-      title: 'Publicar una vacante ya aprobada',
+      id: 'contratar-postulante',
+      featuredLabel: 'Contratar a un postulante',
+      title: 'Contratar a un postulante y darlo de alta',
       role: 'Reclutador',
-      summary: 'Abrir al público una vacante cuya requisición ya tiene las dos aprobaciones.',
+      summary: 'Del examen médico a su ficha de empleado, con sus documentos.',
       steps: [
         {
-          title: 'Verificar la aprobación',
+          title: 'Junta sus documentos',
           description:
-            'Confirma en el listado de Requisiciones que el "Estado Requisición" sea Aprobado — no es posible publicar una vacante mientras esté Por Aprobar, En Curso o Rechazada.',
+            'En Recolección de Documentos: botón Documentos hasta completar los que pide RH.',
         },
         {
-          title: 'Publicar',
+          title: 'Contrátalo',
+          description: 'Mueve la postulación a Contratado: queda la fecha de contratación.',
+        },
+        {
+          title: 'Crea el empleado',
           description:
-            'Desde la requisición aprobada (o desde el puesto de trabajo vinculado), usa la acción de publicar vacante. Queda registrada la fecha de publicación y el puesto pasa a estado "Published" en el listado de Puestos de trabajo.',
+            'Desde la postulación, crea el empleado: Odoo copia sus datos y documentos. Revisa que tenga Apellido Paterno.',
+        },
+        {
+          title: 'Sigue en Empleados',
+          description: 'Botón Empleado → completa su ficha y créale su Contrato Inicial.',
+        },
+      ],
+    },
+    {
+      id: 'aprobar-requisicion',
+      title: 'Aprobar una requisición',
+      role: 'Aprobador',
+      summary: 'Dar el visto bueno de Dirección y la aprobación final.',
+      steps: [
+        { title: 'Abre la actividad', description: '«Aprobar requisición de personal».' },
+        { title: 'Revisa', description: 'Puesto, vacantes, perfil y equipo.' },
+        {
+          title: 'Decide',
+          description: 'Aprobar (Director) o Aprobación final (su jefe), o Rechazar con motivo.',
         },
       ],
     },

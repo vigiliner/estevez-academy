@@ -290,7 +290,7 @@ try {
       log(
         `  lista en memoria: ${people.people} personas, ${people.words} palabras, ${people.emails} correos`,
       );
-      const masked = await maskPage(page, { money: shot.money });
+      const masked = await maskPage(page, { money: shot.money, blank: shot.blank });
       log(`  enmascarado: ${masked.replaced} textos, ${masked.images} fotos`);
       if (masked.unmaskable)
         throw new Error(

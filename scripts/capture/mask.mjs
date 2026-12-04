@@ -19,6 +19,15 @@ import {
   TEXT_FAKES,
 } from './fake-data.mjs';
 
+/**
+ * Static interface text of Odoo screens: field labels, section titles, list column headers, tabs
+ * and the top menu. Names of people never live there, so it is neither masked nor verified.
+ */
+const INTERFACE_TEXT =
+  '.o_form_label, .o_horizontal_separator, thead th, .o_notebook_headers .nav-link, .o_menu_sections, .o_menu_brand, ' +
+  // Dashboards: section titles, card labels and the stage names of the funnel.
+  '.o_exec h1, .o_exec h2, .o_exec h3, .o_exec_tile_label, .o_exec_stat_label, .o_recl_funnel_label, .o_kanban_header_title, .o_column_title';
+
 /** Loads the people list into the page (call once per page, after login). Returns only counts. */
 export async function loadPeople(page) {
   return page.evaluate(
@@ -47,6 +56,7 @@ export async function loadPeople(page) {
       const employees = await rpc('hr.employee', ['name', 'work_email']);
       const users = await rpc('res.users', ['name', 'login']);
       const names = new Set();
+      const candidateNames = new Set();
       const emails = new Set();
       for (const e of employees) {
         if (e.name) names.add(e.name.trim());
@@ -55,6 +65,21 @@ export async function loadPeople(page) {
       for (const u of users) {
         if (u.name) names.add(u.name.trim());
         if (u.login?.includes('@')) emails.add(u.login.trim());
+      }
+      // Recruitment: candidates and applicants are people too (most never became employees).
+      // A user without Recruitment cannot read them; then there is nothing of theirs on screen.
+      for (const model of ['hr.candidate', 'hr.applicant']) {
+        const rows = await rpc(model, ['partner_name', 'email_from']).catch(() => []);
+        for (const row of rows) {
+          // Full names only (two words or more): candidate records include junk like "Prueba",
+          // "Dias" or "Para" that would rename the interface. Their loose words are not masked
+          // on their own (that is done for employees and users, who appear by first name).
+          const name = typeof row.partner_name === 'string' ? row.partner_name.trim() : '';
+          if (name.split(/\s+/).filter((w) => w.length > 1).length >= 2) candidateNames.add(name);
+          // Only real addresses: candidates sometimes carry junk like "." or "n/a".
+          const email = typeof row.email_from === 'string' ? row.email_from.trim() : '';
+          if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) emails.add(email);
+        }
       }
       const skip = new Set(neverMask);
       // Company names are not people: their words ("Rastreo", "Satelital", "Kuali"…) are never
@@ -78,6 +103,7 @@ export async function loadPeople(page) {
           }
         });
       }
+      for (const name of candidateNames) names.add(name);
       // Kept only here, in the page's memory.
       const store = {
         names: [...names].filter((n) => !skip.has(plain(n))).sort((a, b) => b.length - a.length),
@@ -103,7 +129,7 @@ export async function loadPeople(page) {
  */
 export async function maskPage(page, options = {}) {
   return page.evaluate(
-    ({ fakePeople, fakeFirst, fakeValues, fieldFakes, textFakes, money }) => {
+    ({ fakePeople, fakeFirst, fakeValues, fieldFakes, textFakes, money, blank, interfaceText }) => {
       const store = window.__academyMask;
       if (!store) throw new Error('Falta cargar la lista de personas (loadPeople).');
       const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -181,6 +207,9 @@ export async function maskPage(page, options = {}) {
 
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
       for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        // Interface text (labels, section titles, column headers, tabs, menus) never holds a
+        // person's name: junk records named "Candidato" or "Turno" must not rename the labels.
+        if (node.parentElement?.closest(interfaceText)) continue;
         const next = clean(node.nodeValue);
         if (next !== node.nodeValue) node.nodeValue = next;
       }
@@ -203,6 +232,24 @@ export async function maskPage(page, options = {}) {
         if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value) {
           const next = clean(el.value);
           if (next !== el.value) el.value = next;
+        }
+      }
+
+      // Health and evaluation forms (medical history, driving test): every field inside `blank`
+      // is left empty, so the screenshot shows the form, never a real person's answers.
+      if (blank) {
+        for (const area of document.querySelectorAll(blank)) {
+          for (const widget of area.querySelectorAll('.o_field_widget')) {
+            for (const control of widget.querySelectorAll('input, textarea, select')) {
+              if (control.type === 'checkbox' || control.type === 'radio') control.checked = false;
+              else control.value = '';
+            }
+            if (!widget.querySelector('input, textarea, select')) {
+              const tw = document.createTreeWalker(widget, NodeFilter.SHOW_TEXT);
+              for (let n = tw.nextNode(); n; n = tw.nextNode()) n.nodeValue = '';
+            }
+            replaced++;
+          }
         }
       }
 
@@ -315,6 +362,8 @@ export async function maskPage(page, options = {}) {
       fieldFakes: FIELD_FAKES,
       textFakes: TEXT_FAKES,
       money: !!options.money,
+      blank: options.blank ?? null,
+      interfaceText: INTERFACE_TEXT,
     },
   );
 }
@@ -327,71 +376,99 @@ export async function maskPage(page, options = {}) {
 export async function verifyPage(page) {
   // Words of the fictitious people are the ones we put on purpose: never count them as a leak.
   const fakeWords = [...new Set(FAKE_PEOPLE.flatMap((name) => name.split(' ')))];
-  return page.evaluate((fakeWords) => {
-    const store = window.__academyMask;
-    const plain = store.plain;
-    const ours = new Set(fakeWords.map(plain));
-    const describe = (el) =>
-      el
-        ? `${el.tagName.toLowerCase()}${el.getAttribute('name') ? `[name=${el.getAttribute('name')}]` : ''}${
-            el.className && typeof el.className === 'string'
-              ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.')
-              : ''
-          }`
-        : '?';
-    const texts = [];
-    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      const el = node.parentElement;
-      if (!el || el.closest('script, style, template')) continue;
-      texts.push([plain(node.nodeValue), el]);
-    }
-    for (const el of document.body.querySelectorAll('*')) {
-      for (const attr of ['title', 'alt', 'placeholder', 'aria-label', 'data-tooltip']) {
-        const v = el.getAttribute(attr);
-        if (v) texts.push([plain(v), el]);
+  // Every text we put on screen on purpose (fictitious names, fields, acta excerpts, emails…).
+  const ourTexts = [
+    ...FAKE_PEOPLE,
+    ...Object.values(FIELD_FAKES),
+    ...Object.values(TEXT_FAKES),
+    ...Object.values(FAKE_VALUES).filter((v) => typeof v === 'string'),
+    FAKE_VALUES.email(0),
+  ];
+  return page.evaluate(
+    ({ fakeWords, ourTexts, interfaceText }) => {
+      const store = window.__academyMask;
+      const plain = store.plain;
+      const ours = new Set(fakeWords.map(plain));
+      const describe = (el) =>
+        el
+          ? `${el.tagName.toLowerCase()}${el.getAttribute('name') ? `[name=${el.getAttribute('name')}]` : ''}${
+              el.className && typeof el.className === 'string'
+                ? '.' + el.className.trim().split(/\s+/).slice(0, 2).join('.')
+                : ''
+            }${el.closest('[name]') && !el.getAttribute('name') ? ` en [name=${el.closest('[name]').getAttribute('name')}]` : ''}`
+          : '?';
+      const texts = [];
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+        const el = node.parentElement;
+        if (!el || el.closest('script, style, template') || el.closest(interfaceText)) continue;
+        texts.push([plain(node.nodeValue), el]);
       }
-      if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value) {
-        texts.push([plain(el.value), el]);
+      for (const el of document.body.querySelectorAll('*')) {
+        for (const attr of ['title', 'alt', 'placeholder', 'aria-label', 'data-tooltip']) {
+          const v = el.getAttribute(attr);
+          if (v) texts.push([plain(v), el]);
+        }
+        if ((el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) && el.value) {
+          texts.push([plain(el.value), el]);
+        }
       }
-    }
-    const nameWords = store.names.map(plain);
-    const looseWords = store.tokens.map(plain).filter((w) => !ours.has(w));
-    const words = [...nameWords, ...looseWords];
-    const emails = store.emails.map(plain);
-    const isWordAt = (text, word, at) =>
-      !/[\p{L}\p{N}]/u.test(text[at - 1] ?? '') &&
-      !/[\p{L}\p{N}]/u.test(text[at + word.length] ?? '');
-    const nameCount = store.names.length;
-    const where = [];
-    for (const [text, el] of texts) {
-      // The kind of hit only (never the word), so a discarded capture can be diagnosed safely.
-      const wordIndex = words.findIndex((w) => {
-        let at = text.indexOf(w);
+      // A real name or word that is part of OUR text (a candidate captured as "Candidato", a
+      // two-word name inside a fictitious full name) is not a leak: the masking already replaced
+      // the real occurrences, and what remains on screen is our own text.
+      const ourText = ` ${ourTexts.map(plain).join(' | ')} `;
+      const isWordIn = (text, word) => {
+        let at = text.indexOf(word);
         while (at !== -1) {
-          if (isWordAt(text, w, at)) return true;
-          at = text.indexOf(w, at + 1);
+          const before = text[at - 1] ?? '';
+          const after = text[at + word.length] ?? '';
+          if (!/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after)) return true;
+          at = text.indexOf(word, at + 1);
         }
         return false;
-      });
-      const kind =
-        wordIndex !== -1
-          ? wordIndex < nameCount
-            ? 'nombre completo'
-            : `palabra de nombre (${words[wordIndex].length} letras)`
-          : emails.some((e) => text.includes(e))
-            ? 'correo'
-            : // the fictitious CURP of fake-data.mjs has a valid shape: it is ours, not a leak
-              /\b(?!xexx010101hnexxxa4\b)[a-z][aeioux][a-z]{2}\d{6}[hm][a-z]{5}[a-z0-9]\d\b/.test(
-                  text,
-                )
-              ? 'CURP'
-              : /\b(?!0{11}\b)\d{11}\b|\b(?!0{18}\b)\d{18}\b|\b(?!000)\d{7,9}\b/.test(text) ||
-                  /\b(?!xb\s?000000)[a-z]{2}\s?\d{6}\b/.test(text)
-                ? 'número de 11 o 18 dígitos'
-                : null;
-      if (kind) where.push(`${describe(el)} (${kind})`);
-    }
-    return { hits: where.length, where: [...new Set(where)].slice(0, 20) };
-  }, fakeWords);
+      };
+      const inOurText = (word) => isWordIn(ourText, word);
+      const nameWords = store.names
+        .map((n) => plain(n).replace(/\s+/g, ' ').trim())
+        .filter((n) => !inOurText(n));
+      const looseWords = store.tokens.map(plain).filter((w) => !ours.has(w) && !inOurText(w));
+      const words = [...nameWords, ...looseWords];
+      const emails = store.emails.map(plain);
+      const isWordAt = (text, word, at) =>
+        !/[\p{L}\p{N}]/u.test(text[at - 1] ?? '') &&
+        !/[\p{L}\p{N}]/u.test(text[at + word.length] ?? '');
+      const nameCount = nameWords.length;
+      const where = [];
+      for (const [text, el] of texts) {
+        // The kind of hit only (never the word), so a discarded capture can be diagnosed safely.
+        const wordIndex = words.findIndex((w) => {
+          let at = text.indexOf(w);
+          while (at !== -1) {
+            if (isWordAt(text, w, at)) return true;
+            at = text.indexOf(w, at + 1);
+          }
+          return false;
+        });
+        const kind =
+          wordIndex !== -1
+            ? wordIndex < nameCount
+              ? 'nombre completo'
+              : `palabra de nombre (${words[wordIndex].length} letras)`
+            : emails.some((e) => text.includes(e))
+              ? 'correo'
+              : // the fictitious CURP of fake-data.mjs has a valid shape: it is ours, not a leak
+                /\b(?!xexx010101hnexxxa4\b)[a-z][aeioux][a-z]{2}\d{6}[hm][a-z]{5}[a-z0-9]\d\b/.test(
+                    text,
+                  )
+                ? 'CURP'
+                : /\b(?!0{11}\b)\d{11}\b|\b(?!0{18}\b)\d{18}\b|\b(?!000)\d{7,9}\b/.test(text) ||
+                    /\b(?!xb\s?000000)[a-z]{2}\s?\d{6}\b/.test(text)
+                  ? 'número de 11 o 18 dígitos'
+                  : null;
+        if (kind) where.push(`${describe(el)} (${kind})`);
+      }
+      return { hits: where.length, where: [...new Set(where)].slice(0, 20) };
+    },
+    { fakeWords, ourTexts, interfaceText: INTERFACE_TEXT },
+  );
 }

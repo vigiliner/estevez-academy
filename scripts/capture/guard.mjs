@@ -62,6 +62,8 @@ const READ_ROUTES = [
   /^\/mail\/thread\/(data|messages)$/,
   /^\/mail\/inbox\/messages$/,
   /^\/websocket\/peek_notifications$/,
+  // The HTML editor of the forms asks for the video-call servers list when it loads.
+  /^\/html_editor\/get_ice_servers$/,
   // Attendance clock in the top bar: only asks whether the user is checked in.
   /^\/hr_attendance\/attendance_user_data$/,
 ];

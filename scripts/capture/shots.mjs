@@ -133,7 +133,8 @@ const contract = (id, find, more = {}) => ({
  * Exploration of the screens (only with `--explore`, saved as drafts outside the repo): a masked
  * preview plus the exact labels of each screen, to write the manual with the names users see.
  */
-export const EXPLORE = [
+/** Exploration of Empleados (Etapa 2, done). */
+export const EXPLORE_EMPLEADOS = [
   {
     id: 'e-dashboard',
     url: ACT.dashboard,
@@ -472,4 +473,181 @@ SHOTS.push(
   listShot('em-areas', 'organizacion/02-areas', ACT.areas),
   listShot('em-departamentos', 'organizacion/03-departamentos', ACT.departments),
   listShot('em-puestos', 'organizacion/04-puestos', ACT.jobs),
+);
+
+// ---------------------------------------------------------------------------------------------
+// Reclutamiento (Etapa 3). Menu actions read from production (ir.ui.menu, read-only).
+// ---------------------------------------------------------------------------------------------
+const REC = {
+  dashboard: '/odoo/action-1337',
+  requisitions: '/odoo/action-1141',
+  byJob: '/odoo/action-379',
+  applications: '/odoo/action-366',
+  candidates: '/odoo/action-356',
+  analysis: '/odoo/action-368',
+  general: '/odoo/action-1329',
+  offered: '/odoo/action-1336',
+};
+const requisition = (state, more = []) => ({
+  model: 'hr.requisition',
+  domain: [['state', '=', state], ...more],
+});
+/** Refused applications are archived: they count as examples too. */
+const ANY_ACTIVE = ['active', 'in', [true, false]];
+const applicantIn = (stageId, more = []) => [
+  {
+    model: 'hr.applicant',
+    domain: [['stage_id', '=', stageId], ['job_id.no_of_employee', '>', 2], ...more],
+  },
+  { model: 'hr.applicant', domain: [['stage_id', '=', stageId], ANY_ACTIVE, ...more] },
+];
+const applicantForm = (id, find, more = {}) => ({
+  id,
+  url: '/odoo/action-366/:id',
+  find,
+  waitFor: '.o_form_view',
+  // Expected and proposed salary are on the form.
+  money: true,
+  viewport: { width: 1440, height: 1300 },
+  ...more,
+});
+/** Health and evaluation tabs: every field is left empty (see mask.mjs, `blank`). */
+const PRIVATE_TABS = '.o_notebook .tab-content';
+
+export const EXPLORE = [
+  {
+    id: 'r-dashboard',
+    url: REC.dashboard,
+    waitFor: '.o_action_manager .o_action',
+    viewport: { width: 1440, height: 2600 },
+    actions: [{ wait: 4000 }],
+    fakeData: 'get_dashboard_data',
+  },
+  { id: 'r-requisitions', url: REC.requisitions, waitFor: '.o_action_manager .o_content' },
+  {
+    id: 'r-req-draft',
+    url: '/odoo/action-1141/:id',
+    find: requisition('draft'),
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1300 },
+  },
+  {
+    id: 'r-req-to-approve',
+    url: '/odoo/action-1141/:id',
+    find: requisition('to_approve'),
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1300 },
+  },
+  {
+    id: 'r-req-first',
+    url: '/odoo/action-1141/:id',
+    find: requisition('first_approval'),
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1300 },
+  },
+  {
+    id: 'r-req-approved',
+    url: '/odoo/action-1141/:id',
+    find: requisition('approved', [['is_published', '=', true]]),
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1300 },
+  },
+  {
+    id: 'r-req-rejected',
+    url: '/odoo/action-1141/:id',
+    find: requisition('rejected'),
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1300 },
+  },
+  { id: 'r-by-job', url: REC.byJob, waitFor: '.o_action_manager .o_content' },
+  { id: 'r-applications', url: REC.applications, waitFor: '.o_action_manager .o_content' },
+  { id: 'r-applications-list', url: `${REC.applications}?view_type=list`, waitFor: '.o_list_view' },
+  { id: 'r-candidates', url: REC.candidates, waitFor: '.o_action_manager .o_content' },
+  applicantForm('r-app-first', applicantIn(12)),
+  applicantForm('r-app-blocked', [
+    {
+      model: 'hr.applicant',
+      domain: [
+        ['kanban_state', '=', 'blocked'],
+        ['job_id.no_of_employee', '>', 2],
+      ],
+    },
+  ]),
+  applicantForm('r-app-driving', applicantIn(8), {
+    blank: PRIVATE_TABS,
+    actions: [tab('Prueba de Manejo'), { scroll: '.o_notebook' }],
+  }),
+  applicantForm('r-app-medical', applicantIn(9), {
+    blank: PRIVATE_TABS,
+    actions: [tab('Historia Clínica'), { scroll: '.o_notebook' }],
+  }),
+  applicantForm('r-app-docs', applicantIn(10)),
+  applicantForm('r-app-hired', [
+    {
+      model: 'hr.applicant',
+      domain: [
+        ['employee_id', '!=', false],
+        ['job_id.no_of_employee', '>', 2],
+      ],
+    },
+  ]),
+  { id: 'r-analysis', url: REC.analysis, waitFor: '.o_action_manager .o_content' },
+  { id: 'r-general', url: REC.general, waitFor: '.o_action_manager .o_content' },
+  { id: 'r-offered', url: REC.offered, waitFor: '.o_action_manager .o_content' },
+];
+
+// Reclutamiento (Etapa 3): final captures.
+const RC = 'products/odoo/reclutamiento';
+const recList = (id, out, url, more = {}) => ({
+  id,
+  out: `${RC}/${out}`,
+  url,
+  waitFor: '.o_action_manager .o_content',
+  clip: CONTENT,
+  ...more,
+});
+const recApplicant = (id, out, find, more = {}) => ({
+  ...applicantForm(id, find, { clip: CONTENT, viewport: { width: 1440, height: 900 }, ...more }),
+  out: `${RC}/${out}`,
+});
+
+SHOTS.push(
+  recList('rc-tablero', 'reclutador/01-tablero', REC.dashboard, {
+    waitFor: '.o_action_manager .o_action',
+    viewport: { width: 1440, height: 2400 },
+    actions: [{ wait: 4000 }],
+    fakeData: 'get_dashboard_data',
+  }),
+  recList('rc-requisicion', 'solicitante/01-requisicion-asistente', '/odoo/action-1141/:id', {
+    find: requisition('draft'),
+    waitFor: '.o_form_view',
+    viewport: { width: 1440, height: 1200 },
+  }),
+  recList('rc-puestos', 'reclutador/02-puestos', REC.byJob),
+  recList('rc-postulaciones', 'reclutador/03-postulaciones-por-etapa', REC.applications),
+  recApplicant('rc-postulante', 'reclutador/04-postulante', applicantIn(10)),
+  recApplicant('rc-rechazado', 'reclutador/05-postulante-rechazado', applicantIn(12)),
+  recApplicant('rc-contratado', 'reclutador/06-contratado-empleado', [
+    {
+      model: 'hr.applicant',
+      domain: [
+        ['employee_id', '!=', false],
+        ['job_id.no_of_employee', '>', 2],
+      ],
+    },
+  ]),
+  recApplicant('rc-manejo', 'instructor-manejo/01-prueba-de-manejo', applicantIn(8), {
+    viewport: { width: 1440, height: 2300 },
+    clip: '.o_notebook',
+    blank: PRIVATE_TABS,
+    actions: [tab('Prueba de Manejo'), { scroll: '.o_notebook' }],
+  }),
+  recApplicant('rc-medico', 'doctor/01-historia-clinica', applicantIn(9), {
+    viewport: { width: 1440, height: 3600 },
+    clip: '.o_notebook',
+    blank: PRIVATE_TABS,
+    actions: [tab('Historia Clínica General'), { scroll: '.o_notebook' }],
+  }),
+  recList('rc-candidatos', 'reclutador/07-candidatos', REC.candidates),
+  recList('rc-informe', 'reclutador/09-informe-general', REC.general),
 );

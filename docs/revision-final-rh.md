@@ -71,3 +71,27 @@ Antes de la revisión final, pedir a TI **un usuario de pruebas ligado a un empl
 **Decidido**
 
 - La captura del Tablero de Empleados lleva **cifras ficticias** (el capturador cambia la respuesta de `get_dashboard_data` antes de mostrarla): el sitio es público y no se exponen indicadores internos.
+
+### Reclutamiento (Etapa 3, terminada el 2026-12-04)
+
+**Preguntas para RH**
+
+1. En producción hay **una sola Requisición de Personal** (un borrador de prueba). ¿Ya se usa el flujo de requisiciones o todavía se pide la plaza por fuera?
+2. ¿Quién debe poder levantar una requisición? Hoy solo quien tiene acceso a Reclutamiento (al menos Entrevistador).
+3. Las etapas se ven así: Nuevo, Calificación Inicial, Primer Contacto, Pruebas Psicométricas, Primera Entrevista, Examen Técnico / Conocimiento, «Primera Entrevista / Técnica», «Tercera Entrevista / Técnica», «Segunda Entrevista / Técnica», Prueba de Manejo… ¿El orden y los nombres de las entrevistas técnicas son correctos? (Parece que «Second Interview» quedó traducida como «Primera Entrevista / Técnica».)
+4. El bloqueo por tiempo de «entrevista» busca la primera etapa cuyo nombre contiene «entrevista». ¿Cuál es la que RH quiere vigilar?
+5. Nadie tiene hoy el grupo «Supervisor: Pruebas de Manejo». ¿Quiénes son los instructores de manejo y los doctores que usan Odoo?
+6. El examen teórico se suma tal cual (hasta 10 puntos). ¿La encuesta teórica califica sobre 10?
+7. Hay fuentes de reclutamiento con nombre de persona (referidos). ¿Se quedan así?
+
+**Capturas que faltan**
+
+- La Requisición en los pasos 1 y 3, en Aprobación Dirección, Aprobación Final, Aprobada y Rechazada (con el motivo).
+- El diálogo **Documentos** del postulante.
+- Un postulante **bloqueado** por tiempo y el mensaje que deja Odoo.
+- El correo de la evaluación teórica de manejo.
+
+**Decidido**
+
+- La historia clínica y la prueba de manejo se capturan **vacías** (el capturador deja en blanco todo campo de esas pestañas): son datos de salud y de evaluación de una persona real.
+- El Tablero de Reclutamiento lleva **cifras ficticias**, como el de Empleados.

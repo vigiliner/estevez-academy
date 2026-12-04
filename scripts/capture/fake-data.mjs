@@ -120,6 +120,9 @@ export const FIELD_FAKES = {
   permit_no: 'X0000000',
   imss_folio: 'XB 000000',
   wage: '$ 0.00',
+  partner_phone: '+52 55 0000 0000',
+  email_from: 'candidato@ejemplo.com',
+  patient_name: 'Paciente de ejemplo',
   registro_patronal_id: 'X0000000000 - Durango',
 };
 
@@ -170,4 +173,10 @@ export const NEVER_MASK = [
   'primer',
   'primero',
   'segundo',
+  // Interface words that are also surnames or test users in Odoo ("Prueba de Manejo",
+  // "Fuentes que funcionan"). A full name with them is still masked.
+  'prueba',
+  'pruebas',
+  'fuente',
+  'fuentes',
 ];
