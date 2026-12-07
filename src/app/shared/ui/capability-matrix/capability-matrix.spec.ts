@@ -7,6 +7,8 @@ describe('parseCapability', () => {
       level: 'yes',
       note: 'requisición aprobada',
     });
+    // Regression (2026-12-07): the note kept the comma (", solo lectura").
+    expect(parseCapability('Sí, solo lectura')).toEqual({ level: 'yes', note: 'solo lectura' });
     expect(parseCapability('—')).toEqual({ level: 'no', note: '' });
     expect(parseCapability('No (la propia)')).toEqual({ level: 'no', note: 'No (la propia)' });
     expect(parseCapability('Todos')).toEqual({ level: 'yes', note: 'Todos' });

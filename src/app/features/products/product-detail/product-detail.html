@@ -100,9 +100,14 @@
           @for (section of product.functionalDoc; track section.title) {
             <div
               [id]="sectionId('func', section.title)"
-              class="scroll-mt-6 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6"
+              class="group/heading relative scroll-mt-6 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6"
             >
-              <h3 class="flex items-center gap-3 text-base font-semibold text-heading">
+              <app-copy-link
+                class="absolute top-4 right-4 sm:top-5 sm:right-5"
+                [fragment]="sectionId('func', section.title)"
+                [label]="section.title"
+              />
+              <h3 class="flex items-center gap-3 pr-8 text-base font-semibold text-heading">
                 <span
                   class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-muted text-xs font-bold text-accent"
                   aria-hidden="true"
@@ -116,6 +121,7 @@
                 [paragraphs]="section.paragraphs ?? []"
                 [items]="section.items ?? []"
                 [fields]="section.fields ?? []"
+                [fieldsLabel]="section.title"
                 [tables]="section.tables ?? []"
                 [callouts]="section.callouts ?? []"
               />
@@ -143,9 +149,14 @@
           @for (section of product.technicalDoc; track section.title) {
             <div
               [id]="sectionId('tec', section.title)"
-              class="scroll-mt-6 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6"
+              class="group/heading relative scroll-mt-6 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6"
             >
-              <h3 class="flex items-center gap-3 text-base font-semibold text-heading">
+              <app-copy-link
+                class="absolute top-4 right-4 sm:top-5 sm:right-5"
+                [fragment]="sectionId('tec', section.title)"
+                [label]="section.title"
+              />
+              <h3 class="flex items-center gap-3 pr-8 text-base font-semibold text-heading">
                 <span
                   class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-muted text-xs font-bold text-accent"
                   aria-hidden="true"
@@ -159,6 +170,7 @@
                 [paragraphs]="section.paragraphs ?? []"
                 [items]="section.items ?? []"
                 [fields]="section.fields ?? []"
+                [fieldsLabel]="section.title"
                 [tables]="section.tables ?? []"
                 [callouts]="section.callouts ?? []"
               />
@@ -195,6 +207,7 @@
       (closed)="closeLightbox()"
     />
   }
+  <app-module-celebration [product]="product" />
 } @else {
   <app-product-not-found />
 }

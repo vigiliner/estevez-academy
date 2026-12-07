@@ -19,6 +19,8 @@ export interface SidebarItem {
   readonly glyph?: SidebarIcon;
   /** Small label shown above this child, opening a sub-list inside its group ("Guías paso a paso"). */
   readonly heading?: string;
+  /** Short pill after the label, e.g. "Tu rol" on the reader's own role. */
+  readonly tag?: string;
 }
 
 /** One stop of a family's journey in the sidebar's module switcher. */

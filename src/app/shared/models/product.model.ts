@@ -231,6 +231,10 @@ export interface FeaturedGuide {
   readonly productLabel: string;
   readonly routerLink: readonly string[];
   readonly fragment: string;
+  /** Trazo SVG del icono del módulo (módulos de una familia, ver `MODULE_ICON_PATHS`). */
+  readonly iconPath?: string;
+  /** Imagen del icono del producto, cuando no es un módulo con icono propio (p. ej. Vigiliner). */
+  readonly iconUrl?: string;
 }
 
 /** Entrada de primer nivel del catálogo: un producto suelto o una familia con sus módulos. */

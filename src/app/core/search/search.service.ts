@@ -148,7 +148,13 @@ function buildProductIndex(product: Product): SearchResult[] {
   ];
 }
 
-function scoreResult(result: SearchResult, term: string): number {
+/**
+ * Score of a result for a query: the exact phrase in the title ranks first, then anywhere in the
+ * text. Failing that, a query of several words still matches when every word is there, in any
+ * order and as part of a longer word ("guardia sabatina" finds "Guardias sabatinas"), below the
+ * exact-phrase results.
+ */
+function scoreResult(result: SearchResult, term: string, words: readonly string[]): number {
   const title = normalizeText(result.title);
   if (title === term) {
     return 3;
@@ -161,6 +167,12 @@ function scoreResult(result: SearchResult, term: string): number {
     normalizeText(result.sectionLabel).includes(term)
   ) {
     return 1;
+  }
+  if (words.length > 1) {
+    const text = `${title} ${result.searchText ?? normalizeText(result.snippet)} ${normalizeText(result.sectionLabel)}`;
+    if (words.every((word) => text.includes(word))) {
+      return 0.5;
+    }
   }
   return 0;
 }
@@ -204,16 +216,25 @@ export class SearchService {
     if (!term) {
       return [];
     }
+    const words = term.split(/s+/);
+    // Where to cut the excerpt when only the separate words matched: the longest, most telling one.
+    const longestWord = words.reduce((a, b) => (b.length > a.length ? b : a));
 
     return this.index()
-      .map((result) => ({ result, score: scoreResult(result, term) }))
+      .map((result) => ({ result, score: scoreResult(result, term, words) }))
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score)
       .map(({ result }) =>
         // Found deep in the text: show the passage that matched instead of the opening lines.
         normalizeText(result.snippet).includes(term) || !result.searchText
           ? result
-          : { ...result, snippet: excerptAround(result.fullText ?? result.snippet, term) },
+          : {
+              ...result,
+              snippet: excerptAround(
+                result.fullText ?? result.snippet,
+                result.searchText.includes(term) ? term : longestWord,
+              ),
+            },
       );
   }
 }

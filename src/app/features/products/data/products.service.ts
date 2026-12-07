@@ -2,6 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import {
   CatalogEntry,
   FeaturedGuide,
+  MODULE_ICON_PATHS,
   Product,
   ProductFamily,
 } from '../../../shared/models/product.model';
@@ -802,6 +803,7 @@ const PRODUCTS: Product[] = [
       },
       {
         id: 'alta-gps',
+        featuredLabel: 'Dar de alta un GPS',
         title: 'Dar de alta un dispositivo GPS',
         role: 'Super Administrador',
         summary: 'Registrar un rastreador GPS en el inventario, con o sin SIM.',
@@ -840,6 +842,7 @@ const PRODUCTS: Product[] = [
       },
       {
         id: 'alta-conductor',
+        featuredLabel: 'Dar de alta un conductor',
         title: 'Dar de alta un conductor',
         role: 'Admin de empresa',
         summary: 'Registrar un chofer interno o externo y, si corresponde, asignarle una unidad.',
@@ -864,6 +867,7 @@ const PRODUCTS: Product[] = [
       },
       {
         id: 'alta-geocerca',
+        featuredLabel: 'Crear una geocerca',
         title: 'Crear una geocerca',
         role: 'Admin de empresa',
         summary: 'Definir una zona en el mapa y configurar sus alertas.',
@@ -888,6 +892,7 @@ const PRODUCTS: Product[] = [
       },
       {
         id: 'alta-incidencia',
+        featuredLabel: 'Registrar una incidencia',
         title: 'Registrar una incidencia',
         role: 'Admin de empresa (Monitorista puede crear y editar las propias)',
         summary: 'Documentar un evento operativo de la flota.',
@@ -949,10 +954,13 @@ export class ProductsService {
     return entries;
   });
 
-  /** Tareas frecuentes para los accesos rápidos del inicio, en el orden de `PRODUCTS`. */
-  readonly featuredGuides = computed<FeaturedGuide[]>(() =>
-    this.products().flatMap((product) =>
-      (product.manualGuides ?? []).flatMap((guide) =>
+  /**
+   * Tareas frecuentes para los accesos rápidos del inicio. Se intercalan por producto (una de
+   * cada uno, por turnos) para que ninguno acapare la cinta; cada una lleva el icono de su módulo.
+   */
+  readonly featuredGuides = computed<FeaturedGuide[]>(() => {
+    const perProduct = this.products().map((product) =>
+      (product.manualGuides ?? []).flatMap((guide): FeaturedGuide[] =>
         guide.featuredLabel
           ? [
               {
@@ -962,12 +970,18 @@ export class ProductsService {
                 productLabel: product.moduleName ?? product.name,
                 routerLink: ['/productos', product.slug, 'manual'],
                 fragment: `guia-${guide.id}`,
+                iconPath: product.moduleIcon ? MODULE_ICON_PATHS[product.moduleIcon] : undefined,
+                iconUrl: product.moduleIcon ? undefined : product.iconUrl,
               },
             ]
           : [],
       ),
-    ),
-  );
+    );
+    const rounds = Math.max(0, ...perProduct.map((guides) => guides.length));
+    return Array.from({ length: rounds }, (_, round) =>
+      perProduct.flatMap((guides) => (guides[round] ? [guides[round]] : [])),
+    ).flat();
+  });
 
   findBySlug(slug: string): Product | undefined {
     return this.products().find((product) => product.slug === slug);

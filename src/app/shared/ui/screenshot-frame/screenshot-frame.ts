@@ -100,7 +100,12 @@ const ZOOM = 2.25;
       <!-- Keyed by src: a different screenshot gets a brand-new <img>, so the browser loads it
            (and fires load) instead of keeping the previous picture from the old srcset. -->
       @for (shot of shownShot(); track shot.src) {
-        <div class="relative overflow-hidden bg-canvas">
+        <!-- A very tall capture (a whole dashboard, a long form) starts folded: the reader sees its
+             top and decides to unfold it, instead of scrolling past three screens of picture. -->
+        <div
+          class="screenshot-fold relative overflow-hidden bg-canvas"
+          [style.max-height]="folded() ? foldHeight : null"
+        >
           <div
             class="relative transition-transform duration-500 ease-[cubic-bezier(0.2,0.8,0.2,1)] motion-reduce:transition-none"
             [style.transform-origin]="origin()"
@@ -198,6 +203,36 @@ const ZOOM = 2.25;
               }
             }
           </div>
+
+          @if (folded()) {
+            <div
+              class="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent via-canvas/80 to-canvas print:hidden"
+              aria-hidden="true"
+            ></div>
+            <div class="absolute inset-x-0 bottom-4 flex justify-center print:hidden">
+              <button
+                type="button"
+                (click)="unfolded.set(true)"
+                class="inline-flex items-center gap-2 rounded-full bg-surface px-4 py-2 text-sm font-semibold text-heading shadow-lg ring-1 ring-border transition-colors duration-150 hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+              >
+                <svg
+                  class="h-4 w-4 text-accent"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  aria-hidden="true"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    d="m19.5 8.25-7.5 7.5-7.5-7.5"
+                  />
+                </svg>
+                Ver captura completa
+              </button>
+            </div>
+          }
 
           @if (zoomed() !== null) {
             <button
@@ -357,6 +392,17 @@ export class ScreenshotFrame {
     const index = this.spotlit();
     return index === null || this.zoomed() !== null ? null : (this.markerViews()[index] ?? null);
   });
+  /** Height a tall capture is folded to (it is still never taller than the capture itself). */
+  protected readonly foldHeight = '34rem';
+  /** Taller than wide by this much → a long capture that starts folded. */
+  private readonly tallRatio = 1.15;
+  /** The reader unfolded it (resets with each screenshot). */
+  protected readonly unfolded = linkedSignal({ source: this.shot, computation: () => false });
+  protected readonly folded = computed(() => {
+    const shot = this.shot();
+    return !!shot && shot.height / shot.width > this.tallRatio && !this.unfolded();
+  });
+
   /** Each state resets when a different screenshot is shown (e.g. paging a carousel). */
   protected readonly loaded = linkedSignal({ source: this.shot, computation: () => false });
   protected readonly hovered = linkedSignal<ManualScreenshot | undefined, number | null>({
@@ -453,13 +499,25 @@ export class ScreenshotFrame {
    * sees what they picked.
    */
   protected showMarker(index: number): void {
-    const pin = this.host.nativeElement.querySelectorAll<HTMLElement>('.screenshot-marker')[index];
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    pin?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    const wasFolded = this.folded();
+    // Unfold first (the point may be below the fold), then scroll once the capture is full height.
     this.toggleZoom(index);
+    const scroll = (): void => {
+      const pin =
+        this.host.nativeElement.querySelectorAll<HTMLElement>('.screenshot-marker')[index];
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      pin?.scrollIntoView({ block: 'center', behavior: reduceMotion ? 'auto' : 'smooth' });
+    };
+    if (wasFolded) {
+      requestAnimationFrame(() => requestAnimationFrame(scroll));
+    } else {
+      scroll();
+    }
   }
 
   protected toggleZoom(index: number): void {
+    // A marker may sit below the fold: unfold first, so the zoom shows it.
+    this.unfolded.set(true);
     this.zoomed.update((current) => (current === index ? null : index));
   }
 

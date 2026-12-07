@@ -21,7 +21,7 @@ import { productSectionKeys } from '../data/product-sidebar';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article
-      class="group relative flex h-full flex-col rounded-xl border border-border bg-surface p-5 shadow-sm transition duration-200 hover:border-blue-300 hover:shadow-lg motion-safe:hover:-translate-y-1 dark:hover:border-blue-700"
+      class="group relative flex h-full flex-col rounded-xl border border-border bg-surface p-5 shadow-sm [@media(max-height:820px)]:p-4 transition duration-200 hover:border-blue-300 hover:shadow-lg motion-safe:hover:-translate-y-1 dark:hover:border-blue-700"
     >
       <div class="flex items-start justify-between gap-3">
         <span
@@ -96,7 +96,7 @@ import { productSectionKeys } from '../data/product-sidebar';
       <p class="mt-1 text-sm leading-relaxed text-body">
         {{ product().moduleSummary ?? product().shortDescription }}
       </p>
-      <p class="mt-2 pb-4 text-xs font-medium text-muted">{{ metaLabel() }}</p>
+      <p class="mt-2 pb-3 text-xs font-medium text-muted">{{ metaLabel() }}</p>
 
       <div
         class="mt-auto flex items-center justify-between gap-3 border-t border-border-subtle pt-3 text-sm font-medium"

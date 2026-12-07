@@ -9,7 +9,6 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { RouterLink } from '@angular/router';
 import { SidebarService } from '../../core/layout/sidebar/sidebar.service';
 import { SearchService } from '../../core/search/search.service';
 import { FamilyCard } from '../../shared/ui/family-card/family-card';
@@ -23,12 +22,13 @@ import { ProductsService } from '../products/data/products.service';
 import { HeroFacets } from '../../shared/ui/hero-facets/hero-facets';
 import { HeroGreeting } from './hero-greeting';
 import { LogoAssembly } from './logo-assembly';
+import { PopularMarquee } from './popular-marquee';
 
 const SCROLL_END_TOLERANCE_PX = 4;
 
 @Component({
   selector: 'app-home',
-  imports: [ProductCard, FamilyCard, RouterLink, HeroFacets, LogoAssembly, HeroGreeting],
+  imports: [ProductCard, FamilyCard, HeroFacets, LogoAssembly, HeroGreeting, PopularMarquee],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {

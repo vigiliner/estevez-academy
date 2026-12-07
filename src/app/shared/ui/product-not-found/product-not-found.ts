@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
+import { buildProductListSidebarItems } from '../../../features/products/data/product-sidebar';
+import { ProductsService } from '../../../features/products/data/products.service';
 
 @Component({
   selector: 'app-product-not-found',
@@ -38,4 +41,11 @@ import { RouterLink } from '@angular/router';
     </div>
   `,
 })
-export class ProductNotFound {}
+export class ProductNotFound {
+  constructor() {
+    // Same sidebar as the home page: a way out to every product instead of an empty panel.
+    const sidebarService = inject(SidebarService);
+    const catalog = inject(ProductsService).catalog;
+    effect(() => sidebarService.setItems(buildProductListSidebarItems(catalog()), 'Productos'));
+  }
+}

@@ -70,6 +70,16 @@ Al agregar un módulo nuevo de Odoo (ej. Nómina), seguir `docs/guia-manual-por-
   2. El fragmento activo de `SidebarService` — agrega los niveles de sección/subsección mientras se hace scroll, sin que sean rutas propias.
      El componente (`breadcrumbs.ts`) además oculta la barra dinámicamente cuando el contenido ya no cabe en una sola línea (mide con `ResizeObserver` + listener de `window:resize`, comparando `offsetTop` de cada crumb), en vez de usar un breakpoint fijo.
 
+### Herramientas para el lector
+
+- **Copiar enlace** (`shared/ui/copy-link`): botón junto a cada sección, rol, paso y guía; copia la URL con su `#ancla`. Los pasos de cada rol tienen ancla propia (`rol-<id>-<titulo>`).
+- **Vista previa al compartir**: etiquetas Open Graph fijas en `src/index.html` (las apps de mensajería no ejecutan la SPA). La imagen `public/og-image.png` se regenera con `node scripts/og-image.mjs`.
+- **Imprimir o guardar PDF**: botón en cada manual que carga todas las capturas y abre el diálogo. Los estilos `print:` ocultan el shell; en `styles.css` el tema oscuro y la variante `dark:` son solo de pantalla, así que el papel siempre sale en claro.
+- **Celebración** (`features/products/module-celebration.ts`): aparece solo cuando el lector termina todas las secciones del módulo (el progreso de `ReadingProgressService`) y propone el siguiente módulo.
+- **Buscador**: con la caja vacía sugiere las búsquedas recientes (`localStorage`) y las guías populares.
+- **"¿Cuál es tu rol?"** (`features/products/data/my-role.service.ts`): el rol elegido en un manual se marca en la portada, en su sección, en el sidebar (`SidebarItem.tag`) y en la matriz (`[mine]`), y pasa a los módulos con un rol del mismo nombre.
+- **Título de la pestaña**: `BreadcrumbService.pageTitle`, derivado de la ruta como los breadcrumbs.
+
 ### Theming (claro/oscuro)
 
 La plataforma tiene un toggle de tema claro/oscuro global (icono en el navbar, siempre visible). Implementación:

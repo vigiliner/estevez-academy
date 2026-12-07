@@ -118,7 +118,15 @@ const CALLOUT_STYLES: Record<BoxKind, CalloutStyle> = {
     }
 
     @if (fields().length) {
-      <div class="relative mt-5 overflow-x-auto rounded-xl ring-1 ring-border">
+      <!-- Scrolls sideways on a phone: focusable and named, so it can be read with the keyboard -->
+      <div
+        class="relative mt-5 overflow-x-auto rounded-xl ring-1 ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="
+          fieldsLabel() ? 'Campos del formulario: ' + fieldsLabel() : 'Campos del formulario'
+        "
+      >
         <table class="w-full min-w-[34rem] text-left text-sm">
           <caption class="sr-only">
             Campos del formulario
@@ -185,6 +193,8 @@ export class DocContent {
   readonly paragraphs = input<readonly string[]>([]);
   readonly items = input<readonly string[]>([]);
   readonly fields = input<readonly FormField[]>([]);
+  /** Title of the step or section that owns the fields: names its table, unique on the page. */
+  readonly fieldsLabel = input<string>();
   /** Reference tables (states of a workflow, comparison between types…), after the fields. */
   readonly tables = input<readonly DocTable[]>([]);
   readonly callouts = input<readonly Callout[]>([]);

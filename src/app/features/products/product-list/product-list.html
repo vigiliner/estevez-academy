@@ -4,6 +4,8 @@
     Explora la documentación funcional y técnica de cada producto de Estevez.jor.
   </p>
 
+  <!-- The cards' titles are h3 (as under "Productos" on the home page): keep the outline in order -->
+  <h2 class="sr-only">Catálogo de productos</h2>
   <div class="mt-8 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
     @for (entry of catalog(); track entry.slug) {
       <div [id]="'product-card-' + entry.slug">

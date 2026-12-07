@@ -27,4 +27,18 @@ describe('SearchService', () => {
     const [first] = search.search('Recalcular periodos');
     expect(first.snippet.toLowerCase()).toContain('recalcular periodos');
   });
+
+  // Found in the Etapa 5 check (2026-12-07): the singular missed "Guardias sabatinas".
+  it('finds every word of the query even when the exact phrase is not there', () => {
+    const results = search.search('guardia sabatina');
+    expect(results.some((r) => r.productSlug === 'odoo-asistencia')).toBe(true);
+    expect(search.search('sabatinas guardias').length).toBeGreaterThan(0);
+  });
+
+  it('ranks the exact phrase above results that only have the separate words', () => {
+    const results = search.search('prueba de manejo');
+    expect(results[0].title.toLowerCase() + results[0].snippet.toLowerCase()).toContain(
+      'prueba de manejo',
+    );
+  });
 });

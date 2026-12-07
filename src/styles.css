@@ -2,7 +2,14 @@
 
 @import 'tailwindcss';
 
-@custom-variant dark (&:where(.dark, .dark *));
+/* Screen only: a printed page is always light (dark backgrounds are not printed, light text would be). */
+@custom-variant dark {
+  @media screen {
+    &:where(.dark, .dark *) {
+      @slot;
+    }
+  }
+}
 
 :root {
   color-scheme: light;
@@ -47,26 +54,52 @@
   --color-facet: #1b9ad6;
 }
 
-.dark {
-  --color-canvas: #030712;
-  --color-surface: #111827;
-  --color-surface-alt: #1f2937;
-  --color-surface-hover: #1f2937;
-  --color-border: #1f2937;
-  --color-border-subtle: #1f2937;
-  --color-heading: #f3f4f6;
-  --color-body: #9ca3af;
-  --color-muted: #9ca3af;
-  --color-subtle: #6b7280;
-  --color-faint: #4b5563;
-  --color-accent: #60a5fa;
-  --color-accent-muted: #172554;
-  --color-hero: #071a33;
-  --color-hero-edge: #030712;
-  --color-hero-heading: #f3f7fb;
-  --color-hero-body: #b4c6d9;
-  --color-facet: #7cc7ee;
-  color-scheme: dark;
+@media screen {
+  .dark {
+    --color-canvas: #030712;
+    --color-surface: #111827;
+    --color-surface-alt: #1f2937;
+    --color-surface-hover: #1f2937;
+    --color-border: #1f2937;
+    --color-border-subtle: #1f2937;
+    --color-heading: #f3f4f6;
+    --color-body: #9ca3af;
+    --color-muted: #9ca3af;
+    --color-subtle: #6b7280;
+    --color-faint: #4b5563;
+    --color-accent: #60a5fa;
+    --color-accent-muted: #172554;
+    --color-hero: #071a33;
+    --color-hero-edge: #030712;
+    --color-hero-heading: #f3f7fb;
+    --color-hero-body: #b4c6d9;
+    --color-facet: #7cc7ee;
+    color-scheme: dark;
+  }
+}
+
+/* Printing or "Guardar como PDF" (see the manual's print button). */
+@media print {
+  @page {
+    margin: 14mm 12mm;
+  }
+  /* A tall capture starts folded on screen; on paper it is printed whole. */
+  .screenshot-fold {
+    max-height: none !important;
+  }
+  /* Keep a capture, a table or a callout on one page instead of cutting it in half. */
+  app-screenshot-frame,
+  table,
+  figure,
+  [role='note'] {
+    break-inside: avoid;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid;
+  }
 }
 
 /*

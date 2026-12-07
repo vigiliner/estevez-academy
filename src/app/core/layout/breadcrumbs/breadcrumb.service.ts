@@ -12,6 +12,7 @@ interface RouteBreadcrumbData {
 }
 
 const HOME_CRUMB: Breadcrumb = { label: 'Academy', routerLink: ['/'] };
+const SITE_NAME = 'Estevez Academy';
 
 function toRouterLink(segments: readonly string[]): string[] {
   return segments.length ? ['/' + segments[0], ...segments.slice(1)] : ['/'];
@@ -61,6 +62,16 @@ export class BreadcrumbService {
   });
 
   readonly visible = computed(() => this.routeCrumbs().length > 0);
+
+  /**
+   * Browser tab title, most specific first ("Manual de usuario · Empleados · Odoo ERP — Estevez
+   * Academy"): every page gets its own (WCAG 2.4.2) and open tabs can be told apart. Built from the
+   * route only, not the section being read, so it does not change while scrolling.
+   */
+  readonly pageTitle = computed(() => {
+    const labels = this.routeCrumbs().map((crumb) => crumb.label);
+    return labels.length ? `${labels.reverse().join(' · ')} — ${SITE_NAME}` : SITE_NAME;
+  });
 
   readonly crumbs = computed<Breadcrumb[]>(() => {
     const route = this.routeCrumbs();

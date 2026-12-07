@@ -335,6 +335,12 @@ const READ_DWELL_MS = 2500;
                               }
                               <span class="min-w-0 flex-1">
                                 {{ child.label }}
+                                @if (child.tag) {
+                                  <span
+                                    class="ml-1 inline-flex rounded-full bg-blue-600 px-1.5 py-px align-middle text-[10px] font-semibold text-white"
+                                    >{{ child.tag }}</span
+                                  >
+                                }
                                 @if (isRead(child)) {
                                   <span class="sr-only">(leída)</span>
                                 }
@@ -396,7 +402,7 @@ const READ_DWELL_MS = 2500;
                   <span class="min-w-0 flex-1">
                     <span class="line-clamp-2 block break-words">{{ item.label }}</span>
                     @if (item.subtitle) {
-                      <span class="mt-0.5 block truncate text-xs font-normal text-muted">
+                      <span class="mt-0.5 block truncate text-xs font-normal text-body">
                         {{ item.subtitle }}
                       </span>
                     }
@@ -446,9 +452,12 @@ const READ_DWELL_MS = 2500;
           </button>
         }
       </nav>
-      <div class="shrink-0 border-t border-border-subtle px-4 py-3 text-center text-xs text-muted">
+      <!-- <footer>: the site's contentinfo landmark (all content must sit in a landmark, axe) -->
+      <footer
+        class="shrink-0 border-t border-border-subtle px-4 py-3 text-center text-xs text-muted"
+      >
         © {{ currentYear }} Estevez.jor — Estevez Academy
-      </div>
+      </footer>
     </div>
   `,
 })
