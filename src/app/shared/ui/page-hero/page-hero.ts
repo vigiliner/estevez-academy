@@ -18,7 +18,7 @@ import { DOC_PAGE_CONTAINER } from '../doc-layout/doc-layout';
   template: `
     <app-hero-facets />
     <div
-      class="relative py-7 [@media(max-height:760px)]:py-5"
+      class="relative py-7 [@media(max-height:820px)]:py-5"
       [class]="wide() ? 'mx-auto max-w-6xl px-4' : docContainer"
     >
       <ng-content />

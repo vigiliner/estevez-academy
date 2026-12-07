@@ -23,6 +23,7 @@ import {
 import { PageHero } from '../../../shared/ui/page-hero/page-hero';
 import { JourneyPager } from './journey-pager';
 import { DocContent } from '../../../shared/ui/doc-content/doc-content';
+import { CopyLink } from '../../../shared/ui/copy-link/copy-link';
 import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
@@ -34,6 +35,7 @@ import {
   docSectionId,
 } from '../data/product-sidebar';
 import { ProductsService } from '../data/products.service';
+import { ModuleCelebration } from '../module-celebration';
 
 @Component({
   selector: 'app-product-detail',
@@ -48,6 +50,8 @@ import { ProductsService } from '../data/products.service';
     PageHero,
     JourneyPager,
     DocContent,
+    CopyLink,
+    ModuleCelebration,
   ],
   templateUrl: './product-detail.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

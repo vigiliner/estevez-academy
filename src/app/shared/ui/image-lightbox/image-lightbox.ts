@@ -12,19 +12,26 @@ import {
 } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
 import type { ManualScreenshot } from '../../models/product.model';
+import { markerBadge, markerBox } from '../screenshot-frame/marker-geometry';
+import {
+  HiDpiLoaderParams,
+  SCREENSHOT_IMAGE_LOADER,
+} from '../screenshot-frame/screenshot-image-loader';
 
 /**
- * Full-screen viewer for a group of screenshots: a blurred backdrop, the capture as large as the
+ * Full-screen viewer for a group of screenshots: a dark backdrop, the capture as large as the
  * screen allows with its numbered markers and legend, and a thumbnail strip to jump between the
- * captures of the same step. Arrow keys page, Escape or a click outside closes.
+ * captures of the same step. Arrow keys page. It closes only with the X (or Escape, for keyboard
+ * users): a click beside the image while paging must never throw the reader out (2026-12-03).
  */
 @Component({
   selector: 'app-image-lightbox',
   imports: [NgOptimizedImage],
+  providers: [SCREENSHOT_IMAGE_LOADER],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class:
-      'fixed inset-0 z-50 flex flex-col bg-slate-950/90 backdrop-blur-md motion-safe:animate-[fade-in-up_250ms_ease-out]',
+      'fixed inset-0 z-50 flex flex-col bg-slate-950/95 motion-safe:animate-[fade-in-up_250ms_ease-out]',
     role: 'dialog',
     'aria-modal': 'true',
     '[attr.aria-label]': 'current().alt',
@@ -32,11 +39,13 @@ import type { ManualScreenshot } from '../../models/product.model';
     '(keydown.escape)': 'closed.emit()',
     '(keydown.arrowLeft)': 'previous()',
     '(keydown.arrowRight)': 'next()',
-    '(click)': 'onBackdropClick($event)',
   },
   template: `
-    <div class="flex shrink-0 items-center gap-4 px-4 py-3 text-white sm:px-6">
-      <p class="min-w-0 flex-1 truncate text-sm text-white/80">{{ current().alt }}</p>
+    <div class="flex shrink-0 items-start gap-4 px-4 py-3 text-white sm:items-center sm:px-6">
+      <!-- The whole description, wrapped (never cut); centered on computers -->
+      <p class="min-w-0 flex-1 text-sm leading-snug text-white/85 sm:text-center sm:text-[15px]">
+        {{ current().alt }}
+      </p>
       @if (hasMultiple()) {
         <span class="shrink-0 text-sm text-white/70 tabular-nums" aria-live="polite">
           {{ index() + 1 }} de {{ images().length }}
@@ -62,10 +71,7 @@ import type { ManualScreenshot } from '../../models/product.model';
       </button>
     </div>
 
-    <div
-      class="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-16"
-      data-backdrop
-    >
+    <div class="relative flex min-h-0 flex-1 items-center justify-center px-4 sm:px-16">
       @if (hasMultiple()) {
         <button
           type="button"
@@ -89,20 +95,41 @@ import type { ManualScreenshot } from '../../models/product.model';
 
       <!-- The image box shrinks to the image, so markers placed in % land on the right spot -->
       <div class="relative max-h-full overflow-hidden rounded-lg shadow-2xl ring-1 ring-white/10">
-        <img
-          [ngSrc]="current().src"
-          [width]="current().width"
-          [height]="current().height"
-          [alt]="current().alt"
-          fetchpriority="high"
-          class="block h-auto max-h-[calc(100vh-13rem)] w-auto max-w-full object-contain"
-        />
-        @for (marker of markers(); track $index) {
+        <!-- Keyed by src: paging creates a new <img>, so the new picture really loads -->
+        @for (shot of currentList(); track shot.src) {
+          <img
+            [ngSrc]="shot.src"
+            ngSrcset="1x, 2x"
+            [loaderParams]="currentLoaderParams()"
+            [width]="shot.width"
+            [height]="shot.height"
+            [alt]="shot.alt"
+            fetchpriority="high"
+            class="block h-auto max-h-[calc(100vh-13rem)] w-auto max-w-full"
+          />
+        }
+        @for (view of markerViews(); track $index) {
+          @if (view.box; as box) {
+            <!-- The area being pointed at, framed: it stays readable under the outline -->
+            <span
+              class="pointer-events-none absolute rounded-md ring-[1.5px] ring-blue-400 transition-[box-shadow] duration-200 sm:ring-2"
+              [class]="
+                highlighted() === $index
+                  ? 'shadow-[0_0_0_6px_rgb(96_165_250/0.35)]'
+                  : 'shadow-[0_0_0_3px_rgb(96_165_250/0.18)]'
+              "
+              [style.left.%]="box.left"
+              [style.top.%]="box.top"
+              [style.width.%]="box.width"
+              [style.height.%]="box.height"
+              aria-hidden="true"
+            ></span>
+          }
           <span
-            class="absolute flex h-8 w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-blue-600 text-sm font-bold text-white shadow-lg ring-[3px] ring-white transition-transform duration-200"
+            class="absolute flex h-5 w-5 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-blue-600 text-[10px] font-bold text-white shadow-lg ring-[1.5px] ring-white transition-transform duration-200 sm:h-6 sm:w-6 sm:text-xs sm:ring-2"
             [class.scale-125]="highlighted() === $index"
-            [style.left.%]="marker.x"
-            [style.top.%]="marker.y"
+            [style.left.%]="view.badge.left"
+            [style.top.%]="view.badge.top"
             aria-hidden="true"
           >
             {{ $index + 1 }}
@@ -132,7 +159,7 @@ import type { ManualScreenshot } from '../../models/product.model';
       }
     </div>
 
-    <div class="shrink-0 space-y-3 px-4 py-4 sm:px-6" data-backdrop>
+    <div class="shrink-0 space-y-3 px-4 py-4 sm:px-6">
       @if (markers().length) {
         <ol class="flex flex-wrap justify-center gap-2" aria-label="Qué señala cada marcador">
           @for (marker of markers(); track $index) {
@@ -162,7 +189,7 @@ import type { ManualScreenshot } from '../../models/product.model';
               (click)="index.set($index)"
               [attr.aria-label]="'Captura ' + ($index + 1) + ': ' + image.alt"
               [attr.aria-current]="$index === index() ? 'true' : null"
-              class="w-16 overflow-hidden rounded ring-2 transition sm:w-20 focus:outline-none focus-visible:ring-white"
+              class="h-11 w-16 overflow-hidden rounded ring-2 transition sm:h-12 sm:w-20 focus:outline-none focus-visible:ring-white"
               [class]="
                 $index === index() ? 'ring-white' : 'opacity-50 ring-transparent hover:opacity-90'
               "
@@ -172,7 +199,7 @@ import type { ManualScreenshot } from '../../models/product.model';
                 [width]="image.width"
                 [height]="image.height"
                 alt=""
-                class="h-auto w-full"
+                class="h-full w-full object-cover object-top"
               />
             </button>
           }
@@ -191,6 +218,19 @@ export class ImageLightbox {
   protected readonly index = linkedSignal(() => Math.max(0, this.startIndex()));
   protected readonly current = computed(() => this.images()[this.index()]);
   protected readonly markers = computed(() => this.current().markers ?? []);
+  protected readonly markerViews = computed(() =>
+    this.markers().map((marker) => ({
+      marker,
+      box: markerBox(marker),
+      badge: markerBadge(marker),
+    })),
+  );
+  protected readonly currentList = computed(() => [this.current()]);
+  /** Full screen is where the `@2x` copy matters most (see `ManualScreenshot.hiDpi`). */
+  protected readonly currentLoaderParams = computed<HiDpiLoaderParams | undefined>(() => {
+    const shot = this.current();
+    return shot.hiDpi ? { hiDpi: true, baseWidth: shot.width } : undefined;
+  });
   protected readonly highlighted = signal<number | null>(null);
   protected readonly hasMultiple = computed(() => this.images().length > 1);
   protected readonly isFirst = computed(() => this.index() === 0);
@@ -211,14 +251,6 @@ export class ImageLightbox {
   protected next(): void {
     if (!this.isLast()) {
       this.index.update((i) => i + 1);
-    }
-  }
-
-  /** Closes on a click on the backdrop itself (outside the image, controls and legend). */
-  protected onBackdropClick(event: MouseEvent): void {
-    const target = event.target as HTMLElement;
-    if (target === event.currentTarget || target.hasAttribute('data-backdrop')) {
-      this.closed.emit();
     }
   }
 }

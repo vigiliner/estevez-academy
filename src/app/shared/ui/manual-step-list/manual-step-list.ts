@@ -3,12 +3,13 @@ import { SearchService } from '../../../core/search/search.service';
 import type { ManualStep, ScreenshotSelection } from '../../models/product.model';
 import { HighlightPipe } from '../../pipes/highlight.pipe';
 import { slugify } from '../../utils/slugify';
+import { CopyLink } from '../copy-link/copy-link';
 import { DocContent } from '../doc-content/doc-content';
 import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
 
 @Component({
   selector: 'app-manual-step-list',
-  imports: [HighlightPipe, ScreenshotBlock, DocContent],
+  imports: [HighlightPipe, ScreenshotBlock, DocContent, CopyLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ol class="mt-8 space-y-10 border-l border-border pl-6">
@@ -20,14 +21,21 @@ import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
           >
             {{ $index + 1 }}
           </span>
-          <h3
-            class="text-lg font-semibold text-heading"
-            [innerHTML]="step.title | highlight: searchService.activeTerm()"
-          ></h3>
+          <div class="group/heading flex items-start gap-1">
+            <h3
+              class="text-lg font-semibold text-heading"
+              [innerHTML]="step.title | highlight: searchService.activeTerm()"
+            ></h3>
+            @if (anchorId(step.title); as id) {
+              <app-copy-link [fragment]="id" [label]="step.title" />
+            }
+          </div>
           <app-doc-content
             [summary]="step.summary"
             [paragraphs]="step.description"
             [fields]="step.fields ?? []"
+            [fieldsLabel]="step.title"
+            [tables]="step.tables ?? []"
             [callouts]="step.callouts ?? []"
             [rules]="step.businessRules ?? []"
           />

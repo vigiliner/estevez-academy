@@ -17,6 +17,7 @@ Plataforma SaaS de rastreo GPS de flotillas vehiculares, multi-tenant (multi-emp
 Módulos de Vigiliner: Dashboard, Mapa General/Global, Unidades, Conductores (internos/externos), Usuarios, Geocercas, Incidencias, Alertas, Reportes (velocidad y detención, historial de comandos), más un panel Super Admin (Empresas, dispositivos GPS, inventario SIM, Configuración/catálogos). Un usuario o unidad puede asociarse a más de una empresa (multi-empresa / empresa operadora).
 
 Estado MVP de Vigiliner (a la fecha del último relevamiento):
+
 - Completo: auth, dashboard, mapa, unidades, conductores, usuarios/roles, geocercas (editor de polígonos), incidencias/alertas, reportes, panel super admin.
 - Parcial: soporte multi-empresa y empresa operadora.
 
@@ -24,14 +25,14 @@ Estado MVP de Vigiliner (a la fecha del último relevamiento):
 
 ### Odoo ERP (Estevez.Jor)
 
-Documentación del ERP interno de RRHH sobre Odoo 18 Community, con desarrollos propios de Estevez.Jor (`custom_addons/`) sobre módulos core de Odoo. A diferencia de Vigiliner, **no es un solo producto**: cada módulo del ERP tiene su propia tarjeta/manual independiente en `products.service.ts`, todas con `status: 'en-progreso'` (`statusLabel: 'Manual en construcción'`) y el mismo logo (`products/odoo-erp.png`). Un empleado puede tener roles distintos en cada módulo.
+Documentación del ERP interno de RRHH sobre Odoo 18 Community, con desarrollos propios de Estevez.Jor (repo `estevez-odoo-erp`, `addons/custom/`) sobre módulos core de Odoo. A diferencia de Vigiliner, **no es un solo producto**: es una familia (`PRODUCT_FAMILIES`, `familySlug: 'odoo-erp'`) con un manual por módulo, cada uno en su archivo `features/products/data/content/odoo-<modulo>.ts`, con `status: 'disponible'` y el mismo logo (`products/odoo-erp.png`). El contenido documenta **producción tal como está** (no un Odoo estándar). Un empleado puede tener roles distintos en cada módulo.
 
-- **`odoo-reclutamiento`** — proceso de contratación completo: Requisición de Personal (doble aprobación) → publicación de vacante → pipeline de postulantes (Primer Contacto → Primera Entrevista → Pruebas Psicométricas → Prueba de Manejo [solo puestos operativos] → Examen Médico → Contratado) → checklist de documentos. Roles: Solicitante, Aprobador, Reclutador, Instructor de manejo, Doctor. Modelos custom clave: `hr.requisition`, `hr.applicant.document`, `hr.applicant.stage.history`.
-- **`odoo-empleados`** — expediente completo del trabajador conforme a legislación laboral mexicana (RFC, CURP, NSS, contratos, vacaciones por antigüedad, actas administrativas, préstamos/anticipos). Jerarquía propia: Dirección → Departamento → Área → Puesto de trabajo → Empleado. Al contratar a un postulante de Reclutamiento, se convierte en Empleado. Roles: Empleado (autoservicio), Encargado de RRHH, Jefe directo/Aprobador.
-- **`odoo-asistencia`** — check-in/check-out con geolocalización, geocercas, reconocimiento facial/foto, IP y motivo; flujo de aprobación (Pendiente/Aprobado/Rechazado), cierre automático de asistencias olvidadas, dashboard de puntualidad y reportes Excel para nómina. Roles: Empleado, Encargado de Asistencia.
-- **`odoo-tiempo-personal`** — módulo estándar de Time Off de Odoo (vacaciones, permisos, incapacidades), conectado con la lógica de antigüedad de Empleados y el dashboard de Asistencia. Las Incapacidades tienen su propio módulo dedicado pero generan ausencias aquí automáticamente. Roles: Empleado, Jefe directo/Encargado de Tiempo Personal.
+- **`odoo-tiempo-personal`** — vacaciones por antigüedad (LFT) calculadas en periodos (sin asignaciones de Odoo), permisos de ley y de la empresa, incapacidades del IMSS; aprobación jefe → RH. Roles: Empleado, Jefe (aprobador de ausencias), Recursos Humanos, Administrador.
+- **`odoo-empleados`** — ficha y expediente del trabajador, organización Dirección → Área → Departamento → Puesto, **contratos** (un contrato a la vez, vencimientos, Contrato Final indefinido, firmado, convenio y finiquito), actas administrativas, alta / cambio de puesto / baja y Tablero de Empleados. Roles: RH (empleados y contratos), Consulta (Atracción), Empleado.
+- **`odoo-reclutamiento`** — Requisición de Personal (3 pasos, doble aprobación: Director y su jefe), etapas del postulante con bloqueo por tiempo, prueba de manejo, examen médico, documentos, alta como empleado y Tablero de Reclutamiento. Roles: Solicitante, Aprobador, Reclutador, Instructor de manejo, Doctor.
+- **`odoo-asistencia`** — marcar desde el celular con ubicación, geocerca y reconocimiento facial; retardo, aprobación automática, cierre de jornadas sin salida, revisión de RH, intentos fallidos, registro manual, modo automático, guardias sabatinas, avisos por WhatsApp, Tablero y reportes de asistencias, nómina y Legal. Roles: Empleado, RH (oficial), Administrador.
 
-Al agregar un módulo nuevo de Odoo (ej. Nómina), seguir el mismo patrón: una entrada nueva en `PRODUCTS` con su propio `slug`, `status: 'en-progreso'`, y no tocar sidebar/búsqueda/breadcrumbs (se derivan solos, ver más abajo).
+Al agregar un módulo nuevo de Odoo (ej. Nómina), seguir `docs/guia-manual-por-modulo.md`: un archivo de contenido nuevo, capturas de producción con `scripts/capture/` (solo lectura, enmascarado de datos personales) y no tocar sidebar/búsqueda/breadcrumbs (se derivan solos, ver más abajo). Las dudas para RH van a `docs/revision-final-rh.md`, nunca al manual publicado.
 
 ## Comandos
 
@@ -67,7 +68,17 @@ Al agregar un módulo nuevo de Odoo (ej. Nómina), seguir el mismo patrón: una 
 - **Breadcrumbs** (`core/layout/breadcrumbs/breadcrumb.service.ts`): combina dos fuentes reactivas, ninguna hardcodeada por página:
   1. El árbol de rutas activas, leyendo `routeConfig.data.breadcrumb` (label fijo) o `routeConfig.data.breadcrumbParam` (nombre de param a resolver contra `ProductsService`, p.ej. el slug del producto). Usa `routeConfig.data` (no `snapshot.data`) porque `paramsInheritanceStrategy: 'always'` (en `app.config.ts`) hace que `data` se herede a las rutas hijas, y usar `snapshot.data` duplicaría crumbs.
   2. El fragmento activo de `SidebarService` — agrega los niveles de sección/subsección mientras se hace scroll, sin que sean rutas propias.
-  El componente (`breadcrumbs.ts`) además oculta la barra dinámicamente cuando el contenido ya no cabe en una sola línea (mide con `ResizeObserver` + listener de `window:resize`, comparando `offsetTop` de cada crumb), en vez de usar un breakpoint fijo.
+     El componente (`breadcrumbs.ts`) además oculta la barra dinámicamente cuando el contenido ya no cabe en una sola línea (mide con `ResizeObserver` + listener de `window:resize`, comparando `offsetTop` de cada crumb), en vez de usar un breakpoint fijo.
+
+### Herramientas para el lector
+
+- **Copiar enlace** (`shared/ui/copy-link`): botón junto a cada sección, rol, paso y guía; copia la URL con su `#ancla`. Los pasos de cada rol tienen ancla propia (`rol-<id>-<titulo>`).
+- **Vista previa al compartir**: etiquetas Open Graph fijas en `src/index.html` (las apps de mensajería no ejecutan la SPA). La imagen `public/og-image.png` se regenera con `node scripts/og-image.mjs`.
+- **Imprimir o guardar PDF**: botón en cada manual que carga todas las capturas y abre el diálogo. Los estilos `print:` ocultan el shell; en `styles.css` el tema oscuro y la variante `dark:` son solo de pantalla, así que el papel siempre sale en claro.
+- **Celebración** (`features/products/module-celebration.ts`): aparece solo cuando el lector termina todas las secciones del módulo (el progreso de `ReadingProgressService`) y propone el siguiente módulo.
+- **Buscador**: con la caja vacía sugiere las búsquedas recientes (`localStorage`) y las guías populares.
+- **"¿Cuál es tu rol?"** (`features/products/data/my-role.service.ts`): el rol elegido en un manual se marca en la portada, en su sección, en el sidebar (`SidebarItem.tag`) y en la matriz (`[mine]`), y pasa a los módulos con un rol del mismo nombre.
+- **Título de la pestaña**: `BreadcrumbService.pageTitle`, derivado de la ruta como los breadcrumbs.
 
 ### Theming (claro/oscuro)
 

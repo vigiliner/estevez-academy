@@ -1,5 +1,8 @@
-import { ChangeDetectionStrategy, Component } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { SidebarService } from '../../core/layout/sidebar/sidebar.service';
+import { buildProductListSidebarItems } from '../products/data/product-sidebar';
+import { ProductsService } from '../products/data/products.service';
 
 @Component({
   selector: 'app-not-found',
@@ -27,7 +30,7 @@ import { RouterLink } from '@angular/router';
       </div>
       <h1 class="mt-6 text-2xl font-bold text-heading">Esta página no existe</h1>
       <p class="mt-2 text-body">
-        Revisá el enlace o volvé al inicio para seguir explorando la documentación de Estevez.jor.
+        Revisa el enlace o vuelve al inicio para seguir explorando la documentación de Estevez.jor.
       </p>
       <a
         routerLink="/"
@@ -38,4 +41,11 @@ import { RouterLink } from '@angular/router';
     </div>
   `,
 })
-export class NotFound {}
+export class NotFound {
+  constructor() {
+    // Same sidebar as the home page: a way out to every product instead of an empty panel.
+    const sidebarService = inject(SidebarService);
+    const catalog = inject(ProductsService).catalog;
+    effect(() => sidebarService.setItems(buildProductListSidebarItems(catalog()), 'Productos'));
+  }
+}

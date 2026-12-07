@@ -15,11 +15,49 @@ function buildSnippet(text: string): string {
     : trimmed;
 }
 
+/** Plain text for search: markdown-ish markers removed, spaces collapsed. */
+function plainText(parts: readonly string[]): string {
+  return parts
+    .join(' ')
+    .replace(/\*\*|`/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * The part of `text` around the first match of `term` (both compared without accents), so a
+ * result found deep inside a section shows why it matched. normalizeText keeps character
+ * positions (it only drops accents and lowercases precomposed letters), so indexes line up.
+ */
+function excerptAround(text: string, term: string): string {
+  const at = normalizeText(text).indexOf(term);
+  if (at < 0) {
+    return buildSnippet(text);
+  }
+  let start = Math.max(0, at - 50);
+  // Start on a whole word, never in the middle of one.
+  if (start > 0) {
+    const space = text.indexOf(' ', start);
+    start = space >= 0 && space < at ? space + 1 : start;
+  }
+  let end = Math.min(text.length, start + SNIPPET_MAX_LENGTH);
+  if (end < text.length) {
+    const space = text.lastIndexOf(' ', end);
+    end = space > at ? space : end;
+  }
+  return `${start > 0 ? '…' : ''}${text.slice(start, end).trim()}${end < text.length ? '…' : ''}`;
+}
+
 /** Text of the "lectura fácil" blocks (boxes and form fields), so search finds it too. */
 function easyReadingText(block: EasyReading): string[] {
   return [
     ...(block.callouts ?? []).map((callout) => callout.text),
     ...(block.fields ?? []).map((field) => `${field.name} ${field.what}`),
+    ...((block as { businessRules?: readonly string[] }).businessRules ?? []),
+    ...(block.tables ?? []).flatMap((table) => [
+      table.title,
+      ...table.rows.map((row) => row.cells.join(' ')),
+    ]),
   ];
 }
 
@@ -38,7 +76,8 @@ function buildDocResult(
     ...(section.items ?? []),
     ...statusText,
     ...easyReadingText(section),
-  ].join(' ');
+  ];
+  const text = plainText(content);
 
   return {
     id: `${product.slug}-${kind}-${fragment}`,
@@ -47,7 +86,9 @@ function buildDocResult(
     kind,
     sectionLabel,
     title: section.title,
-    snippet: buildSnippet(content),
+    snippet: buildSnippet(text),
+    searchText: normalizeText(text),
+    fullText: text,
     route: ['/productos', product.slug],
     fragment,
   };
@@ -70,19 +111,27 @@ function buildManualResults(product: Product, role: ManualRole): SearchResult[] 
     fragment,
   };
 
-  const stepResults = role.steps.map<SearchResult>((step, index) => ({
-    id: `${product.slug}-manual-${role.id}-${index}`,
-    productSlug: product.slug,
-    productName: product.name,
-    kind: 'manual',
-    sectionLabel,
-    title: step.title,
-    snippet: buildSnippet(
-      [step.summary ?? '', ...step.description, ...easyReadingText(step)].join(' '),
-    ),
-    route,
-    fragment,
-  }));
+  const stepResults = role.steps.map<SearchResult>((step, index) => {
+    const text = plainText([
+      step.title,
+      step.summary ?? '',
+      ...step.description,
+      ...easyReadingText(step),
+    ]);
+    return {
+      id: `${product.slug}-manual-${role.id}-${index}`,
+      productSlug: product.slug,
+      productName: product.name,
+      kind: 'manual',
+      sectionLabel,
+      title: step.title,
+      snippet: buildSnippet(text),
+      searchText: normalizeText(text),
+      fullText: text,
+      route,
+      fragment,
+    };
+  });
 
   return [roleResult, ...stepResults];
 }
@@ -99,7 +148,13 @@ function buildProductIndex(product: Product): SearchResult[] {
   ];
 }
 
-function scoreResult(result: SearchResult, term: string): number {
+/**
+ * Score of a result for a query: the exact phrase in the title ranks first, then anywhere in the
+ * text. Failing that, a query of several words still matches when every word is there, in any
+ * order and as part of a longer word ("guardia sabatina" finds "Guardias sabatinas"), below the
+ * exact-phrase results.
+ */
+function scoreResult(result: SearchResult, term: string, words: readonly string[]): number {
   const title = normalizeText(result.title);
   if (title === term) {
     return 3;
@@ -107,8 +162,17 @@ function scoreResult(result: SearchResult, term: string): number {
   if (title.includes(term)) {
     return 2;
   }
-  if (normalizeText(result.snippet).includes(term) || normalizeText(result.sectionLabel).includes(term)) {
+  if (
+    (result.searchText ?? normalizeText(result.snippet)).includes(term) ||
+    normalizeText(result.sectionLabel).includes(term)
+  ) {
     return 1;
+  }
+  if (words.length > 1) {
+    const text = `${title} ${result.searchText ?? normalizeText(result.snippet)} ${normalizeText(result.sectionLabel)}`;
+    if (words.every((word) => text.includes(word))) {
+      return 0.5;
+    }
   }
   return 0;
 }
@@ -152,11 +216,25 @@ export class SearchService {
     if (!term) {
       return [];
     }
+    const words = term.split(/s+/);
+    // Where to cut the excerpt when only the separate words matched: the longest, most telling one.
+    const longestWord = words.reduce((a, b) => (b.length > a.length ? b : a));
 
     return this.index()
-      .map((result) => ({ result, score: scoreResult(result, term) }))
+      .map((result) => ({ result, score: scoreResult(result, term, words) }))
       .filter((entry) => entry.score > 0)
       .sort((a, b) => b.score - a.score)
-      .map((entry) => entry.result);
+      .map(({ result }) =>
+        // Found deep in the text: show the passage that matched instead of the opening lines.
+        normalizeText(result.snippet).includes(term) || !result.searchText
+          ? result
+          : {
+              ...result,
+              snippet: excerptAround(
+                result.fullText ?? result.snippet,
+                result.searchText.includes(term) ? term : longestWord,
+              ),
+            },
+      );
   }
 }

@@ -69,6 +69,17 @@ describe('Product catalog', () => {
     }
   });
 
+  it('mixes the featured guides of every product, each with its module icon', () => {
+    const guides = service.featuredGuides();
+    const products = guides.map((guide) => guide.routerLink[1]);
+
+    // Taking turns: the first guides come from different products (none takes over the ribbon).
+    expect(new Set(products.slice(0, 3)).size).toBe(3);
+    expect(products).toContain('vigiliner');
+    expect(products.some((slug) => slug.startsWith('odoo-'))).toBe(true);
+    expect(guides.every((guide) => !!guide.iconPath || !!guide.iconUrl)).toBe(true);
+  });
+
   it('shows each catalog entry in the sidebar with its own product icon', () => {
     const items = buildProductListSidebarItems(service.catalog());
 

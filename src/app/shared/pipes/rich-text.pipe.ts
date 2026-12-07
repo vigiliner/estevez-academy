@@ -52,11 +52,27 @@ export function renderRichText(
 ): string {
   const text = value ?? '';
   const seen = options.seen ?? new Set<GlossaryEntry>();
-  const render = (part: string) => renderGlossary(part, searchTerm, seen);
+  const render = (part: string) =>
+    renderBold(part, (plain) => renderGlossary(plain, searchTerm, seen));
   const lead = options.lead ? splitLead(text) : null;
   return lead
     ? `<strong class="font-semibold text-heading">${render(lead.term)}</strong>: ${render(lead.rest)}`
     : render(text);
+}
+
+/** `**words**` in the content: the names of buttons, menus and fields, in bold. */
+const BOLD = /\*\*(.+?)\*\*/g;
+
+/** Renders `text` with `render`, wrapping each `**…**` span in bold (the markers are dropped). */
+function renderBold(text: string, render: (plain: string) => string): string {
+  let html = '';
+  let last = 0;
+  for (const match of text.matchAll(BOLD)) {
+    html += render(text.slice(last, match.index));
+    html += `<strong class="font-semibold text-heading">${render(match[1])}</strong>`;
+    last = match.index + match[0].length;
+  }
+  return html + render(text.slice(last));
 }
 
 function renderGlossary(

@@ -68,4 +68,91 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
     term: 'Check-out',
     definition: 'Registrar la hora de salida del trabajo desde el sistema.',
   },
+  {
+    term: 'LFT',
+    aliases: ['Ley Federal del Trabajo'],
+    definition:
+      'La Ley Federal del Trabajo de México: dice cuántos días de vacaciones y qué permisos te tocan.',
+  },
+  {
+    term: 'Periodo de vacaciones',
+    aliases: ['Periodos de vacaciones', 'Periodo vacacional'],
+    definition:
+      'Los días que ganas por cada año que cumples en la empresa; cada periodo tiene su propia fecha de vencimiento.',
+  },
+  {
+    term: 'Días adelantados',
+    aliases: ['Adelanto', 'Adelantos', 'Adelantados'],
+    definition:
+      'Días de vacaciones que pides antes de haberlos ganado completos; se descuentan de tu siguiente periodo.',
+  },
+  {
+    term: 'Aprobador de ausencias',
+    aliases: ['Aprobadora de ausencias'],
+    definition:
+      'La persona que da el primer visto bueno a tus vacaciones y permisos; casi siempre es tu jefe directo.',
+  },
+  {
+    term: 'Permiso de ley',
+    aliases: ['Permisos de ley'],
+    definition:
+      'Un permiso que la ley obliga a dar, como paternidad o lactancia; no se descuenta de tus vacaciones.',
+  },
+  {
+    term: 'Incapacidad',
+    aliases: ['Incapacidades'],
+    definition:
+      'El tiempo que no puedes trabajar por enfermedad, accidente o maternidad, avalado por el IMSS.',
+  },
+  {
+    term: 'Folio IMSS',
+    definition: 'El número que trae el certificado de incapacidad que te da el IMSS.',
+  },
+  {
+    term: 'Formato firmado',
+    definition:
+      'La hoja de tu solicitud impresa y firmada que Recursos Humanos guarda en tu expediente.',
+  },
+  {
+    term: 'System',
+    definition:
+      'El sistema de Recursos Humanos anterior. Mientras siga activo, algunas solicitudes llegan desde ahí a Odoo.',
+  },
+  {
+    term: 'Tiempo por tiempo',
+    aliases: ['TXT'],
+    definition:
+      'Horas que trabajaste de más y que la empresa te repone con horas libres en otro momento.',
+  },
+  {
+    term: 'Contrato indeterminado',
+    aliases: ['Contrato indefinido', 'Contrato por tiempo indeterminado'],
+    definition: 'Un contrato sin fecha de fin: no vence, solo se puede cancelar.',
+  },
+  {
+    term: 'Addendum',
+    definition:
+      'Un documento que se agrega a un contrato para cambiar o aclarar algo sin hacer uno nuevo.',
+  },
+  {
+    term: 'Finiquito',
+    aliases: ['Finiquitos'],
+    definition: 'El pago final que recibe una persona cuando deja la empresa.',
+  },
+  {
+    term: 'Acta administrativa',
+    aliases: ['Actas administrativas', 'Actas Administrativas'],
+    definition:
+      'El documento que deja por escrito una falta del trabajador, con el artículo 47 de la Ley Federal del Trabajo.',
+  },
+  {
+    term: 'Registro patronal',
+    aliases: ['Registro Patronal'],
+    definition: 'El número con el que la empresa da de alta a sus trabajadores en el IMSS.',
+  },
+  {
+    term: 'Expediente',
+    definition:
+      'Los datos y documentos de una persona que RH guarda en su ficha: INE, CURP, comprobantes y demás.',
+  },
 ];

@@ -36,7 +36,7 @@
   </app-page-hero>
 
   <section
-    class="mx-auto max-w-6xl px-4 py-5 [@media(max-height:760px)]:py-3"
+    class="mx-auto max-w-6xl px-4 py-5 [@media(max-height:820px)]:py-4"
     aria-labelledby="recorrido-heading"
   >
     <h2 id="recorrido-heading" class="text-xl font-semibold text-heading">
@@ -47,7 +47,7 @@
       propia documentación y un manual por rol.
     </p>
 
-    <ol class="mt-5 grid gap-5 xl:auto-cols-fr xl:grid-flow-col [@media(max-height:760px)]:mt-4">
+    <ol class="mt-5 grid gap-5 xl:auto-cols-fr xl:grid-flow-col [@media(max-height:820px)]:mt-4">
       @for (module of modules(); track module.slug) {
         <!--
           group/stage links node, stage label and card: hovering the card lights its node, and
@@ -79,12 +79,14 @@
             {{ $index + 1 }}
           </a>
           <div class="flex min-w-0 flex-col">
+            <!-- Below xl: under the node. From xl: on the rail itself, right after its node (the
+                 canvas behind it hides that piece of line), so the row of nodes doubles as labels. -->
             <p
-              class="pt-2.5 text-sm font-medium text-muted transition-colors duration-200 group-hover/stage:text-accent xl:pt-3"
+              class="pt-2.5 text-sm font-medium text-muted transition-colors duration-200 group-hover/stage:text-accent xl:absolute xl:top-5 xl:left-10 xl:-translate-y-1/2 xl:bg-canvas xl:pr-2 xl:pl-2.5 xl:pt-0"
             >
               <span class="sr-only">Etapa {{ $index + 1 }}: </span>{{ module.moduleStage }}
             </p>
-            <app-module-card [product]="module" class="mt-2 block flex-1" />
+            <app-module-card [product]="module" class="mt-2 block flex-1 xl:mt-4" />
           </div>
         </li>
       }

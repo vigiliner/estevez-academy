@@ -19,7 +19,6 @@ import { MODULE_ICON_PATHS, Product, ProductFamily } from '../../models/product.
       [class.ring-2]="highlighted()"
       [class.ring-accent]="highlighted()"
       [class.border-accent]="highlighted()"
-      [attr.aria-label]="ariaLabel()"
       [style.border-top-color]="highlighted() ? null : family().brandColor"
     >
       <span class="flex items-start justify-between gap-3">
@@ -41,6 +40,8 @@ import { MODULE_ICON_PATHS, Product, ProductFamily } from '../../models/product.
         {{ family().name }}
       </span>
       <span class="mt-1 line-clamp-3 pb-4 text-sm text-body">{{ family().shortDescription }}</span>
+      <!-- The footer is decorative (icons only): screen readers get the module names here. -->
+      <span class="sr-only">{{ modulesText() }}</span>
 
       <span
         class="mt-auto flex items-center justify-between gap-3 border-t border-border-subtle min-h-12 pt-4"
@@ -103,10 +104,13 @@ export class FamilyCard {
     return `${count} ${count === 1 ? 'módulo' : 'módulos'}`;
   });
 
-  /** The footer is decorative (icons only), so the link carries the module names itself. */
-  protected readonly ariaLabel = computed(() => {
+  /**
+   * Module names for screen readers, inside the link (not an aria-label, which would hide the
+   * visible text from the accessible name).
+   */
+  protected readonly modulesText = computed(() => {
     const names = this.modules().map((module) => module.moduleName ?? module.name);
-    return `${this.family().name}, ${this.modulesLabel()}: ${names.join(', ')}. Explorar módulos`;
+    return `Módulos: ${names.join(', ')}. Explorar módulos`;
   });
 
   protected iconPath(module: Product): string {

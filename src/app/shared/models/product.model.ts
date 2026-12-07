@@ -20,6 +20,29 @@ export interface EasyReading {
   readonly callouts?: readonly Callout[];
   /** The fields of the form this explains: what to put in each and whether it is required. */
   readonly fields?: readonly FormField[];
+  /** Reference tables: a workflow's states, a comparison between types, etc. */
+  readonly tables?: readonly DocTable[];
+}
+
+/**
+ * Colour of a table row's first cell, shown as a status chip (like the state badges in Odoo):
+ * info = in progress, warning = waiting for someone, success = done, danger = refused/blocked,
+ * neutral = draft/cancelled.
+ */
+export type DocTableTone = 'info' | 'warning' | 'success' | 'danger' | 'neutral';
+
+export interface DocTableRow {
+  /** One text per column, in the same order as `DocTable.columns`. The first one names the row. */
+  readonly cells: readonly string[];
+  /** Turns the first cell into a coloured status chip. */
+  readonly tone?: DocTableTone;
+}
+
+export interface DocTable {
+  /** Visible title of the table, e.g. "Estados de una solicitud de vacaciones". */
+  readonly title: string;
+  readonly columns: readonly string[];
+  readonly rows: readonly DocTableRow[];
 }
 
 /** tip = 💡 Consejo · warning = ⚠️ Ojo · example = 🧩 Por ejemplo (a short real-life story). */
@@ -52,6 +75,12 @@ export interface ManualScreenshot {
   readonly height: number;
   readonly alt: string;
   /**
+   * true if a double-resolution copy exists next to `src` with `@2x` before the extension
+   * (`01-mi-tiempo.webp` → `01-mi-tiempo@2x.webp`). Sharp screens download that one instead.
+   * `width`/`height` always describe the 1x file.
+   */
+  readonly hiDpi?: boolean;
+  /**
    * Numbered markers over the screenshot, pointing at what the step talks about ("① Tipo de
    * requisición"). Shown as pins on the image plus a legend below it; clicking one zooms there.
    */
@@ -64,8 +93,17 @@ export interface ManualScreenshot {
  * numbered in the order they are listed.
  */
 export interface ScreenshotMarker {
+  /** Center of what is pointed at, in % of the image width. */
   readonly x: number;
+  /** Center of what is pointed at, in % of the image height. */
   readonly y: number;
+  /**
+   * Optional size of the area (button, field, card…) in % of the image. With it the marker frames
+   * that area with an outline and puts its small number on the corner, outside, so the number never
+   * covers the text it points at. Without it, only the small number is drawn at `x`/`y`.
+   */
+  readonly w?: number;
+  readonly h?: number;
   readonly label: string;
 }
 
@@ -193,6 +231,10 @@ export interface FeaturedGuide {
   readonly productLabel: string;
   readonly routerLink: readonly string[];
   readonly fragment: string;
+  /** Trazo SVG del icono del módulo (módulos de una familia, ver `MODULE_ICON_PATHS`). */
+  readonly iconPath?: string;
+  /** Imagen del icono del producto, cuando no es un módulo con icono propio (p. ej. Vigiliner). */
+  readonly iconUrl?: string;
 }
 
 /** Entrada de primer nivel del catálogo: un producto suelto o una familia con sus módulos. */

@@ -48,9 +48,10 @@ describe('FamilyCard', () => {
     expect(link.getAttribute('href')).toBe('/productos/demo-erp');
     expect(link.textContent).toContain('2 módulos');
     expect(link.querySelectorAll('[title]').length).toBe(2);
-    expect(link.getAttribute('aria-label')).toBe(
-      'Demo ERP, 2 módulos: Ventas, Compras. Explorar módulos',
-    );
+    // The accessible name is the visible text plus the module names (no aria-label hiding it).
+    expect(link.getAttribute('aria-label')).toBeNull();
+    expect(link.textContent).toContain('Demo ERP');
+    expect(link.textContent).toContain('Módulos: Ventas, Compras. Explorar módulos');
   });
 
   it('uses the singular for a family with one module', () => {

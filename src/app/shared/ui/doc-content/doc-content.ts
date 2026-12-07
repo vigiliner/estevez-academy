@@ -1,7 +1,8 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { SearchService } from '../../../core/search/search.service';
-import type { Callout, CalloutKind, FormField } from '../../models/product.model';
+import type { Callout, CalloutKind, DocTable, FormField } from '../../models/product.model';
+import { DocTableView } from '../doc-table/doc-table';
 import { renderRichText } from '../../pipes/rich-text.pipe';
 import type { GlossaryEntry } from '../../content/glossary';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -51,7 +52,7 @@ const CALLOUT_STYLES: Record<BoxKind, CalloutStyle> = {
  */
 @Component({
   selector: 'app-doc-content',
-  imports: [NgTemplateOutlet],
+  imports: [NgTemplateOutlet, DocTableView],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   template: `
@@ -117,7 +118,15 @@ const CALLOUT_STYLES: Record<BoxKind, CalloutStyle> = {
     }
 
     @if (fields().length) {
-      <div class="relative mt-5 overflow-x-auto rounded-xl ring-1 ring-border">
+      <!-- Scrolls sideways on a phone: focusable and named, so it can be read with the keyboard -->
+      <div
+        class="relative mt-5 overflow-x-auto rounded-xl ring-1 ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        tabindex="0"
+        role="region"
+        [attr.aria-label]="
+          fieldsLabel() ? 'Campos del formulario: ' + fieldsLabel() : 'Campos del formulario'
+        "
+      >
         <table class="w-full min-w-[34rem] text-left text-sm">
           <caption class="sr-only">
             Campos del formulario
@@ -161,6 +170,10 @@ const CALLOUT_STYLES: Record<BoxKind, CalloutStyle> = {
       </div>
     }
 
+    @for (table of tables(); track table.title) {
+      <app-doc-table [table]="table" />
+    }
+
     @for (callout of callouts(); track $index) {
       <ng-container
         [ngTemplateOutlet]="box"
@@ -180,6 +193,10 @@ export class DocContent {
   readonly paragraphs = input<readonly string[]>([]);
   readonly items = input<readonly string[]>([]);
   readonly fields = input<readonly FormField[]>([]);
+  /** Title of the step or section that owns the fields: names its table, unique on the page. */
+  readonly fieldsLabel = input<string>();
+  /** Reference tables (states of a workflow, comparison between types…), after the fields. */
+  readonly tables = input<readonly DocTable[]>([]);
   readonly callouts = input<readonly Callout[]>([]);
   /** Business rules: system behaviour that is not obvious, listed in their own box. */
   readonly rules = input<readonly string[]>([]);

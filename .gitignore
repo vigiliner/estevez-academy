@@ -42,3 +42,9 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Screenshot runner: Odoo sessions and masters never go into the repo (public repo)
+scripts/capture/.auth/
+*.storage.json
+session.json
+*.master.png
