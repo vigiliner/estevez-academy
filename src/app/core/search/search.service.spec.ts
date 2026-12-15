@@ -35,6 +35,13 @@ describe('SearchService', () => {
     expect(search.search('sabatinas guardias').length).toBeGreaterThan(0);
   });
 
+  // Regression (2026-12-15): the query was split on the letter "s" instead of on spaces.
+  it('splits the query on spaces, whatever letters the words have', () => {
+    const results = search.search('manejo prueba');
+    expect(results.some((r) => r.productSlug === 'odoo-reclutamiento')).toBe(true);
+    expect(search.search('manejo   prueba').length).toBe(results.length);
+  });
+
   it('ranks the exact phrase above results that only have the separate words', () => {
     const results = search.search('prueba de manejo');
     expect(results[0].title.toLowerCase() + results[0].snippet.toLowerCase()).toContain(
