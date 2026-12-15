@@ -27,7 +27,9 @@ import { EXPLORE, SHOTS } from './shots.mjs';
 
 // The Odoo address comes from the environment, so it is not published in this (public) repo:
 //   ODOO_URL=https://<odoo> node scripts/capture/capture.mjs --only <id>
-const ODOO = process.env.ODOO_URL?.replace(/\/+$/, '');
+const withoutTrailingSlash = (url) =>
+  url?.endsWith('/') ? withoutTrailingSlash(url.slice(0, -1)) : url;
+const ODOO = withoutTrailingSlash(process.env.ODOO_URL);
 if (!ODOO) {
   console.error(
     'Falta la variable ODOO_URL con la dirección de Odoo (p. ej. https://mi-odoo.com).',
@@ -190,7 +192,7 @@ function fakeFigures(value, path = '') {
   }
   if (typeof value !== 'number' || value === 0) return value;
   let hash = 7;
-  for (const ch of path) hash = (hash * 31 + ch.charCodeAt(0)) % 1000;
+  for (const ch of path) hash = (hash * 31 + ch.codePointAt(0)) % 1000;
   const fake = value * (0.35 + (hash / 1000) * 0.5);
   return Number.isInteger(value)
     ? Math.round(fake) || Math.sign(value)

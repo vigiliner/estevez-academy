@@ -92,7 +92,7 @@ export class Home {
     if (!el || !firstCard) {
       return;
     }
-    const gap = parseFloat(getComputedStyle(el).columnGap || '0');
+    const gap = Number.parseFloat(getComputedStyle(el).columnGap || '0');
     el.scrollBy({ left: direction * (firstCard.offsetWidth + gap), behavior: 'smooth' });
   }
 

@@ -37,7 +37,7 @@ function screenshotsIn(source) {
     const rest = source.slice(match.index, match.index + 1500);
     const end = findObjectEnd(rest);
     const body = rest.slice(0, end);
-    const number = (key) => Number(body.match(new RegExp(`\\b${key}:\\s*(\\d+)`))?.[1]);
+    const number = (key) => Number(body.match(new RegExp(String.raw`\b${key}:\s*(\d+)`))?.[1]);
     found.push({
       src,
       width: number('width'),

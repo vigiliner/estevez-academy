@@ -329,7 +329,7 @@ export class Search {
       return '';
     }
     const count = this.totalMatches();
-    return count ? `${count} resultado${count === 1 ? '' : 's'} encontrados` : 'Sin resultados';
+    return count ? `${this.counterLabel()} encontrados` : 'Sin resultados';
   });
 
   constructor() {
@@ -395,40 +395,50 @@ export class Search {
     switch (event.key) {
       case 'ArrowDown':
         event.preventDefault();
-        if (!total) return;
-        this.isOpen.set(true);
-        this.activeIndex.set((this.activeIndex() + 1) % total);
+        this.moveActive(1, total);
         break;
       case 'ArrowUp':
         event.preventDefault();
-        if (!total) return;
-        this.isOpen.set(true);
-        this.activeIndex.set((this.activeIndex() - 1 + total) % total);
+        this.moveActive(-1, total);
         break;
-      case 'Enter': {
-        if (!total) return;
-        if (!suggesting) {
-          event.preventDefault();
-        }
-        const active = this.activeIndex();
+      case 'Enter':
         if (suggesting) {
-          const suggestion = this.suggestions()[active];
-          if (suggestion) {
-            event.preventDefault();
-            this.choose(suggestion);
-          }
-          break;
-        }
-        const result = this.results()[active >= 0 ? active : 0];
-        if (result) {
-          this.activate(result);
+          this.chooseActive(event);
+        } else {
+          this.activateActive(event);
         }
         break;
-      }
       case 'Escape':
         event.preventDefault();
         this.close();
         break;
+    }
+  }
+
+  /** Moves the selected option up or down, wrapping at both ends. */
+  private moveActive(step: 1 | -1, total: number): void {
+    if (!total) {
+      return;
+    }
+    this.isOpen.set(true);
+    this.activeIndex.set((this.activeIndex() + step + total) % total);
+  }
+
+  /** Enter on the suggestions: only acts on the one selected with the arrows. */
+  private chooseActive(event: KeyboardEvent): void {
+    const suggestion = this.suggestions()[this.activeIndex()];
+    if (suggestion) {
+      event.preventDefault();
+      this.choose(suggestion);
+    }
+  }
+
+  /** Enter on the results: the selected one, or the first if none is selected. */
+  private activateActive(event: KeyboardEvent): void {
+    const result = this.results()[Math.max(this.activeIndex(), 0)];
+    if (result) {
+      event.preventDefault();
+      this.activate(result);
     }
   }
 

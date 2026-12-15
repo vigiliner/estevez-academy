@@ -34,9 +34,11 @@ export function observeActiveSection(
 
     const scrollTop = root.scrollTop;
     const canScroll = root.scrollHeight > root.clientHeight + BOTTOM_EPSILON_PX;
-    const atBottom = canScroll && scrollTop + root.clientHeight >= root.scrollHeight - BOTTOM_EPSILON_PX;
-    if (atBottom) {
-      onActiveChange(elements[elements.length - 1].id);
+    const atBottom =
+      canScroll && scrollTop + root.clientHeight >= root.scrollHeight - BOTTOM_EPSILON_PX;
+    const last = elements.at(-1);
+    if (atBottom && last) {
+      onActiveChange(last.id);
       return;
     }
 

@@ -1,5 +1,4 @@
-import { Pipe, PipeTransform, inject } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { Pipe, PipeTransform } from '@angular/core';
 import { GLOSSARY, GlossaryEntry } from '../content/glossary';
 import { escapeHtml, highlightEscaped } from './highlight.pipe';
 
@@ -20,10 +19,12 @@ function buildMatcher(entries: readonly GlossaryEntry[]): GlossaryMatcher {
   }
   // Longest first, so "Requisición de Personal" wins over "Requisición".
   const words = [...byWord.keys()].sort((a, b) => b.length - a.length);
-  const alternation = words.map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|');
+  const alternation = words
+    .map((word) => word.replace(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`))
+    .join('|');
   // Whole words only: no letter (accents included) right before or after the match.
   return {
-    pattern: new RegExp(`(?<![\\p{L}\\p{N}])(${alternation})(?![\\p{L}\\p{N}])`, 'giu'),
+    pattern: new RegExp(String.raw`(?<![\p{L}\p{N}])(${alternation})(?![\p{L}\p{N}])`, 'giu'),
     byWord,
   };
 }
@@ -101,14 +102,12 @@ function renderGlossary(
 /** `renderRichText` as a pipe, for a single standalone text (each word explained once in it). */
 @Pipe({ name: 'richText' })
 export class RichTextPipe implements PipeTransform {
-  private readonly sanitizer = inject(DomSanitizer);
-
   transform(
     value: string | null | undefined,
     searchTerm: string | null | undefined,
     options: { lead?: boolean } = {},
-  ): SafeHtml {
-    return this.sanitizer.bypassSecurityTrustHtml(renderRichText(value, searchTerm, options));
+  ): string {
+    return renderRichText(value, searchTerm, options);
   }
 }
 

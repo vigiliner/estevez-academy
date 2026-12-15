@@ -147,7 +147,9 @@ export class ProductManual {
     }
     const allLoaded = Promise.all(
       images.map((image) =>
-        image.complete && image.naturalWidth ? undefined : image.decode().catch(() => undefined),
+        image.complete && image.naturalWidth
+          ? Promise.resolve()
+          : image.decode().catch(() => undefined),
       ),
     );
     await Promise.race([allLoaded, new Promise((resolve) => setTimeout(resolve, 15000))]);

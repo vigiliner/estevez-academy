@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 import { SearchService } from '../../../core/search/search.service';
 import type { DocTable, DocTableTone } from '../../models/product.model';
 import { renderRichText } from '../../pipes/rich-text.pipe';
@@ -165,16 +164,13 @@ export class DocTableView {
   readonly table = input.required<DocTable>();
 
   private readonly searchTerm = inject(SearchService).activeTerm;
-  private readonly sanitizer = inject(DomSanitizer);
 
   /** Every cell as rich text (glossary + search highlight), one shared glossary memory per table. */
-  protected readonly cells = computed<SafeHtml[][]>(() => {
+  protected readonly cells = computed<string[][]>(() => {
     const term = this.searchTerm();
     const seen = new Set<GlossaryEntry>();
     return this.table().rows.map((row) =>
-      row.cells.map((text) =>
-        this.sanitizer.bypassSecurityTrustHtml(renderRichText(text, term, { seen })),
-      ),
+      row.cells.map((text) => renderRichText(text, term, { seen })),
     );
   });
 

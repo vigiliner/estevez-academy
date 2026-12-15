@@ -6,5 +6,5 @@ export function slugify(value: string): string {
     .replace(DIACRITICS_PATTERN, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
+    .replace(/^-|-$/g, '');
 }
