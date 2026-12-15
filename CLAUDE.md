@@ -41,8 +41,30 @@ Al agregar un módulo nuevo de Odoo (ej. Nómina), seguir `docs/guia-manual-por-
 - `npm test` / `npx ng test` — corre toda la suite con Vitest (vía `@angular/build:unit-test`). Sin TTY corre una sola vez; en una terminal interactiva queda en watch mode por defecto.
 - `npx ng test --include src/app/app.spec.ts` — corre un solo archivo de test (`--include` acepta glob o ruta de archivo).
 - `npx ng test --filter "<regex>"` — corre solo los tests/suites cuyo nombre matchee el patrón.
+- `npm run coverage` — la suite con cobertura; genera `coverage/estevez-academy/lcov.info`.
+- `npm run sonar` — cobertura + análisis de SonarQube; termina con error si el Quality Gate no pasa (ver "Calidad con SonarQube").
 - No hay ESLint configurado. Formateo con Prettier (`npx prettier --write .`); config en `.prettierrc` (100 cols, comillas simples, parser `angular` para `.html`).
 - No hay e2e configurado.
+
+## Calidad con SonarQube
+
+El proyecto se mantiene con **0 issues y todas las calificaciones en A** (Security, Reliability, Maintainability). Antes de dar por terminado un cambio de código: `npm run sonar`, y corregir lo que aparezca.
+
+- **Servidor**: SonarQube Community local en Docker, `http://localhost:10000`, proyecto `estevez-academy`. Como es local, el CI de GitHub no lo ejecuta: el análisis se corre a mano.
+- **Token**: variable de entorno `SONAR_TOKEN`. Nunca en un archivo: el repo es público.
+- **Configuración**: `sonar-project.properties`. Analiza `src`, `scripts` y `.github/workflows`; los `*.spec.ts` y `*.test.mjs` cuentan como pruebas.
+- **Quality Gate** ("Sonar way"), sobre el código nuevo: 0 issues, cobertura ≥ 80 % y duplicación ≤ 3 %. Solo mira lo nuevo, así que además hay que revisar en el tablero que el total siga en 0.
+- **Fuera de una métrica** (siguen analizándose en busca de issues): `scripts/` no cuenta para cobertura, porque no corre en Vitest; el contenido de los manuales no cuenta como duplicado, porque sus objetos repiten la forma a propósito.
+- **Excepciones** (`sonar.issue.ignore.multicriteria`): una regla en un archivo, con su motivo escrito al lado. Solo para falsos positivos o código sin alternativa; no usar `// NOSONAR` ni marcar issues a mano en el tablero, porque no queda en el repo.
+- `@vitest/coverage-v8` debe tener la **misma versión** que `vitest`: se actualizan juntos.
+
+Para no reintroducir issues:
+
+- HTML dinámico: devolver un `string` y enlazarlo con `[innerHTML]`, que Angular sanitiza. **No usar `bypassSecurityTrustHtml`**. El sanitizador quita `style`, `id`, `data-*` y `<svg>`: si hace falta alguno, usar plantilla. El texto se escapa con `escapeHtml`.
+- Sin ternarios anidados y con complejidad cognitiva ≤ 15 por función: extraer funciones con nombre.
+- `replaceAll` para textos fijos, `.at(-1)`, `Number.parseFloat`, `String.raw` en expresiones regulares con `\`, y `reduce` con valor inicial.
+- Etiquetas nativas antes que `role` (`<section>`, `<fieldset>`). Un `<fieldset>` necesita `min-w-0` para comportarse como un `<div>`.
+- `scripts/capture/mask.mjs` es la barrera de privacidad de las capturas: `collectPeople`, `maskInPage` y `findRealData` corren **dentro del navegador**, así que solo pueden usar su argumento y sus propias funciones internas. Cualquier cambio ahí se compara contra la versión anterior con datos inventados antes de capturar producción.
 
 ## Arquitectura de la Academy (esta app)
 

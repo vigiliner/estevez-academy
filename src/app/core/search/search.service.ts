@@ -216,9 +216,9 @@ export class SearchService {
     if (!term) {
       return [];
     }
-    const words = term.split(/s+/);
+    const words = term.split(/\s+/);
     // Where to cut the excerpt when only the separate words matched: the longest, most telling one.
-    const longestWord = words.reduce((a, b) => (b.length > a.length ? b : a));
+    const longestWord = words.reduce((a, b) => (b.length > a.length ? b : a), '');
 
     return this.index()
       .map((result) => ({ result, score: scoreResult(result, term, words) }))

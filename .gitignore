@@ -48,3 +48,6 @@ scripts/capture/.auth/
 *.storage.json
 session.json
 *.master.png
+
+# SonarQube scanner
+.scannerwork/

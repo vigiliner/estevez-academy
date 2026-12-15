@@ -5,7 +5,6 @@ import type { Callout, CalloutKind, DocTable, FormField } from '../../models/pro
 import { DocTableView } from '../doc-table/doc-table';
 import { renderRichText } from '../../pipes/rich-text.pipe';
 import type { GlossaryEntry } from '../../content/glossary';
-import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
 
 interface CalloutStyle {
   readonly label: string;
@@ -202,7 +201,6 @@ export class DocContent {
   readonly rules = input<readonly string[]>([]);
 
   private readonly searchTerm = inject(SearchService).activeTerm;
-  private readonly sanitizer = inject(DomSanitizer);
 
   /**
    * Every text of the block rendered in reading order with one shared glossary memory, so each
@@ -211,8 +209,8 @@ export class DocContent {
   protected readonly html = computed(() => {
     const term = this.searchTerm();
     const seen = new Set<GlossaryEntry>();
-    const render = (text: string, lead = false): SafeHtml =>
-      this.sanitizer.bypassSecurityTrustHtml(renderRichText(text, term, { seen, lead }));
+    const render = (text: string, lead = false): string =>
+      renderRichText(text, term, { seen, lead });
     const summary = this.summary();
     return {
       summary: summary ? render(summary) : null,

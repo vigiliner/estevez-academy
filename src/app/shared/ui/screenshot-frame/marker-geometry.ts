@@ -63,6 +63,14 @@ export function labelSpot(marker: ScreenshotMarker): LabelSpot {
   };
 }
 
+/** How far to move the span `start`–`end` so it stays between `min` and `max` (0 if it fits). */
+export function shiftInside(start: number, end: number, min: number, max: number): number {
+  if (start < min) {
+    return min - start;
+  }
+  return end > max ? max - end : 0;
+}
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
 }

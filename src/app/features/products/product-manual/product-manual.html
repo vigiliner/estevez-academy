@@ -53,7 +53,7 @@
     @if (product.userManual.length) {
       <!-- "¿Cuál es tu rol?": the pick is marked across the whole manual (and carries over to other
            modules with a role of the same name). Pressing the chosen one again clears it. -->
-      <div class="mt-4 print:hidden" role="group" aria-labelledby="mi-rol-label">
+      <fieldset class="mt-4 min-w-0 print:hidden" aria-labelledby="mi-rol-label">
         <p id="mi-rol-label" class="text-sm font-medium text-hero-body">
           ¿Cuál es tu rol? <span class="font-normal">Te marcamos lo que te toca.</span>
         </p>
@@ -110,7 +110,7 @@
             </a>
           }
         </div>
-      </div>
+      </fieldset>
     }
   </app-page-hero>
 

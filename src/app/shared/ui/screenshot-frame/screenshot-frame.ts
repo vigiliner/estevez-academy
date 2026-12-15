@@ -13,7 +13,7 @@ import {
 } from '@angular/core';
 import type { ManualScreenshot, ScreenshotMarker } from '../../models/product.model';
 import { HiDpiLoaderParams, SCREENSHOT_IMAGE_LOADER } from './screenshot-image-loader';
-import { labelSpot, markerBadge, markerBox } from './marker-geometry';
+import { labelSpot, markerBadge, markerBox, shiftInside } from './marker-geometry';
 
 /** How far the "lupa" zooms into a marker. */
 const ZOOM = 2.25;
@@ -475,18 +475,8 @@ export class ScreenshotFrame {
       const margin = 6;
       const box = area.getBoundingClientRect();
       const rect = label.getBoundingClientRect();
-      const dx =
-        rect.left < box.left + margin
-          ? box.left + margin - rect.left
-          : rect.right > box.right - margin
-            ? box.right - margin - rect.right
-            : 0;
-      const dy =
-        rect.top < box.top + margin
-          ? box.top + margin - rect.top
-          : rect.bottom > box.bottom - margin
-            ? box.bottom - margin - rect.bottom
-            : 0;
+      const dx = shiftInside(rect.left, rect.right, box.left + margin, box.right - margin);
+      const dy = shiftInside(rect.top, rect.bottom, box.top + margin, box.bottom - margin);
       if (dx || dy) {
         label.style.translate = `${dx}px ${dy}px`;
       }

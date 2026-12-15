@@ -70,13 +70,14 @@ export class BreadcrumbService {
    */
   readonly pageTitle = computed(() => {
     const labels = this.routeCrumbs().map((crumb) => crumb.label);
-    return labels.length ? `${labels.reverse().join(' · ')} — ${SITE_NAME}` : SITE_NAME;
+    labels.reverse();
+    return labels.length ? `${labels.join(' · ')} — ${SITE_NAME}` : SITE_NAME;
   });
 
   readonly crumbs = computed<Breadcrumb[]>(() => {
     const route = this.routeCrumbs();
     const section = this.sectionCrumbs();
-    const lastRouteLabel = route[route.length - 1]?.label;
+    const lastRouteLabel = route.at(-1)?.label;
     const filteredSection =
       section.length && section[0].label === lastRouteLabel ? section.slice(1) : section;
     return [HOME_CRUMB, ...route, ...filteredSection];
