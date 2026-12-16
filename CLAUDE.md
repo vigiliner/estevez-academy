@@ -41,7 +41,7 @@ Al agregar un módulo nuevo de Odoo (ej. Nómina), seguir `docs/guia-manual-por-
 - `npm test` / `npx ng test` — corre toda la suite con Vitest (vía `@angular/build:unit-test`). Sin TTY corre una sola vez; en una terminal interactiva queda en watch mode por defecto.
 - `npx ng test --include src/app/app.spec.ts` — corre un solo archivo de test (`--include` acepta glob o ruta de archivo).
 - `npx ng test --filter "<regex>"` — corre solo los tests/suites cuyo nombre matchee el patrón.
-- `npm run coverage` — la suite con cobertura; genera `coverage/estevez-academy/lcov.info`.
+- `npm run coverage` — la suite con cobertura; genera `coverage/estevez-academy/lcov.info`. Termina con error si la cobertura total baja de 85 % (`coverageThresholds` en `angular.json`).
 - `npm run sonar` — cobertura + análisis de SonarQube; termina con error si el Quality Gate no pasa (ver "Calidad con SonarQube").
 - No hay ESLint configurado. Formateo con Prettier (`npx prettier --write .`); config en `.prettierrc` (100 cols, comillas simples, parser `angular` para `.html`).
 - No hay e2e configurado.
@@ -56,6 +56,7 @@ El proyecto se mantiene con **0 issues y todas las calificaciones en A** (Securi
 - **Quality Gate** ("Sonar way"), sobre el código nuevo: 0 issues, cobertura ≥ 80 % y duplicación ≤ 3 %. Solo mira lo nuevo, así que además hay que revisar en el tablero que el total siga en 0.
 - **Fuera de una métrica** (siguen analizándose en busca de issues): `scripts/` no cuenta para cobertura, porque no corre en Vitest; el contenido de los manuales no cuenta como duplicado, porque sus objetos repiten la forma a propósito.
 - **Excepciones** (`sonar.issue.ignore.multicriteria`): una regla en un archivo, con su motivo escrito al lado. Solo para falsos positivos o código sin alternativa; no usar `// NOSONAR` ni marcar issues a mano en el tablero, porque no queda en el repo.
+- **Cobertura**: se mantiene en 90 % o más en el tablero. Un componente nuevo lleva su `*.spec.ts` al lado, probando lo que hace el lector (clic, teclado, qué se muestra), no solo que se cree. `app.spec.ts` abre cada tipo de página con las rutas y el contenido reales; las demás pruebas de páginas usan productos inventados. jsdom no mide ni anima: `ResizeObserver`, `matchMedia`, `scrollTo` y los tamaños se simulan en la prueba.
 - `@vitest/coverage-v8` debe tener la **misma versión** que `vitest`: se actualizan juntos.
 
 Para no reintroducir issues:

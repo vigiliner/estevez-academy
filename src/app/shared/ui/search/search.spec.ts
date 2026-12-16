@@ -107,4 +107,90 @@ describe('Search', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(navigate).toHaveBeenCalledOnce();
   });
+
+  it('opens a result with the mouse without losing the focus of the box', async () => {
+    await type('vacaciones');
+    const [first] = options();
+    const down = new MouseEvent('mousedown', { cancelable: true });
+    first.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    first.click();
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledOnce();
+    expect(options()).toHaveLength(0);
+  });
+
+  it('offers the last searches first and fills the box again with the one picked', async () => {
+    await type('vacaciones');
+    await press('Enter');
+    await type('');
+    await open();
+    const [recent] = options();
+    expect(recent.textContent).toContain('vacaciones');
+    const down = new MouseEvent('mousedown', { cancelable: true });
+    recent.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(true);
+    recent.click();
+    expect(input.value).toBe('vacaciones');
+    // Only the first search navigated: a recent one is not opened by itself.
+    expect(navigate).toHaveBeenCalledOnce();
+  });
+
+  it('does not repeat a search that only changes in capitals', async () => {
+    await type('vacaciones');
+    await press('Enter');
+    await type('Vacaciones');
+    await press('Enter');
+    expect(localStorage.getItem('estevez-academy-recent-searches')).toBe('["Vacaciones"]');
+  });
+
+  it('closes when the focus leaves it, not when it moves inside', async () => {
+    await type('vacaciones');
+    const leave = (relatedTarget: Element | null) => {
+      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget }));
+      return fixture.whenStable();
+    };
+    await leave(options()[0]);
+    expect(options().length).toBeGreaterThan(0);
+    await leave(null);
+    expect(options()).toHaveLength(0);
+  });
+
+  it('takes the focus with Ctrl+K or ⌘K only in the box that has the shortcut', async () => {
+    document.body.append(fixture.nativeElement);
+    const shortcut = (init: KeyboardEventInit) => {
+      const event = new KeyboardEvent('keydown', { key: 'k', cancelable: true, ...init });
+      document.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(shortcut({ ctrlKey: true })).toBe(false);
+    fixture.componentRef.setInput('shortcut', true);
+    await fixture.whenStable();
+    expect(shortcut({})).toBe(false);
+    expect(document.activeElement).not.toBe(input);
+    expect(shortcut({ ctrlKey: true })).toBe(true);
+    expect(document.activeElement).toBe(input);
+    expect(shortcut({ key: 'K', metaKey: true })).toBe(true);
+  });
+
+  it.each(['{roto', '{"a":1}'])('ignores broken saved searches (%s)', async (stored) => {
+    localStorage.setItem('estevez-academy-recent-searches', stored);
+    const other = TestBed.createComponent(Search);
+    await other.whenStable();
+    other.nativeElement.querySelector('input').dispatchEvent(new Event('focus'));
+    await other.whenStable();
+    expect(other.nativeElement.textContent).not.toContain('Búsquedas recientes');
+    expect(other.nativeElement.textContent).toContain('Guías populares');
+  });
+
+  it('still works when the browser does not let it save', async () => {
+    const save = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('lleno');
+    });
+    await type('vacaciones');
+    await press('Enter');
+    expect(save).toHaveBeenCalled();
+    expect(navigate).toHaveBeenCalledOnce();
+    save.mockRestore();
+  });
 });
