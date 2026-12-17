@@ -34,6 +34,8 @@ Documentación del ERP interno de RRHH sobre Odoo 18 Community, con desarrollos 
 
 Al agregar un módulo nuevo de Odoo (ej. Nómina), seguir `docs/guia-manual-por-modulo.md`: un archivo de contenido nuevo, capturas de producción con `scripts/capture/` (solo lectura, enmascarado de datos personales) y no tocar sidebar/búsqueda/breadcrumbs (se derivan solos, ver más abajo). Las dudas para RH van a `docs/revision-final-rh.md`, nunca al manual publicado.
 
+**Vigiliner en curso (desde 2026-12-17):** se rehace igual que Odoo, como familia con un manual por módulo (Monitoreo, Taller Mecánico, Trámites Vehiculares, Combustible y Administración de la plataforma). Plan y reglas en `docs/plan-vigiliner.md`. Capturas con `--app vigiliner`; lo propio de Vigiliner vive en `scripts/capture/vigiliner/` (guard de Supabase, lista de datos a enmascarar y pantallas). En Vigiliner un comando remoto actúa sobre un vehículo en circulación: el guard bloquea todo POST a la app y todas las Edge Functions, sin excepción.
+
 ## Comandos
 
 - `npm start` / `npx ng serve` — servidor de desarrollo (`http://localhost:4200`, recarga en caliente).
@@ -65,7 +67,7 @@ Para no reintroducir issues:
 - Sin ternarios anidados y con complejidad cognitiva ≤ 15 por función: extraer funciones con nombre.
 - `replaceAll` para textos fijos, `.at(-1)`, `Number.parseFloat`, `String.raw` en expresiones regulares con `\`, y `reduce` con valor inicial.
 - Etiquetas nativas antes que `role` (`<section>`, `<fieldset>`). Un `<fieldset>` necesita `min-w-0` para comportarse como un `<div>`.
-- `scripts/capture/mask.mjs` es la barrera de privacidad de las capturas: `collectPeople`, `maskInPage` y `findRealData` corren **dentro del navegador**, así que solo pueden usar su argumento y sus propias funciones internas. Cualquier cambio ahí se compara contra la versión anterior con datos inventados antes de capturar producción.
+- `scripts/capture/mask.mjs` es la barrera de privacidad de las capturas: `collectPeople`, `maskInPage` y `findRealData` corren **dentro del navegador** (igual que `collectVigiliner`), así que solo pueden usar su argumento y sus propias funciones internas. Cualquier cambio ahí se compara contra la versión anterior con datos inventados antes de capturar producción; `scripts/capture/mask.test.mjs` las corre en una página simulada (jsdom) igual que Playwright.
 
 ## Arquitectura de la Academy (esta app)
 

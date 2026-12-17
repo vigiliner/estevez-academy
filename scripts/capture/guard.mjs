@@ -102,30 +102,39 @@ export function decide({ method, url, postData, phase }) {
 }
 
 /**
- * Installs the guard on a Playwright browser context, before any page is opened. Only requests to
- * `odooOrigin` are inspected; other origins (fonts, CDNs) are aborted when they are not GET.
+ * Installs a guard on a Playwright browser context, before any page is opened. `decide` gets
+ * `{ method, url, postData, phase }` for every request and returns `{ allow, what, quiet? }`.
+ * A `quiet` block is still aborted and logged, but it does not fail the capture: it is a request
+ * the screen sends on its own when it opens (never one we asked for), and it never leaves.
  */
-export async function installGuard(context, { odooOrigin, log }) {
-  const state = { phase: 'login', blocked: [], allowed: 0 };
+export async function guardContext(context, { decide: decideRequest, log }) {
+  const state = { phase: 'login', blocked: [], quiet: 0, allowed: 0 };
 
   await context.route('**/*', async (route) => {
     const request = route.request();
     const url = request.url();
     if (url.startsWith('data:') || url.startsWith('blob:')) return route.continue();
 
-    const sameOrigin = new URL(url).origin === odooOrigin;
-    const verdict = sameOrigin
-      ? decide({ method: request.method(), url, postData: request.postData(), phase: state.phase })
-      : { allow: request.method() === 'GET', what: `${request.method()} ${new URL(url).origin}` };
+    const verdict = decideRequest({
+      method: request.method(),
+      url,
+      postData: request.postData(),
+      phase: state.phase,
+    });
 
     if (verdict.allow) {
       state.allowed++;
-      if (state.phase === 'locked' && request.method() === 'POST')
+      if (state.phase === 'locked' && request.method() !== 'GET')
         log(`  permitido  ${verdict.what}`);
       return route.continue();
     }
-    state.blocked.push(verdict.what);
-    log(`  BLOQUEADO  ${verdict.what}`);
+    if (verdict.quiet) {
+      state.quiet++;
+      log(`  BLOQUEADO (lo pide la pantalla sola, no se envía)  ${verdict.what}`);
+    } else {
+      state.blocked.push(verdict.what);
+      log(`  BLOQUEADO  ${verdict.what}`);
+    }
     return route.abort('blockedbyclient');
   });
 
@@ -142,6 +151,23 @@ export async function installGuard(context, { odooOrigin, log }) {
       state.blocked.length = 0;
     },
   };
+}
+
+/**
+ * The Odoo guard. Only requests to `odooOrigin` are inspected; other origins (fonts, CDNs) are
+ * aborted when they are not GET.
+ */
+export async function installGuard(context, { odooOrigin, log }) {
+  return guardContext(context, {
+    log,
+    decide: (request) =>
+      new URL(request.url).origin === odooOrigin
+        ? decide(request)
+        : {
+            allow: request.method === 'GET',
+            what: `${request.method} ${new URL(request.url).origin}`,
+          },
+  });
 }
 
 /**

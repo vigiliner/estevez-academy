@@ -55,6 +55,17 @@ Esta guía resume cómo se hizo **Tiempo personal**, que es el piloto aprobado. 
 6. **Imágenes que faltan.** Se marcan con `pendingScreenshots: true` y se muestran como un aviso compacto, "Captura en preparación". Se toman en Laboratorio o con un usuario de pruebas, nunca con acciones en producción.
 7. **Limpieza.** Borrar las JPG viejas que ya no use ningún manual. Una captura por pantalla: no repetir la misma pantalla en PC y en celular.
 
+### Vigiliner
+
+Mismos pasos y mismas reglas, con `--app vigiliner` y la variable `VIGILINER_URL` (detalle en `plan-vigiliner.md`):
+
+- **Hallazgos:** leer el código y las specs del repo `new-vigiliner`, rama `origin/main`. No hay MCP.
+- **Pantallas:** van en `scripts/capture/vigiliner/shots.mjs`.
+  - `find` usa `{ table, filter }`: un filtro de Supabase, por ejemplo `deleted_at=is.null`.
+  - `storage` fija vistas guardadas en el navegador, para no hacer clic en interruptores.
+  - `blur: MAP` desenfoca el mapa.
+- **Guard:** `READ_RPCS` en `scripts/capture/vigiliner/guard.mjs` lista las únicas funciones POST permitidas. Antes de agregar una, comprobar en las migraciones que es STABLE o IMMUTABLE.
+
 ## 3. Calidad visual (ya resuelta en los componentes compartidos)
 
 Todo esto ya está en `screenshot-frame`, `screenshot-block`, `image-lightbox` y `doc-table`, así que cada módulo nuevo lo hereda:

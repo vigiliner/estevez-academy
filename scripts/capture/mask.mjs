@@ -3,7 +3,11 @@
 // through the write guard), kept only in the page's memory and never sent back to Node, written
 // to disk or printed. What comes back are counts and positions, never a name.
 //
+// The same barriers serve Vigiliner (./vigiliner/collect.mjs loads its own list into the page).
+//
 // Barriers, in order (any failure stops the capture):
+//  0. Identifiers that are not people (only when the list brings them: Vigiliner's companies,
+//     plates, unit numbers, IMEI, ICCID…) → a fictitious one of the same kind.
 //  1. Real full names → fictitious full names, the same fake for the same person in a screenshot.
 //  2. Loose name words (a first name or surname alone) → fictitious first names.
 //  3. Patterns: emails, RFC, CURP, NSS, CLABE, phones (and money when asked).
@@ -163,6 +167,7 @@ function maskInPage({
   money,
   blank,
   interfaceText,
+  extraImages,
 }) {
   const loadedStore = () => {
     if (!window.__academyMask) throw new Error('Falta cargar la lista de personas (loadPeople).');
@@ -219,6 +224,11 @@ function maskInPage({
   };
   const peopleRe = buildPeopleRe();
   const squash = (s) => store.plain(s).replace(/\s+/g, ' ').trim();
+  // Barrier 0: each identifier already comes with its fictitious twin, chosen inside the page.
+  const ids = store.ids ?? [];
+  const fakeById = new Map(ids.map(([real, fake]) => [squash(real), fake]));
+  const longestFirst = ids.map(([real]) => real).sort((a, b) => b.length - a.length);
+  const idRe = ids.length ? wordRe(alternation(longestFirst)) : null;
   const fullNames = new Set(store.names.map(squash));
   const moneyPatterns = () => (money ? [[/\$\s?[\d,]+(\.\d+)?/g, () => fakeValues.money]] : []);
   const patterns = [
@@ -239,8 +249,11 @@ function maskInPage({
       return fake(match);
     });
   const fakePerson = (m) => (fullNames.has(squash(m)) ? fakeFull(m) : fakeWord(m));
+  const fakeId = (m) => fakeById.get(squash(m)) ?? m;
   const clean = (text) => {
-    let out = peopleRe ? replaceCounting(text, peopleRe, fakePerson) : text;
+    // Identifiers first: a company named after a family ("Transportes Pérez") goes whole.
+    let out = idRe ? replaceCounting(text, idRe, fakeId) : text;
+    out = peopleRe ? replaceCounting(out, peopleRe, fakePerson) : out;
     for (const [re, fake] of patterns) out = replaceCounting(out, re, fake);
     return out;
   };
@@ -399,6 +412,7 @@ function maskInPage({
     // photo just taken by the camera arrives as a data: URL.
     /hr\.attendance|hr\.employee\.faces|check_in_photo|check_out_photo|[?&]field=photo|\/photo\b/,
     /data:image\/(jpeg|png|webp);base64/,
+    ...extraImages.map((source) => new RegExp(source)),
   ];
   const isPersonImage = (url) => PERSON_IMAGES.some((re) => re.test(url));
   const maskImages = () => {
@@ -433,22 +447,29 @@ function maskInPage({
   return { ...count, unmaskable: countUnmaskable() };
 }
 
-/**
- * Masks the current page. `options.money` also blanks amounts with `$`. Returns
- * `{ replaced, images, unmaskable }` (counts only).
- */
-export async function maskPage(page, options = {}) {
-  return page.evaluate(maskInPage, {
+/** The argument of `maskInPage` (exported for the tests, which run it in a simulated page). */
+export function maskArguments(options = {}) {
+  return {
     fakePeople: FAKE_PEOPLE,
     fakeFirst: FAKE_FIRST_NAMES,
     fakeValues: { ...FAKE_VALUES, email: undefined, emailExample: FAKE_VALUES.email(0) },
     fieldFakes: FIELD_FAKES,
-    textFakes: TEXT_FAKES,
+    textFakes: { ...TEXT_FAKES, ...options.textFakes },
     money: !!options.money,
     blank: options.blank ?? null,
     extraFields: options.extraFields ?? {},
-    interfaceText: INTERFACE_TEXT,
-  });
+    interfaceText: options.interfaceText ?? INTERFACE_TEXT,
+    extraImages: options.extraImages ?? [],
+  };
+}
+
+/**
+ * Masks the current page. `options.money` also blanks amounts with `$`. Other apps pass their own
+ * `interfaceText` (CSS of labels and headers) and `extraImages` (regex sources of photo URLs).
+ * Returns `{ replaced, images, unmaskable }` (counts only).
+ */
+export async function maskPage(page, options = {}) {
+  return page.evaluate(maskInPage, maskArguments(options));
 }
 
 /** The final search for real data. Runs in the browser, like `maskInPage`. */
@@ -509,6 +530,8 @@ function findRealData({ fakeWords, ourTexts, interfaceText }) {
     .filter((n) => !inOurText(n));
   const looseWords = store.tokens.map(plain).filter((w) => !ours.has(w) && !inOurText(w));
   const emails = store.emails.map(plain);
+  const squash = (s) => plain(s).replace(/\s+/g, ' ').trim();
+  const idWords = (store.ids ?? []).map(([real]) => squash(real)).filter((w) => !inOurText(w));
 
   // The fictitious CURP of fake-data.mjs has a valid shape: it is ours, not a leak.
   const CURP = /\b(?!xexx010101hnexxxa4\b)[a-z][aeioux][a-z]{2}\d{6}[hm][a-z]{5}[a-z0-9]\d\b/;
@@ -518,6 +541,7 @@ function findRealData({ fakeWords, ourTexts, interfaceText }) {
   ];
   // The kind of hit only (never the word), so a discarded capture can be diagnosed safely.
   const kindOf = (text) => {
+    if (idWords.some((w) => isWordIn(text, w))) return 'identificador (empresa, placa, IMEI…)';
     if (nameWords.some((w) => isWordIn(text, w))) return 'nombre completo';
     const loose = looseWords.find((w) => isWordIn(text, w));
     if (loose !== undefined) return `palabra de nombre (${loose.length} letras)`;
@@ -542,7 +566,12 @@ function findRealData({ fakeWords, ourTexts, interfaceText }) {
  * name, name word, email or ID pattern left. Returns `{ hits, where }` — `where` lists CSS-ish
  * locations of the hits, never the words.
  */
-export async function verifyPage(page) {
+export async function verifyPage(page, options = {}) {
+  return page.evaluate(findRealData, verifyArguments(options));
+}
+
+/** The argument of `findRealData` (exported for the tests). */
+export function verifyArguments(options = {}) {
   // Words of the fictitious people are the ones we put on purpose: never count them as a leak.
   const fakeWords = [...new Set(FAKE_PEOPLE.flatMap((name) => name.split(' ')))];
   // Every text we put on screen on purpose (fictitious names, fields, acta excerpts, emails…).
@@ -550,8 +579,12 @@ export async function verifyPage(page) {
     ...FAKE_PEOPLE,
     ...Object.values(FIELD_FAKES),
     ...Object.values(TEXT_FAKES),
+    ...Object.values(options.textFakes ?? {}),
     ...Object.values(FAKE_VALUES).filter((v) => typeof v === 'string'),
     FAKE_VALUES.email(0),
   ];
-  return page.evaluate(findRealData, { fakeWords, ourTexts, interfaceText: INTERFACE_TEXT });
+  return { fakeWords, ourTexts, interfaceText: options.interfaceText ?? INTERFACE_TEXT };
 }
+
+/** Exported only so the tests can run them in a simulated page, exactly as Playwright does. */
+export { collectPeople, findRealData, maskInPage };

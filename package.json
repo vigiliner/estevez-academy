@@ -12,7 +12,7 @@
     "check:images": "node scripts/check-screenshots.mjs",
     "fix:image-sizes": "node scripts/fix-screenshot-sizes.mjs",
     "capture": "node scripts/capture/capture.mjs",
-    "test:capture": "node --test scripts/capture/*.test.mjs"
+    "test:capture": "node --test scripts/capture/*.test.mjs scripts/capture/vigiliner/*.test.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.2",
