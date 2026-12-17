@@ -56,4 +56,29 @@ describe('BreadcrumbService', () => {
     expect(labels().slice(-2)).toEqual([page, 'Dar de alta']);
     expect(labels().filter((label) => label === page)).toHaveLength(1);
   });
+
+  it('names a family, a standalone product and an unknown one', async () => {
+    await router.navigateByUrl('/productos/odoo-erp');
+    expect(labels()).toEqual(['Academy', 'Odoo ERP']);
+    await router.navigateByUrl('/productos/vigiliner');
+    expect(labels()).toEqual(['Academy', 'Vigiliner']);
+    await router.navigateByUrl('/productos/no-existe');
+    expect(labels()).toEqual(['Academy', 'no-existe']);
+  });
+
+  it('shows the group and the section when the group is not the page itself', async () => {
+    await router.navigateByUrl('/productos/vigiliner');
+    const sidebar = TestBed.inject(SidebarService);
+    const children = [
+      { label: 'Qué es', routerLink: ['/productos', 'vigiliner'], fragment: 'que-es' },
+      { label: 'Alcance', routerLink: ['/productos', 'vigiliner'], fragment: 'alcance' },
+    ];
+    sidebar.setItems([{ label: 'Sin hijos' }, { label: 'Documentación', children }]);
+    sidebar.setActiveFragment('alcance');
+    expect(labels()).toEqual(['Academy', 'Vigiliner', 'Documentación', 'Alcance']);
+    // The group has no page of its own: it leads to its first section.
+    expect(breadcrumbs.crumbs().at(-2)?.fragment).toBe('que-es');
+    sidebar.setActiveFragment('desconocida');
+    expect(labels()).toEqual(['Academy', 'Vigiliner']);
+  });
 });
