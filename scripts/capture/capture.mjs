@@ -203,6 +203,8 @@ async function openScreen(page, shot, session) {
     }, shot.storage);
   }
   const url = await resolveUrl(page, shot, session);
+  // Vigiliner: fleet, map and role of the demonstration (see vigiliner/demo.mjs).
+  await APP.beforeScreen?.(page, shot, session);
   // Company figures (headcount, turnover…) are not personal, but the site is public: the answer
   // of this READ method is replaced by fictitious figures before the page sees it.
   if (shot.fakeData) await APP.fakeData(page, shot.fakeData, log);

@@ -167,7 +167,8 @@ const KIND_BADGE_CLASSES: Record<SearchResultKind, string> = {
                           </span>
                         } @else {
                           <span
-                            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#714B67] to-[#017E84] text-white"
+                            [attr.data-family]="guide.familySlug"
+                            class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-(--family-from) to-(--family-to) text-white"
                           >
                             <svg
                               class="h-3.5 w-3.5"

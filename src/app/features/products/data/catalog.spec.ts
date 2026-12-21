@@ -15,23 +15,25 @@ describe('Product catalog', () => {
     service = TestBed.inject(ProductsService);
   });
 
-  it('shows Odoo ERP as a single family entry holding every Odoo module', () => {
+  it('shows each family as a single entry holding every one of its modules', () => {
     const catalog = service.catalog();
     const families = catalog.filter((entry) => entry.kind === 'family');
 
-    expect(families.map((entry) => entry.slug)).toEqual(['odoo-erp']);
-    const odoo = families[0];
-    expect(odoo.kind === 'family' && odoo.modules.map((module) => module.slug)).toEqual(
-      service
-        .allProducts()
-        .filter((p) => p.familySlug === 'odoo-erp')
-        .map((p) => p.slug),
-    );
+    expect(families.map((entry) => entry.slug)).toEqual(['vigiliner', 'odoo-erp']);
+    for (const entry of families) {
+      expect(entry.kind === 'family' && entry.modules.map((module) => module.slug)).toEqual(
+        service
+          .allProducts()
+          .filter((p) => p.familySlug === entry.slug)
+          .map((p) => p.slug),
+      );
+    }
+    expect(catalog.some((entry) => entry.slug === 'vigiliner-monitoreo')).toBe(false);
     expect(catalog.some((entry) => entry.slug === 'odoo-empleados')).toBe(false);
   });
 
   it('gives every family module a short name, summary, icon and journey stage', () => {
-    for (const module of service.modulesOf('odoo-erp')) {
+    for (const module of service.allProducts().filter((product) => product.familySlug)) {
       expect(module.moduleName, module.slug).toBeTruthy();
       expect(module.moduleSummary, module.slug).toBeTruthy();
       expect(module.moduleIcon, module.slug).toBeTruthy();
@@ -75,7 +77,7 @@ describe('Product catalog', () => {
 
     // Taking turns: the first guides come from different products (none takes over the ribbon).
     expect(new Set(products.slice(0, 3)).size).toBe(3);
-    expect(products).toContain('vigiliner');
+    expect(products).toContain('vigiliner-monitoreo');
     expect(products.some((slug) => slug.startsWith('odoo-'))).toBe(true);
     expect(guides.every((guide) => !!guide.iconPath || !!guide.iconUrl)).toBe(true);
   });
@@ -116,7 +118,16 @@ describe('Product catalog', () => {
       current.slug,
     ]);
     expect(switcher.items.every((item) => !!item.iconPath)).toBe(true);
-    expect(buildModuleSwitcher(service.findBySlug('vigiliner')!, [], 'detail')).toBeUndefined();
+    const alone = { ...current, familySlug: undefined };
+    expect(buildModuleSwitcher(alone, modules, 'detail')).toBeUndefined();
+  });
+
+  it('tells a chapter of the story in every module of a family with a cover', () => {
+    for (const module of service.modulesOf('vigiliner')) {
+      expect(module.moduleStory?.time, module.slug).toMatch(/^\d\d:\d\d$/);
+      expect(module.moduleStory?.title, module.slug).toBeTruthy();
+      expect(module.moduleStory?.text, module.slug).toBeTruthy();
+    }
   });
 
   it('tracks reading progress over every documentation and manual section of a module', () => {

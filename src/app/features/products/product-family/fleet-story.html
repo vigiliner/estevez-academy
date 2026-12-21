@@ -1,0 +1,156 @@
+<section class="mx-auto max-w-6xl px-4 pt-5" aria-labelledby="historia-heading">
+  <h2 id="historia-heading" class="text-xl font-semibold text-heading">
+    {{ family().journeyTitle }}
+  </h2>
+  <p class="mt-1 text-sm text-body">{{ family().journeyIntro }}</p>
+
+  <!-- A night map in both themes, like the live map of Vigiliner: its colors are its own. -->
+  <div
+    class="isolate mt-4 overflow-hidden rounded-2xl border border-[#1f3354] bg-[#0b1830] text-white shadow-lg"
+  >
+    <svg
+      class="block overflow-visible h-44 w-full sm:h-64 lg:h-72 [@media(max-height:820px)]:lg:h-56"
+      viewBox="0 0 1200 400"
+      preserveAspectRatio="xMidYMid meet"
+      fill="none"
+      aria-hidden="true"
+      [style.--traffic]="playing() ? 'running' : 'paused'"
+    >
+      <g fill="#0f2742">
+        <path d="M 0 0 H 300 L 318 70 H 0 Z" />
+        <path d="M 560 0 H 772 L 778 70 H 550 Z" />
+        <path d="M 800 400 L 792 300 L 1012 292 V 400 Z" />
+        <path d="M 118 356 L 330 352 L 342 400 H 118 Z" />
+      </g>
+      <path
+        fill="#0a2f3d"
+        d="M 350 260 C 400 230 470 250 480 300 S 420 350 370 330 S 320 280 350 260 Z"
+      />
+      <g stroke="#1b3557" stroke-width="3">
+        @for (street of streets; track street) {
+          <path [attr.d]="street" />
+        }
+      </g>
+      @for (vehicle of traffic; track $index) {
+        <circle
+          r="5"
+          class="fleet-traffic"
+          fill="#5ea2ff"
+          fill-opacity="0.75"
+          [style.offset-path]="pathOf(vehicle.road)"
+          [style.offset-distance]="vehicle.at"
+          [style.--from]="vehicle.from"
+          [style.--to]="vehicle.to"
+          [style.--trip]="vehicle.trip"
+        />
+      }
+
+      <path [attr.d]="road" stroke="#27436d" stroke-width="14" stroke-linecap="round" />
+      <path
+        class="fleet-road-done"
+        [attr.d]="road"
+        pathLength="100"
+        stroke="#22d3ee"
+        stroke-width="6"
+        stroke-dasharray="100"
+        [style.stroke-dashoffset]="100 - distance()"
+      />
+
+      @for (stop of stops(); track stop.slug) {
+        <g
+          style="offset-rotate: 0deg"
+          [style.offset-path]="pathOf(road)"
+          [style.offset-distance]="stop.distance + '%'"
+        >
+          <g transform="translate(0 -52)">
+            <g
+              class="transition-[fill] duration-500"
+              [attr.fill]="$index <= index() ? '#5b3fd6' : '#334b73'"
+            >
+              <path d="M -10 19 L 0 34 L 10 19 Z" />
+              <circle r="24" stroke="#0b1830" stroke-width="3" />
+            </g>
+            <path
+              transform="translate(-13 -13) scale(1.08)"
+              stroke="#ffffff"
+              stroke-width="1.6"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              [attr.d]="stop.iconPath"
+            />
+          </g>
+        </g>
+      }
+
+      <g
+        class="fleet-unit"
+        [style.offset-path]="pathOf(road)"
+        [style.offset-distance]="distance() + '%'"
+      >
+        <circle r="27" fill="#22d3ee" fill-opacity="0.18" />
+        <rect x="-20" y="-9" width="25" height="18" rx="2.5" fill="#ffffff" />
+        <rect x="7" y="-8" width="13" height="16" rx="3.5" fill="#22d3ee" />
+        <rect x="13" y="-6" width="4" height="12" rx="1.5" fill="#0b1830" />
+      </g>
+    </svg>
+
+    <div class="relative border-t border-[#1f3354] bg-[#0f1f3a] p-4 sm:p-5">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+        <!-- min-h: the chapters differ in length and the page must not jump between them. -->
+        <div class="min-h-36 sm:min-h-24" [attr.aria-live]="playing() ? 'off' : 'polite'">
+          @for (stop of [current()]; track stop.slug) {
+            <div class="fleet-chapter">
+              <p class="text-sm text-[#b9c9e2]">
+                <span class="font-semibold text-[#67e8f9] tabular-nums">{{ stop.time }}</span>
+                · {{ stop.name }}
+              </p>
+              <h3 class="mt-0.5 font-display text-lg font-semibold">{{ stop.title }}</h3>
+              <p class="mt-1 max-w-2xl text-sm leading-relaxed text-[#d5e0f0]">{{ stop.text }}</p>
+            </div>
+          }
+        </div>
+        <div class="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            (click)="togglePlay()"
+            class="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#5b7bb0] px-3.5 text-sm font-medium transition-colors hover:bg-[#1b3557] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+              <path [attr.d]="playing() ? 'M5 3h4v14H5zM11 3h4v14h-4z' : 'M5 3.2v13.6L16.5 10z'" />
+            </svg>
+            {{ playLabel() }}
+          </button>
+          <a
+            [routerLink]="['/productos', current().slug]"
+            class="inline-flex min-h-11 items-center rounded-lg bg-white px-3.5 text-sm font-semibold text-[#0b1830] transition-colors hover:bg-[#dbe8ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0f1f3a]"
+          >
+            Ir a {{ current().name }}
+          </a>
+        </div>
+      </div>
+
+      <ol class="mt-4 grid grid-cols-5 gap-1.5 sm:gap-2" aria-label="Paradas de la historia">
+        @for (stop of stops(); track stop.slug) {
+          <li class="min-w-0">
+            <button
+              type="button"
+              (click)="goTo($index)"
+              [attr.aria-current]="$index === index() ? 'step' : null"
+              class="group flex min-h-11 w-full cursor-pointer flex-col justify-start gap-1.5 rounded-md pt-2 text-left text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
+              [class]="$index === index() ? 'text-white' : 'text-[#b9c9e2] hover:text-white'"
+            >
+              <span
+                class="h-1.5 w-full rounded-full transition-colors duration-300"
+                [class]="
+                  $index <= index() ? 'bg-[#22d3ee]' : 'bg-[#27436d] group-hover:bg-[#3b5785]'
+                "
+              ></span>
+              <span class="tabular-nums sm:sr-only">{{ stop.time }}</span>
+              <span class="sr-only truncate sm:not-sr-only sm:truncate">{{ stop.name }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+    </div>
+  </div>
+</section>

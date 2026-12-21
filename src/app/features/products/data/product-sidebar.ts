@@ -185,6 +185,7 @@ export function buildModuleSwitcher(
   }
   return {
     label: 'Módulos del recorrido',
+    familySlug: product.familySlug,
     items: modules.map((module, index) => ({
       label: `Etapa ${index + 1}: ${module.moduleName ?? module.name}`,
       routerLink:

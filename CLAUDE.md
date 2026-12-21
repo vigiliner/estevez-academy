@@ -21,7 +21,7 @@ Estado MVP de Vigiliner (a la fecha del último relevamiento):
 - Completo: auth, dashboard, mapa, unidades, conductores, usuarios/roles, geocercas (editor de polígonos), incidencias/alertas, reportes, panel super admin.
 - Parcial: soporte multi-empresa y empresa operadora.
 
-`slug: 'vigiliner'`, `status: 'disponible'`.
+Es una familia (`familySlug: 'vigiliner'`) con cinco módulos: `vigiliner-monitoreo` (contenido todavía de la versión anterior) y cuatro en `proximamente` (`content/vigiliner-proximos.ts`). Su portada animada es `product-family/fleet-story`: cada módulo cuenta un capítulo (`moduleStory`).
 
 ### Odoo ERP (Estevez.Jor)
 
@@ -117,6 +117,7 @@ La plataforma tiene un toggle de tema claro/oscuro global (icono en el navbar, s
   - `border-border` / `border-border-subtle` — bordes por defecto / divisores sutiles
   - `text-heading` / `text-body` / `text-muted` / `text-subtle` / `text-faint` — jerarquía de texto, de más a menos prominente
   - `text-accent` / `bg-accent-muted` — links y estado activo / fondo de item activo
+  - `from-(--family-from) to-(--family-to)` — colores de la familia del producto (iconos y recorrido); el elemento que los usa, o uno que lo contenga, lleva `[attr.data-family]`. Se definen en `styles.css`.
   - Los badges de estado (`product.model.ts`, `search.ts`) y el resaltado de búsqueda (`highlight.pipe.ts`) sí usan `dark:` explícito porque son colores semánticos por tipo (verde/ámbar/azul/morado), no neutros de la interfaz — y ya están centralizados en una única constante cada uno, así que no hace falta tokenizarlos.
   - Un componente nuevo que use estas clases semánticas ya soporta ambos temas automáticamente, sin necesitar `dark:` en el template.
 

@@ -5,6 +5,7 @@ import { PageHero } from '../../../shared/ui/page-hero/page-hero';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
 import { buildProductListSidebarItems } from '../data/product-sidebar';
 import { ProductsService } from '../data/products.service';
+import { FleetStory } from './fleet-story';
 import { ModuleCard } from './module-card';
 
 /**
@@ -14,7 +15,7 @@ import { ModuleCard } from './module-card';
  */
 @Component({
   selector: 'app-product-family',
-  imports: [ModuleCard, ProductNotFound, PageHero, RouterLink],
+  imports: [FleetStory, ModuleCard, ProductNotFound, PageHero, RouterLink],
   templateUrl: './product-family.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

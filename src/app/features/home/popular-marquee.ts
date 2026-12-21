@@ -146,7 +146,8 @@ const TOUCH_RESUME_MS = 2500;
           </span>
         } @else if (guide.iconPath) {
           <span
-            class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#714B67] to-[#017E84] text-white shadow-sm transition-transform duration-200 group-hover:scale-115 motion-reduce:group-hover:scale-100"
+            [attr.data-family]="guide.familySlug"
+            class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-(--family-from) to-(--family-to) text-white shadow-sm transition-transform duration-200 group-hover:scale-115 motion-reduce:group-hover:scale-100"
           >
             <svg
               class="h-3 w-3"

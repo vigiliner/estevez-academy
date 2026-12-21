@@ -165,7 +165,24 @@ export interface ManualGuide {
 }
 
 /** Icono de un módulo dentro de su familia (ver `MODULE_ICON_PATHS`). */
-export type ModuleIcon = 'user-plus' | 'identification' | 'clock' | 'calendar';
+export type ModuleIcon =
+  | 'user-plus'
+  | 'identification'
+  | 'clock'
+  | 'calendar'
+  | 'map-pin'
+  | 'wrench'
+  | 'document'
+  | 'fuel'
+  | 'shield';
+
+/** Un capítulo de la historia que cuenta la portada de la familia (ver `ProductFamily.cover`). */
+export interface ModuleStory {
+  /** Hora del día en la historia, p. ej. "11:20". */
+  readonly time: string;
+  readonly title: string;
+  readonly text: string;
+}
 
 /**
  * Agrupa varios productos (módulos) bajo una sola tarjeta del catálogo, p. ej. "Odoo ERP", que
@@ -177,6 +194,13 @@ export interface ProductFamily {
   readonly shortDescription: string;
   /** Texto corto bajo el título en la página de la familia (versión, plataforma…). */
   readonly tagline?: string;
+  /** Título y texto del recorrido por los módulos en la página de la familia. */
+  readonly journeyTitle?: string;
+  readonly journeyIntro?: string;
+  /** Cómo se llama el recorrido dentro de una frase: "Etapa 2 de 4 del …". */
+  readonly journeyName?: string;
+  /** Portada animada de la familia; sin ella, su página abre directo con las tarjetas. */
+  readonly cover?: 'fleet';
   /** Color de marca (hex): filo de la tarjeta y acentos de la familia. */
   readonly brandColor?: string;
   /** Qué es, en pocas palabras, para el sidebar del inicio (p. ej. "Recursos Humanos"). */
@@ -205,8 +229,9 @@ export interface Product {
   readonly kicker?: string;
   /** Icono cuadrado (sin texto) para espacios pequeños como el sidebar. */
   readonly iconUrl?: string;
-  /** Etapa del recorrido del colaborador que cubre el módulo (p. ej. "Contratación"). */
+  /** Etapa del recorrido de su familia que cubre el módulo (p. ej. "Contratación"). */
   readonly moduleStage?: string;
+  readonly moduleStory?: ModuleStory;
   readonly status: ProductStatus;
   readonly statusLabel?: string;
   readonly logoUrl?: string;
@@ -235,6 +260,8 @@ export interface FeaturedGuide {
   readonly iconPath?: string;
   /** Imagen del icono del producto, cuando no es un módulo con icono propio (p. ej. Vigiliner). */
   readonly iconUrl?: string;
+  /** Familia del módulo: pone sus colores al icono. */
+  readonly familySlug?: string;
 }
 
 /** Entrada de primer nivel del catálogo: un producto suelto o una familia con sus módulos. */
@@ -249,6 +276,15 @@ export type CatalogEntry =
 
 /** Paths SVG (Heroicons outline, 24×24) por icono de módulo. */
 export const MODULE_ICON_PATHS: Record<ModuleIcon, string> = {
+  'map-pin':
+    'M15 10.5a3 3 0 11-6 0 3 3 0 016 0zM19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z',
+  wrench:
+    'M21.75 6.75a4.5 4.5 0 01-4.884 4.484c-1.076-.091-2.264.071-2.95.904l-7.152 8.684a2.548 2.548 0 11-3.586-3.586l8.684-7.152c.833-.686.995-1.874.904-2.95a4.5 4.5 0 016.336-4.486l-3.276 3.276a3.004 3.004 0 002.25 2.25l3.276-3.276c.256.565.398 1.192.398 1.852zM4.867 19.125h.008v.008h-.008v-.008z',
+  document:
+    'M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z',
+  fuel: 'M4.5 20.25v-15A1.5 1.5 0 016 3.75h6a1.5 1.5 0 011.5 1.5v15M3 20.25h12M7.5 6.75h3v3h-3v-3zM13.5 12H15a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 003 0V9l-3-3',
+  shield:
+    'M9 12.75L11.25 15 15 9.75m-3-7.036A11.959 11.959 0 013.598 6 11.99 11.99 0 003 9.749c0 5.592 3.824 10.29 9 11.623 5.176-1.332 9-6.03 9-11.622 0-1.31-.21-2.571-.598-3.751h-.152c-3.196 0-6.1-1.248-8.25-3.285z',
   'user-plus':
     'M18 7.5v3m0 0v3m0-3h3m-3 0h-3m-2.25-4.125a3.375 3.375 0 11-6.75 0 3.375 3.375 0 016.75 0zM3 19.235v-.11a6.375 6.375 0 0112.75 0v.109A12.318 12.318 0 019.374 21c-2.331 0-4.512-.645-6.374-1.766z',
   identification:

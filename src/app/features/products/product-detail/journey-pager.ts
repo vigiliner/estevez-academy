@@ -22,11 +22,13 @@ interface PagerLink {
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav
+      [attr.data-family]="family().slug"
       class="mt-14 mb-12 border-t border-border pt-8"
       [attr.aria-label]="'Recorrido de ' + family().name"
     >
       <p class="text-sm font-medium text-muted">
-        Etapa {{ position() }} de {{ modules().length }} del recorrido del colaborador
+        Etapa {{ position() }} de {{ modules().length }} del
+        {{ family().journeyName ?? 'recorrido' }}
       </p>
       <ol class="mt-3 flex gap-1.5" aria-hidden="true">
         @for (module of modules(); track module.slug) {
@@ -34,9 +36,9 @@ interface PagerLink {
             class="h-1.5 flex-1 rounded-full"
             [class]="
               $index + 1 === position()
-                ? 'bg-linear-to-r from-[#714B67] to-[#017E84]'
+                ? 'bg-linear-to-r from-(--family-from) to-(--family-to)'
                 : $index + 1 < position()
-                  ? 'bg-[#714B67]/35 dark:bg-[#b48aa8]/40'
+                  ? 'bg-(--family-from)/35 dark:bg-(--family-soft)/40'
                   : 'bg-border'
             "
           ></li>
@@ -52,7 +54,7 @@ interface PagerLink {
             [class.text-right]="link.direction === 'next'"
           >
             <span
-              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-[#714B67] to-[#017E84] text-white shadow-sm transition-transform duration-200 motion-safe:group-hover:scale-105"
+              class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-linear-to-br from-(--family-from) to-(--family-to) text-white shadow-sm transition-transform duration-200 motion-safe:group-hover:scale-105"
               aria-hidden="true"
             >
               <svg

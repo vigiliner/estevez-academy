@@ -56,6 +56,13 @@ Producción cambió desde que se escribió el guard (el 2026-12-17). Revisado co
 2. **Direcciones y coordenadas.** Desde hoy «Detalle de paradas» muestra la dirección de cada parada. El enmascarado todavía no cubre direcciones ni coordenadas en texto: hay que agregarlo, con su prueba, antes de capturar.
 3. **El panel de empresa (`/app`) no abre con un Super Admin**, que es enviado a `/super`. Los manuales por rol necesitan un usuario de cada rol: Admin de empresa, Monitorista y Consulta.
 
+4. **Las pantallas por rol ya no necesitan otros usuarios.** Vigiliner pregunta el rol al abrir; el capturador cambia esa respuesta solo en su navegador (`role` en `shots.mjs`). El menú y los botones son los reales de cada rol, pero los datos no pasan por sus permisos: en la revisión final, alguien con cada rol confirma que ve lo mismo.
+
+## Preguntas para el responsable de operación
+
+1. **Alertas:** la pantalla existe, pero en el código no se encontró nada que las genere. ¿Se usan hoy? Mientras no se confirme, el manual no las describe como una función activa.
+2. **Geocercas y Monitorista:** el código le deja crear y editar geocercas, aunque un comentario del menú dice «solo lectura». ¿Cuál es la regla correcta?
+
 ## Pantallas por módulo
 
 | Módulo                          | Pantallas | Cuáles                                                                                                                                                                                         |
@@ -86,7 +93,12 @@ Cada módulo sigue el mismo ciclo que Odoo: explorar → verificar contra el có
    - [x] Volver a revisar `READ_RPCS` contra las migraciones nuevas.
    - [x] SonarQube.
    - [x] Corrida de prueba de una pantalla en producción (`/super/settings/unit-types`).
-1. **Piloto Monitoreo.** Convierte Vigiliner en familia, reescribe su contenido con capturas y estrena el efecto wow. Se revisa con el usuario antes de seguir.
+1. **Piloto Monitoreo.** Se revisa con el usuario antes de seguir.
+   - [x] Vigiliner como familia, con los colores de cada familia en un solo lugar (`data-family`).
+   - [x] Portada viva con «La historia de una unidad» (`fleet-story`).
+   - [x] Capa de demostración para las capturas: flota, mapa y roles (`scripts/capture/vigiliner/demo.mjs`).
+   - [ ] Reescribir Monitoreo por rol contra producción, con sus capturas finales.
+   - [ ] Mapa de práctica.
 2. Taller Mecánico.
 3. Trámites Vehiculares.
 4. Combustible.

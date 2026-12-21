@@ -11,8 +11,21 @@
   }
 }
 
+/*
+ * Colors of a product family (icon tiles, journey line): the element that shows a family's things
+ * carries `data-family="<slug>"` and its content uses `from-(--family-from) to-(--family-to)`.
+ */
 :root {
   color-scheme: light;
+  --family-from: #714b67;
+  --family-to: #017e84;
+  --family-soft: #b48aa8;
+}
+
+[data-family='vigiliner'] {
+  --family-from: #5b3fd6;
+  --family-to: #1d6fd8;
+  --family-soft: #a99bf0;
 }
 
 /*
@@ -207,6 +220,15 @@ html {
   }
 }
 
+@keyframes fleet-traffic {
+  from {
+    offset-distance: var(--from, 0%);
+  }
+  to {
+    offset-distance: var(--to, 100%);
+  }
+}
+
 @keyframes node-in {
   from {
     opacity: 0;
@@ -324,6 +346,24 @@ html {
   /* Screenshot markers pop in one after another once the image has loaded. */
   .screenshot-marker {
     animation: marker-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+  }
+
+  /* Fleet cover: the unit drives along the road and the road lights up behind it. */
+  .fleet-unit {
+    transition: offset-distance 1800ms cubic-bezier(0.45, 0.05, 0.35, 1);
+  }
+
+  .fleet-road-done {
+    transition: stroke-dashoffset 1800ms cubic-bezier(0.45, 0.05, 0.35, 1);
+  }
+
+  /* The rest of the fleet moves only while the story is playing. */
+  .fleet-traffic {
+    animation: fleet-traffic var(--trip, 24s) linear infinite var(--traffic, paused);
+  }
+
+  .fleet-chapter {
+    animation: fade-in-up 420ms ease-out both;
   }
 
   .animate-dropdown-in {

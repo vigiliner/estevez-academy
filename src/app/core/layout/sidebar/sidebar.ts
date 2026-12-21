@@ -89,13 +89,17 @@ const READ_DWELL_MS = 2500;
           </button>
         </div>
         @if (switcher(); as switcher) {
-          <nav class="mb-4 px-2" [attr.aria-label]="switcher.label">
+          <nav
+            class="mb-4 px-2"
+            [attr.data-family]="switcher.familySlug"
+            [attr.aria-label]="switcher.label"
+          >
             <p class="text-xs font-medium text-muted">{{ switcher.label }}</p>
             <ol class="relative mt-2 flex items-center justify-between">
               <!-- The journey line behind the tiles, like the rail on the family page -->
               <span
                 aria-hidden="true"
-                class="absolute inset-x-4 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-linear-to-r from-[#714B67]/40 to-[#017E84]/40"
+                class="absolute inset-x-4 top-1/2 h-0.5 -translate-y-1/2 rounded-full bg-linear-to-r from-(--family-from)/40 to-(--family-to)/40"
               ></span>
               @for (stop of switcher.items; track stop.label) {
                 <li class="group/stop relative">
@@ -107,8 +111,8 @@ const READ_DWELL_MS = 2500;
                     class="relative flex h-9 w-9 items-center justify-center rounded-xl ring-1 transition duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
                     [class]="
                       stop.active
-                        ? 'bg-linear-to-br from-[#714B67] to-[#017E84] text-white shadow-md ring-white/20'
-                        : 'bg-surface text-subtle ring-border hover:-translate-y-0.5 hover:text-heading hover:shadow-md hover:ring-[#714B67]/40'
+                        ? 'bg-linear-to-br from-(--family-from) to-(--family-to) text-white shadow-md ring-white/20'
+                        : 'bg-surface text-subtle ring-border hover:-translate-y-0.5 hover:text-heading hover:shadow-md hover:ring-(--family-from)/40'
                     "
                   >
                     <svg

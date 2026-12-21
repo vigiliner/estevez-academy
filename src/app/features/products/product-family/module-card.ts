@@ -21,11 +21,12 @@ import { productSectionKeys } from '../data/product-sidebar';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article
+      [attr.data-family]="product().familySlug"
       class="group relative flex h-full flex-col rounded-xl border border-border bg-surface p-5 shadow-sm [@media(max-height:820px)]:p-4 transition duration-200 hover:border-blue-300 hover:shadow-lg motion-safe:hover:-translate-y-1 dark:hover:border-blue-700"
     >
       <div class="flex items-start justify-between gap-3">
         <span
-          class="flex h-10 w-10 items-center justify-center rounded-lg bg-linear-to-br from-[#714B67] to-[#017E84] text-white shadow-sm"
+          class="flex h-10 w-10 items-center justify-center rounded-lg bg-linear-to-br from-(--family-from) to-(--family-to) text-white shadow-sm"
           aria-hidden="true"
         >
           @if (iconPath()) {

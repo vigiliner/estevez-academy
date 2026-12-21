@@ -35,17 +35,21 @@
     </div>
   </app-page-hero>
 
+  @if (family.cover === 'fleet') {
+    <app-fleet-story [family]="family" [modules]="modules()" />
+  }
+
   <section
+    [attr.data-family]="family.slug"
     class="mx-auto max-w-6xl px-4 py-5 [@media(max-height:820px)]:py-4"
     aria-labelledby="recorrido-heading"
   >
     <h2 id="recorrido-heading" class="text-xl font-semibold text-heading">
-      El recorrido del colaborador
+      {{ family.cover ? 'Los módulos' : (family.journeyTitle ?? 'Los módulos') }}
     </h2>
-    <p class="mt-1 text-sm text-body">
-      Cada módulo cubre una etapa, desde que la persona se postula hasta su día a día, y tiene su
-      propia documentación y un manual por rol.
-    </p>
+    @if (family.journeyIntro && !family.cover) {
+      <p class="mt-1 text-sm text-body">{{ family.journeyIntro }}</p>
+    }
 
     <ol class="mt-5 grid gap-5 xl:auto-cols-fr xl:grid-flow-col [@media(max-height:820px)]:mt-4">
       @for (module of modules(); track module.slug) {
@@ -60,7 +64,7 @@
             <!-- Segment from this node to the next: vertical below xl, horizontal from xl. -->
             <span
               aria-hidden="true"
-              class="animate-draw-line absolute top-10 -bottom-5 left-5 w-0.5 -translate-x-1/2 origin-top bg-linear-to-b from-[#714B67] to-[#017E84] [--draw-from-y:0] xl:top-5 xl:bottom-auto xl:left-10 xl:h-0.5 xl:w-[calc(100%-1.25rem)] xl:translate-x-0 xl:-translate-y-1/2 xl:origin-left xl:bg-linear-to-r xl:[--draw-from-x:0] xl:[--draw-from-y:1]"
+              class="animate-draw-line absolute top-10 -bottom-5 left-5 w-0.5 -translate-x-1/2 origin-top bg-linear-to-b from-(--family-from) to-(--family-to) [--draw-from-y:0] xl:top-5 xl:bottom-auto xl:left-10 xl:h-0.5 xl:w-[calc(100%-1.25rem)] xl:translate-x-0 xl:-translate-y-1/2 xl:origin-left xl:bg-linear-to-r xl:[--draw-from-x:0] xl:[--draw-from-y:1]"
               [style.animation-delay.ms]="$index * 280 + 200"
             ></span>
           }
@@ -73,7 +77,7 @@
             tabindex="-1"
             aria-hidden="true"
             [title]="'Ir a ' + (module.moduleName ?? module.name)"
-            class="animate-node-in relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-[#714B67] to-[#017E84] text-sm font-bold text-white tabular-nums shadow-sm ring-4 ring-canvas transition-[scale,box-shadow] duration-200 group-hover/stage:shadow-lg group-hover/stage:shadow-brand/40 motion-safe:group-hover/stage:scale-115"
+            class="animate-node-in relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-(--family-from) to-(--family-to) text-sm font-bold text-white tabular-nums shadow-sm ring-4 ring-canvas transition-[scale,box-shadow] duration-200 group-hover/stage:shadow-lg group-hover/stage:shadow-brand/40 motion-safe:group-hover/stage:scale-115"
             [style.animation-delay.ms]="$index * 280"
           >
             {{ $index + 1 }}

@@ -14,6 +14,7 @@ import { MODULE_ICON_PATHS, Product, ProductFamily } from '../../models/product.
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a
+      [attr.data-family]="family().slug"
       [routerLink]="['/productos', family().slug]"
       class="group flex h-full flex-col rounded-xl border border-border bg-surface p-5 shadow-sm border-t-[3px] transition duration-200 hover:border-blue-300 hover:shadow-lg motion-safe:hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:border-blue-700"
       [class.ring-2]="highlighted()"
@@ -50,7 +51,7 @@ import { MODULE_ICON_PATHS, Product, ProductFamily } from '../../models/product.
         <span class="flex -space-x-1.5">
           @for (module of modules(); track module.slug) {
             <span
-              class="flex h-7 w-7 items-center sm:h-8 sm:w-8 justify-center rounded-lg bg-linear-to-br from-[#714B67] to-[#017E84] text-white ring-2 ring-surface transition-transform duration-200 motion-safe:group-hover:translate-x-(--spread)"
+              class="flex h-7 w-7 items-center sm:h-8 sm:w-8 justify-center rounded-lg bg-linear-to-br from-(--family-from) to-(--family-to) text-white ring-2 ring-surface transition-transform duration-200 motion-safe:group-hover:translate-x-(--spread)"
               [style.--spread]="$index * 4 + 'px'"
               [title]="module.moduleName ?? module.name"
             >

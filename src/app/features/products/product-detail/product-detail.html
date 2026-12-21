@@ -4,7 +4,8 @@
       <div class="flex items-start gap-4">
         @if (moduleIconPath()) {
           <span
-            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-[#714B67] to-[#017E84] text-white shadow-md"
+            [attr.data-family]="product.familySlug"
+            class="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-(--family-from) to-(--family-to) text-white shadow-md"
             aria-hidden="true"
           >
             <svg

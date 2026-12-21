@@ -5,6 +5,7 @@
 import { decideVigiliner, selfTestVigiliner } from './guard.mjs';
 import { guardContext } from '../guard.mjs';
 import { loadVigilinerData } from './collect.mjs';
+import { installDemo, share } from './demo.mjs';
 import { fakeSpeedReport, TRIP_UNIT } from './fake-trip.mjs';
 import { EXPLORE, SHOTS } from './shots.mjs';
 
@@ -103,15 +104,27 @@ export const vigilinerApp = {
       };
       localStorage.setItem(KEY, 'light');
     });
-    return { guard, rest };
+    return { guard, rest, appOrigin, keep: new Set() };
   },
 
-  async afterLogin(page, { guard, rest }) {
+  async afterLogin(page, session) {
+    const { guard, rest } = session;
     await waitForReads(page, rest);
     await selfTestVigiliner(page, guard, rest.base);
+    // The company whose people the captures show, and how much of the fleet stays: it depends on
+    // the installation, so the real totals cannot be worked out from this public repo.
+    session.companyId = await findRow(page, { table: 'companies', order: 'created_at.asc' }, rest);
+    session.part = 0.09 + share(session.companyId) * 0.05;
   },
 
-  find: (page, query, { rest }) => findRow(page, query, rest),
+  beforeScreen: (page, shot, { appOrigin, part, keep, companyId }) =>
+    installDemo(page, { appOrigin, part, keep, companyId, role: shot.role }),
+
+  async find(page, query, { rest, keep }) {
+    const id = await findRow(page, query, rest);
+    if (id && query.table === 'units') keep.add(id);
+    return id;
+  },
   modelOf: (query) => query.table,
   async loadData(page, { rest }) {
     if (await page.locator('html.dark').count())

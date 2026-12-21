@@ -53,6 +53,21 @@ describe('App', () => {
     { url: '/productos', heading: 'Productos', tab: 'Productos — Estevez Academy' },
     { url: '/productos/odoo-erp', heading: 'Odoo ERP', tab: 'Odoo ERP — Estevez Academy' },
     { url: '/productos/vigiliner', heading: 'Vigiliner', tab: 'Vigiliner — Estevez Academy' },
+    {
+      url: '/productos/vigiliner-monitoreo',
+      heading: 'Monitoreo',
+      tab: 'Monitoreo · Vigiliner',
+    },
+    {
+      url: '/productos/vigiliner/manual',
+      heading: 'Manual de usuario',
+      tab: 'Manual de usuario · Monitoreo · Vigiliner',
+    },
+    {
+      url: '/productos/vigiliner-taller',
+      heading: 'Taller Mecánico',
+      tab: 'Taller Mecánico · Vigiliner',
+    },
     { url: '/productos/odoo-empleados', heading: 'Empleados', tab: 'Empleados · Odoo ERP' },
     {
       url: '/productos/odoo-empleados/manual',

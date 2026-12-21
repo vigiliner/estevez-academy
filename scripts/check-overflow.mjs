@@ -12,7 +12,8 @@
 //     --script scripts/check-overflow.mjs
 // Devuelve { checked, problems }: problems vacío = sin desbordes.
 const SLUGS = [
-  'vigiliner',
+  'vigiliner-monitoreo',
+  'vigiliner-taller',
   'odoo-reclutamiento',
   'odoo-empleados',
   'odoo-asistencia',
@@ -22,6 +23,7 @@ const ROUTES = [
   '/',
   '/productos',
   '/productos/odoo-erp',
+  '/productos/vigiliner',
   ...SLUGS.flatMap((s) => [`/productos/${s}`, `/productos/${s}/manual`]),
 ];
 const SIZES = [
