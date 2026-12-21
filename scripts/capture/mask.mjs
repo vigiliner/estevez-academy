@@ -261,17 +261,27 @@ function maskInPage({
   // Places (only when the list brings them): an address is replaced whole, and what is already
   // fictitious is not processed again by the other barriers.
   const places = store.places;
-  const cleanCoordinates = (piece) => {
-    const found = piece.match(places.coordinates) ?? [];
-    return piece
-      .split(places.coordinates)
+  /** Replaces every match, and cleans only the text between them. */
+  const replaceApart = (text, re, fake, cleanRest) => {
+    const found = text.match(re) ?? [];
+    return text
+      .split(re)
       .map((rest, i) => {
-        if (i >= found.length) return cleanWords(rest);
+        if (i >= found.length) return cleanRest(rest);
         count.replaced++;
-        return cleanWords(rest) + places.fakeCoordinate(found[i]);
+        return cleanRest(rest) + fake(found[i]);
       })
       .join('');
   };
+  const cleanCodes = (text) =>
+    places.codes.reduce(
+      (cleanRest, [re, fake]) =>
+        (part) =>
+          replaceApart(part, re, () => fake, cleanRest),
+      cleanWords,
+    )(text);
+  const cleanCoordinates = (text) =>
+    replaceApart(text, places.coordinates, places.fakeCoordinate, cleanCodes);
   const cleanPiece = (piece) => {
     if (!places.isAddress(piece)) return cleanCoordinates(piece);
     count.replaced++;
@@ -421,6 +431,22 @@ function maskInPage({
     }
   };
 
+  // Vigiliner's circles (one or two letters) come from the real name too: they take the first
+  // letter of the fictitious name beside them, or an "A" when they stand alone.
+  const maskCircles = () => {
+    if (!places) return;
+    for (const el of document.querySelectorAll('[class*="rounded-full"]')) {
+      if (!/^\p{Lu}{1,2}$/u.test(el.textContent.trim())) continue;
+      if (el.closest('.gm-style')) continue; // the A and B of a route on the map
+      const around = [1, 2, 3].reduce((box) => box.parentElement ?? box, el).textContent;
+      const name = fakePeople.find((person) => around.includes(person));
+      // Only the letter: the circle itself may be an element inside.
+      const letter = textNodesOf(el).find((node) => node.nodeValue.trim());
+      letter.nodeValue = name ? name[0] : 'A';
+      count.replaced++;
+    }
+  };
+
   // Photos and avatars of people → neutral silhouette.
   const silhouette =
     'data:image/svg+xml;utf8,' +
@@ -473,6 +499,7 @@ function maskInPage({
   maskSplitName();
   maskFreeTexts();
   maskInitials();
+  maskCircles();
   maskImages();
   return { ...count, unmaskable: countUnmaskable() };
 }
@@ -569,6 +596,9 @@ function findRealData({ fakeWords, ourTexts, interfaceText }) {
     /\b(?!0{11}\b)\d{11}\b|\b(?!0{18}\b)\d{18}\b|\b(?!000)\d{7,9}\b/,
     /\b(?!xb\s?000000)[a-z]{2}\s?\d{6}\b/,
   ];
+  const hasRealCode = (text) =>
+    !!store.places &&
+    store.places.codes.some(([re, fake]) => (text.match(re) ?? []).some((code) => code !== fake));
   const hasRealPlace = (text) => {
     if (!store.places) return false;
     const { pieces, isAddress, isOurs, coordinates } = store.places;
@@ -590,6 +620,7 @@ function findRealData({ fakeWords, ourTexts, interfaceText }) {
   // The kind of hit only (never the word), so a discarded capture can be diagnosed safely.
   const kindOf = (text) => {
     if (idWords.some((w) => isWordIn(text, w))) return 'identificador (empresa, placa, IMEI…)';
+    if (hasRealCode(text)) return 'correo o código interno';
     if (hasRealPlace(text)) return 'dirección o coordenada';
     if (nameWords.some((w) => isWordIn(text, w))) return 'nombre completo';
     const loose = looseWords.find((w) => isWordIn(text, w));

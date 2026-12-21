@@ -27,6 +27,7 @@ export const VIGILINER_NEVER_MASK = [
   'taller',
   'interno',
   'externo',
+  'operativo',
 ];
 
 /**
@@ -201,6 +202,12 @@ export async function collectVigiliner({ rest, neverMask }) {
       return text.includes(',') && (/\bmexico\b/.test(text) || ZIP_CODE.test(text));
     },
     coordinates: /(?<![\d.])[-−]?\d{1,3}\.\d{4,}(?![\d.])/g,
+    // Whole emails and the short record codes (8 hexadecimal digits) go before any word: masking a
+    // company's name inside its domain would leave the rest of the address on screen.
+    codes: [
+      [/(?<![^\s<>(),;:])[^\s@<>(),;:]+@[^\s@<>(),;:]+/g, 'colaborador1@ejemplo.com'],
+      [/\b(?![a-f]{8}|\d{8})[a-f\d]{8}\b/gi, 'a1b2c3d4'],
+    ],
     isOurs: (value) => ours.has(plain(value).trim()),
     fakeAddress: (real) =>
       twinOf('address', real, (i) => {

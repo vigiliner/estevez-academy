@@ -93,7 +93,16 @@ export const vigilinerApp = {
     });
     const rest = watchSupabaseReads(context);
     // Light theme, like the Odoo captures (and paper): Vigiliner remembers it in localStorage.
-    await context.addInitScript(() => localStorage.setItem('vigiliner_theme', 'light'));
+    // It starts dark and may save that over the preference before reading it, so in this browser
+    // the dark value is never saved.
+    await context.addInitScript(() => {
+      const KEY = 'vigiliner_theme';
+      const save = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (key !== KEY || value === 'light') save.call(this, key, value);
+      };
+      localStorage.setItem(KEY, 'light');
+    });
     return { guard, rest };
   },
 
@@ -105,6 +114,8 @@ export const vigilinerApp = {
   find: (page, query, { rest }) => findRow(page, query, rest),
   modelOf: (query) => query.table,
   async loadData(page, { rest }) {
+    if (await page.locator('html.dark').count())
+      throw new Error('la pantalla salió en tema oscuro');
     await nameTripUnit(page);
     return loadVigilinerData(page, rest);
   },

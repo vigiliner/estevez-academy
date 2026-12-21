@@ -260,3 +260,31 @@ test('an embedded document stops the capture; the empty frame of a map does not'
   document.body.insertAdjacentHTML('beforeend', '<iframe src="about:blank#factura.pdf"></iframe>');
   assert.equal(await unmaskable(), 1);
 });
+
+test('Vigiliner: emails go whole, and so do initials and record codes', async () => {
+  // The domain is the company's name and the start is not in any list: nothing may survive.
+  const rows = {
+    ...VIGILINER_ROWS,
+    companies: [{ name: 'Zacatrans' }],
+    profiles: [{ full_name: 'Zenaida Ontiveros Lugo', email: null }],
+  };
+  const html = `<div><span class="rounded-full"><i class="circle">Z</i></span><b>Zenaida Ontiveros Lugo</b></div>
+    <div class="gm-style"><b class="rounded-full">B</b></div>
+    <p>jefa.patio7@zacatrans.mx</p><p>3b4fe609</p><p>Serie 12345678</p>`;
+  const { document, run } = pageWith(html, (url) => rows[tableOf(url)]);
+  await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
+  await run(maskInPage, maskArguments(VG_OPTIONS));
+  const text = document.body.textContent;
+  for (const real of ['jefa', 'patio7', 'zacatrans', '3b4fe609', 'Zenaida']) {
+    assert.ok(!text.includes(real), real);
+  }
+  assert.match(text, /colaborador1@ejemplo\.com/);
+  assert.equal(document.querySelector('.rounded-full .circle').textContent, 'A');
+  assert.equal(document.querySelector('.gm-style').textContent, 'B');
+  assert.equal((await run(findRealData, verifyArguments(VG_OPTIONS))).hits, 0);
+
+  document.body.insertAdjacentHTML('beforeend', '<i>jefa.patio7@Empresa</i>');
+  const late = await run(findRealData, verifyArguments(VG_OPTIONS));
+  assert.equal(late.hits, 1);
+  assert.match(late.where[0], /correo o código/);
+});
