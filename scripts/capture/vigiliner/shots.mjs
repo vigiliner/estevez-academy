@@ -9,6 +9,7 @@
 //   storage  optional localStorage values set before the page opens (a list or cards view…),
 //            so no toggle is ever clicked.
 //   blur     optional selectors blurred in the picture (the map: where a client's vehicles are).
+//   fakeData optional Edge Function answered with fictitious data (./fake-trip.mjs).
 //   hide     optional selectors left out of the picture.
 //
 // Rule (production): only URLs and tabs. The runner refuses any other click and any typing; the
@@ -16,6 +17,9 @@
 
 /** Google Maps canvas: real positions of real vehicles are never published sharp. */
 export const MAP = ['.gm-style'];
+
+/** Six hours of an ordinary day in Mexico City time: the range of the fictitious trip. */
+const TRIP = 'unit=:id&from=2026-12-15T14:00:00.000Z&to=2026-12-15T20:00:00.000Z';
 
 const draft = (id, url, more = {}) => ({ id, url, waitFor: 'main', ...more });
 
@@ -42,7 +46,12 @@ export const EXPLORE = [
   draft('vg-ex-geocercas', '/super/geofences', { blur: MAP }),
   draft('vg-ex-incidencias', '/super/incidents'),
   draft('vg-ex-alertas', '/super/alerts'),
-  draft('vg-ex-rep-velocidad', '/super/reports/velocidad-y-deteccion', { blur: MAP }),
+  // Opens already generated (the link carries unit and range), with a fictitious trip.
+  draft('vg-ex-rep-velocidad', `/super/reports/velocidad-y-deteccion?${TRIP}`, {
+    find: { table: 'units', filter: 'deleted_at=is.null' },
+    fakeData: 'unit-speed-report',
+    wait: 3000,
+  }),
   draft('vg-ex-rep-comandos', '/super/reports/historial-de-comandos'),
   draft('vg-ex-rep-bitacora', '/super/reports/bitacora'),
   draft('vg-ex-rep-desconexiones', '/super/reports/desconexiones'),

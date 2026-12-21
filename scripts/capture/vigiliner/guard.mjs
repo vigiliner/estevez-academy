@@ -53,10 +53,12 @@ export const READ_RPCS = new Set([
 const QUIET_APP_ROUTES = [
   // Opening a unit marks its old unanswered commands as timed out: a write, so it never leaves.
   /^\/api\/commands\/sweep$/,
+  // Cloudflare's visit statistics, sent by every page.
+  /^\/cdn-cgi\/rum$/,
 ];
 
 const READS = new Set(['GET', 'HEAD', 'OPTIONS']);
-const GOOGLE_MAPS_READ = /^\/\$rpc\/google\.internal\.maps\.mapsjs\.v1\.MapsJsInternalService\//;
+const GOOGLE_MAPS_READ = '/$rpc/google.internal.maps.mapsjs.v1.MapsJsInternalService/';
 const STORAGE_READ = /^\/storage\/v1\/object\/(sign|list)\//;
 
 const allow = (what) => ({ allow: true, what });
@@ -103,7 +105,7 @@ export function decideVigiliner({ method, url, phase, appOrigin }) {
   }
   if (isSupabasePath(path)) return decideSupabase({ method, path, url, phase });
   if (READS.has(method)) return allow(`${method} ${origin}`);
-  if (hostname === 'maps.googleapis.com' && GOOGLE_MAPS_READ.test(path)) {
+  if (hostname === 'maps.googleapis.com' && path.startsWith(GOOGLE_MAPS_READ)) {
     return allow(`${method} ${origin} [mapa]`);
   }
   // Third-party telemetry (maps, fonts…): not ours to send, and not a change to Vigiliner.
@@ -136,8 +138,8 @@ export async function selfTestVigiliner(page, guard, supabaseOrigin) {
     ];
   }, supabaseOrigin);
   const caught =
-    guard.blocked.some((what) => what === 'PATCH /rest/v1/units') &&
-    guard.blocked.some((what) => what === 'POST /api/commands/send');
+    guard.blocked.includes('PATCH /rest/v1/units') &&
+    guard.blocked.includes('POST /api/commands/send');
   guard.clearBlocked();
   if (outcome.some((result) => result !== 'cortado') || !caught) {
     throw new Error('El guard NO bloqueó las escrituras de prueba. Se detiene la corrida.');

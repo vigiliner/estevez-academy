@@ -98,6 +98,17 @@ const VIGILINER_ROWS = {
   ],
   geofences: [{ name: 'Patio Planta Lerdo' }],
   driver_reports: [],
+  unit_types: [{ value: 'pick-up', label: 'Pick-up' }],
+  unit_categories: [{ value: 'flota-mayor', label: 'Flota mayor' }],
+  unit_conditions: [{ value: 'repair', label: 'En reparación' }],
+  gps_models: [{ value: 'GV55W', brand: 'Queclink' }],
+  fuel_loads: [
+    {
+      station_name: 'Gasolinera El Mezquite',
+      station_address: 'Carr. Vieja 12',
+      station_city: null,
+    },
+  ],
 };
 const tableOf = (url) => new URL(url).pathname.split('/').at(-1);
 const vigilinerAnswer = (url) => VIGILINER_ROWS[tableOf(url)];
@@ -173,9 +184,79 @@ test('Vigiliner: interface words are never masked, even inside the list', async 
     ...VIGILINER_ROWS,
     geofences: [{ name: 'Taller' }],
     companies: [{ name: 'Demo' }],
+    // Junk records called like a word of the catalogs, or like a figure.
+    units: [{ name: 'Pick-Up' }],
+    projects: [{ name: 'Obra Presa Sur', code: '262' }],
+    profiles: [{ full_name: 'Prudencio Mayor' }],
   };
-  const { document, run } = pageWith('<p>Taller · Demo</p>', (url) => rows[tableOf(url)]);
+  const { document, run } = pageWith(
+    '<p>Taller · Demo · Flota mayor · Pick-up · 262</p>',
+    (url) => rows[tableOf(url)],
+  );
   await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
   await run(maskInPage, maskArguments(VG_OPTIONS));
-  assert.equal(document.body.textContent, 'Taller · Demo');
+  assert.equal(document.body.textContent, 'Taller · Demo · Flota mayor · Pick-up · 262');
+});
+
+const PLACES_HTML = `
+  <span title="Blvd. Las Jacarandas 456, Lomas, 34100 Victoria, Dgo., México">Blvd. Las Jacarandas 456, Lomas, 34100 Victoria, Dgo., México</span>
+  <p>2XJ7+4Q Gómez Palacio, Durango</p>
+  <p>Parada 1 · 24.027745, -104.653187 · 19 min</p>
+  <p>Dirección no disponible (24.02774, -104.65318)</p>
+  <p>Cargó en Gasolinera El Mezquite, Carr. Vieja 12</p>
+  <p id="figures">Recorrido 1,234.56 km, 82.5 km/h, 12.345 L</p>`;
+
+test('Vigiliner: addresses and coordinates are masked; figures are not', async () => {
+  // A real geofence called like a word of our fictitious addresses must not be a false alarm.
+  const rows = { ...VIGILINER_ROWS, geofences: [{ name: 'Centro' }] };
+  const { document, run } = pageWith(PLACES_HTML, (url) => rows[tableOf(url)]);
+  await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
+  assert.ok((await run(findRealData, verifyArguments(VG_OPTIONS))).hits >= 5);
+
+  await run(maskInPage, maskArguments(VG_OPTIONS));
+  const html = document.body.innerHTML;
+  for (const real of ['Jacarandas', '34100', '2XJ7', '24.02', '104.65', 'Mezquite', 'Vieja 12']) {
+    assert.ok(!html.includes(real), real);
+  }
+  assert.match(html, /Parada 1 · 19\.\d{6}, -99\.\d{6} · 19 min/);
+  assert.equal(
+    document.querySelector('#figures').textContent,
+    'Recorrido 1,234.56 km, 82.5 km/h, 12.345 L',
+  );
+  assert.equal((await run(findRealData, verifyArguments(VG_OPTIONS))).hits, 0);
+
+  // Masking twice changes nothing: what is already fictitious stays.
+  await run(maskInPage, maskArguments(VG_OPTIONS));
+  assert.equal(document.body.innerHTML, html);
+});
+
+test('Vigiliner: an address drawn after the masking is caught, without printing it', async () => {
+  const { document, run } = pageWith('<p>Buscando dirección…</p>', vigilinerAnswer);
+  await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
+  await run(maskInPage, maskArguments(VG_OPTIONS));
+  document.body.insertAdjacentHTML(
+    'beforeend',
+    '<span>Calle Pino 8, 35000 Lerdo, Dgo., Mexico</span>',
+  );
+  const result = await run(findRealData, verifyArguments(VG_OPTIONS));
+  assert.equal(result.hits, 1);
+  assert.match(result.where[0], /dirección o coordenada/);
+  assert.doesNotMatch(result.where[0], /Pino|Lerdo/);
+});
+
+test('an embedded document stops the capture; the empty frame of a map does not', async () => {
+  const { document, run } = pageWith('<iframe id="map"></iframe>', vigilinerAnswer);
+  // jsdom has no layout: every element gets a size.
+  document.defaultView.HTMLElement.prototype.getBoundingClientRect = () => ({
+    width: 100,
+    height: 100,
+  });
+  await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
+  const unmaskable = async () => (await run(maskInPage, maskArguments(VG_OPTIONS))).unmaskable;
+  assert.equal(await unmaskable(), 0);
+  document.querySelector('#map').contentDocument.body.innerHTML = '<p>Factura</p>';
+  assert.equal(await unmaskable(), 1);
+  document.querySelector('#map').remove();
+  document.body.insertAdjacentHTML('beforeend', '<iframe src="about:blank#factura.pdf"></iframe>');
+  assert.equal(await unmaskable(), 1);
 });

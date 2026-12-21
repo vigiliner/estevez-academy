@@ -5,8 +5,10 @@
 // It fills the same store the masking barriers use (`window.__academyMask`):
 //  - people: users, drivers, card holders and names typed in reports → fictitious people;
 //  - ids: companies, projects, units (number, plate, VIN, engine), GPS (IMEI), SIM (ICCID, line),
-//    fuel cards, licenses, suppliers and geofences → a fictitious value of the same kind, chosen
-//    here so the real value never leaves the page.
+//    fuel cards, licenses, suppliers, geofences and fuel stations → a fictitious value of the
+//    same kind, chosen here so the real value never leaves the page;
+//  - places: street addresses and coordinates. Google writes them on screen, so they are not in any
+//    list: they are recognized by their shape.
 import { NEVER_MASK } from '../fake-data.mjs';
 
 /** Words that are Vigiliner interface or roles, never masked even inside a name list. */
@@ -69,11 +71,16 @@ export async function collectVigiliner({ rest, neverMask }) {
     supplier: (i) => `Proveedor Ejemplo ${i + 1}`,
     rfc: () => 'XAXX010101000',
     geofence: (i) => `Zona ${letters(i)}`,
+    station: (i) => `Estación Ejemplo ${i + 1}`,
+    city: (i) => `Ciudad Ejemplo ${i + 1}`,
+    address: (i) => `Calle Ejemplo ${i + 1}`,
   };
   const ids = new Map();
   const counters = {};
   const addId = (kind, value) => {
     const real = typeof value === 'string' ? value.trim() : '';
+    // A project coded "001" says nothing about a client, and masking it would change figures.
+    if (kind === 'projectCode' && /^\d{1,3}$/.test(real)) return;
     if (real.length < 3 || skip.has(plain(real)) || ids.has(plain(real))) return;
     counters[kind] = (counters[kind] ?? 0) + 1;
     ids.set(plain(real), [real, FAKES[kind](counters[kind] - 1)]);
@@ -121,12 +128,32 @@ export async function collectVigiliner({ rest, neverMask }) {
     },
     {
       table: 'suppliers',
-      ids: { name: 'supplier', phone: 'line', rfc: 'rfc' },
+      ids: { name: 'supplier', phone: 'line', rfc: 'rfc', address: 'address' },
       people: [['contact_name', 'email']],
     },
     { table: 'geofences', ids: { name: 'geofence' } },
+    {
+      table: 'fuel_loads',
+      ids: { station_name: 'station', station_address: 'address', station_city: 'city' },
+    },
     { table: 'driver_reports', ids: { contact_phone: 'line' }, people: [['driver_name']] },
   ];
+  // The platform's own catalogs ("Pick-up", "En reparación") are interface text, even when a unit
+  // or a user carries the same word.
+  const CATALOGS = [
+    ['unit_types', 'value,label'],
+    ['unit_categories', 'value,label'],
+    ['unit_conditions', 'value,label'],
+    ['gps_models', 'value,brand'],
+  ];
+  for (const [table, columns] of CATALOGS) {
+    for (const row of await read(table, columns)) {
+      for (const text of Object.values(row).filter(Boolean)) {
+        for (const word of [text, ...text.split(/[\s,.]+/)]) skip.add(plain(word));
+      }
+    }
+  }
+
   const useRow = (source, row) => {
     for (const [column, kind] of Object.entries(source.ids)) addId(kind, row[column]);
     for (const [name, email] of source.people ?? []) addPerson(row[name], row[email]);
@@ -148,11 +175,53 @@ export async function collectVigiliner({ rest, neverMask }) {
     });
   }
 
+  // Places. Google's addresses always carry a comma and the country or the ZIP code; a coordinate
+  // has four decimals or more (no figure of Vigiliner does). Everything is compared in plain text.
+  const STREETS = ['Av. Ejemplo', 'Blvd. Muestra', 'Calle Modelo', 'Carretera Ejemplo km'];
+  const PLUS_CODE = /\b[2-9cfghjmpqrvwx]{4,8}\+[2-9cfghjmpqrvwx]{2,3}\b/;
+  const ZIP_CODE = /, (?:c\.?p\.? ?)?\d{5}\b/;
+  const twins = { address: new Map(), coordinate: new Map() };
+  const ours = new Set();
+  const twinOf = (kind, real, make) => {
+    const key = plain(real).trim();
+    if (ours.has(key)) return real;
+    if (!twins[kind].has(key)) {
+      const fake = make(twins[kind].size);
+      twins[kind].set(key, fake);
+      ours.add(plain(fake));
+    }
+    return twins[kind].get(key);
+  };
+  const places = {
+    /** Cuts a text where an address may start or end, keeping the separators. */
+    pieces: (text) => text.split(/([\n·|])/),
+    isAddress: (piece) => {
+      const text = plain(piece).replace(/\s+/g, ' ');
+      if (PLUS_CODE.test(text)) return true;
+      return text.includes(',') && (/\bmexico\b/.test(text) || ZIP_CODE.test(text));
+    },
+    coordinates: /(?<![\d.])[-−]?\d{1,3}\.\d{4,}(?![\d.])/g,
+    isOurs: (value) => ours.has(plain(value).trim()),
+    fakeAddress: (real) =>
+      twinOf('address', real, (i) => {
+        const street = STREETS[i % STREETS.length];
+        return `${street} ${100 + i * 12}, Col. Centro, 00000 Ciudad Ejemplo, México`;
+      }),
+    // Central Mexico, in small steps: latitudes are positive and longitudes negative.
+    fakeCoordinate: (real) =>
+      twinOf('coordinate', real, (i) =>
+        /^\d/.test(real)
+          ? (19.4326 + (i + 1) * 0.0137).toFixed(6)
+          : `-${(99.1332 + (i + 1) * 0.0119).toFixed(6)}`,
+      ),
+  };
+
   const store = {
     names: [...names].sort((a, b) => b.length - a.length),
     tokens: [...tokens].sort((a, b) => b.length - a.length),
     emails: [...emails],
     ids: [...ids.values()],
+    places,
     owner,
     plain,
   };

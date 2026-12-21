@@ -75,6 +75,8 @@ test('never lets a remote command out, and the automatic sweep is blocked quietl
   }
   const sweep = ask('POST', `${APP}/api/commands/sweep`);
   assert.deepEqual([sweep.allow, sweep.quiet], [false, true]);
+  const statistics = ask('POST', `${APP}/cdn-cgi/rum`);
+  assert.deepEqual([statistics.allow, statistics.quiet], [false, true]);
   assert.equal(ask('POST', `${APP}/api/users/resend-invite`).allow, false);
   assert.equal(ask('POST', `${APP}/api/public/unit-reports`).allow, false);
 });

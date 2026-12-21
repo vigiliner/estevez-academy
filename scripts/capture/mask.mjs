@@ -8,6 +8,7 @@
 // Barriers, in order (any failure stops the capture):
 //  0. Identifiers that are not people (only when the list brings them: Vigiliner's companies,
 //     plates, unit numbers, IMEI, ICCID…) → a fictitious one of the same kind.
+//     Also addresses and coordinates, by their shape, when the list brings `places`.
 //  1. Real full names → fictitious full names, the same fake for the same person in a screenshot.
 //  2. Loose name words (a first name or surname alone) → fictitious first names.
 //  3. Patterns: emails, RFC, CURP, NSS, CLABE, phones (and money when asked).
@@ -250,13 +251,34 @@ function maskInPage({
     });
   const fakePerson = (m) => (fullNames.has(squash(m)) ? fakeFull(m) : fakeWord(m));
   const fakeId = (m) => fakeById.get(squash(m)) ?? m;
-  const clean = (text) => {
+  const cleanWords = (text) => {
     // Identifiers first: a company named after a family ("Transportes Pérez") goes whole.
     let out = idRe ? replaceCounting(text, idRe, fakeId) : text;
     out = peopleRe ? replaceCounting(out, peopleRe, fakePerson) : out;
     for (const [re, fake] of patterns) out = replaceCounting(out, re, fake);
     return out;
   };
+  // Places (only when the list brings them): an address is replaced whole, and what is already
+  // fictitious is not processed again by the other barriers.
+  const places = store.places;
+  const cleanCoordinates = (piece) => {
+    const found = piece.match(places.coordinates) ?? [];
+    return piece
+      .split(places.coordinates)
+      .map((rest, i) => {
+        if (i >= found.length) return cleanWords(rest);
+        count.replaced++;
+        return cleanWords(rest) + places.fakeCoordinate(found[i]);
+      })
+      .join('');
+  };
+  const cleanPiece = (piece) => {
+    if (!places.isAddress(piece)) return cleanCoordinates(piece);
+    count.replaced++;
+    return places.fakeAddress(piece);
+  };
+  const clean = (text) =>
+    places ? places.pieces(text).map(cleanPiece).join('') : cleanWords(text);
 
   const textNodesOf = (root) => {
     const nodes = [];
@@ -429,9 +451,17 @@ function maskInPage({
     }
   };
 
-  // Embedded documents (PDF viewers, iframes) cannot be masked.
+  // Embedded documents (PDF viewers, iframes) cannot be masked. An iframe with no address and
+  // nothing inside is not a document: Google Maps uses one to notice when the map is resized.
+  const isEmptyFrame = (el) => {
+    if (el.tagName !== 'IFRAME' || el.getAttribute('src') || el.getAttribute('srcdoc'))
+      return false;
+    const body = el.contentDocument?.body;
+    return !!body && !body.children.length && !body.textContent.trim();
+  };
   const countUnmaskable = () =>
     [...document.querySelectorAll('iframe, embed, object')].filter((el) => {
+      if (isEmptyFrame(el)) return false;
       const box = el.getBoundingClientRect();
       return box.width > 0 && box.height > 0;
     }).length;
@@ -539,9 +569,28 @@ function findRealData({ fakeWords, ourTexts, interfaceText }) {
     /\b(?!0{11}\b)\d{11}\b|\b(?!0{18}\b)\d{18}\b|\b(?!000)\d{7,9}\b/,
     /\b(?!xb\s?000000)[a-z]{2}\s?\d{6}\b/,
   ];
+  const hasRealPlace = (text) => {
+    if (!store.places) return false;
+    const { pieces, isAddress, isOurs, coordinates } = store.places;
+    return pieces(text).some(
+      (piece) =>
+        (isAddress(piece) && !isOurs(piece)) ||
+        (piece.match(coordinates) ?? []).some((value) => !isOurs(value)),
+    );
+  };
+  // Our own addresses are left out of the search: they use common words ("Centro") that may also
+  // be the real name of a geofence.
+  const withoutOurPlaces = (text) => {
+    if (!store.places) return text;
+    const { pieces, isAddress, isOurs } = store.places;
+    return pieces(text)
+      .filter((piece) => !(isAddress(piece) && isOurs(piece)))
+      .join('');
+  };
   // The kind of hit only (never the word), so a discarded capture can be diagnosed safely.
   const kindOf = (text) => {
     if (idWords.some((w) => isWordIn(text, w))) return 'identificador (empresa, placa, IMEI…)';
+    if (hasRealPlace(text)) return 'dirección o coordenada';
     if (nameWords.some((w) => isWordIn(text, w))) return 'nombre completo';
     const loose = looseWords.find((w) => isWordIn(text, w));
     if (loose !== undefined) return `palabra de nombre (${loose.length} letras)`;
@@ -551,7 +600,7 @@ function findRealData({ fakeWords, ourTexts, interfaceText }) {
   };
   const findHits = () =>
     texts.flatMap(([text, el]) => {
-      const kind = kindOf(text);
+      const kind = kindOf(withoutOurPlaces(text));
       return kind ? [`${describe(el)} (${kind})`] : [];
     });
 

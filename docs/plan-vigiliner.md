@@ -48,12 +48,47 @@ VIGILINER_URL=https://<vigiliner> node scripts/capture/capture.mjs --app vigilin
 - **Mapa:** las posiciones reales de los vehículos de un cliente no se publican nítidas. Se desenfoca (`blur: MAP`) o se usa una empresa de prueba.
 - **Tema claro**, como las capturas de Odoo y el papel.
 
+## Hallazgos del 2026-12-21 (cambian la preparación)
+
+Producción cambió desde que se escribió el guard (el 2026-12-17). Revisado contra `origin/main` (`6243e02`):
+
+1. **El reporte de velocidad y detención no se puede capturar tal cual.** Sus datos llegan de la Edge Function `unit-speed-report`, y el guard bloquea todas. No se abre una excepción: el capturador responde con un recorrido **ficticio**, como se hizo con los tableros de Odoo.
+2. **Direcciones y coordenadas.** Desde hoy «Detalle de paradas» muestra la dirección de cada parada. El enmascarado todavía no cubre direcciones ni coordenadas en texto: hay que agregarlo, con su prueba, antes de capturar.
+3. **El panel de empresa (`/app`) no abre con un Super Admin**, que es enviado a `/super`. Los manuales por rol necesitan un usuario de cada rol: Admin de empresa, Monitorista y Consulta.
+
+## Pantallas por módulo
+
+| Módulo                          | Pantallas | Cuáles                                                                                                                                                                                         |
+| ------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Monitoreo                    | 11        | Dashboard, mapa, unidades, detalle de unidad, conductores internos y externos, geocercas, incidencias, alertas, velocidad y detención, bitácora                                                |
+| 2. Taller Mecánico              | 11        | Dashboard, reportes, órdenes, detalle de orden, requisiciones, mantenimientos, refacciones, servicios, proveedores, unidades, página pública `/reportar`                                       |
+| 3. Trámites Vehiculares         | 6         | Dashboard, registro, vencimientos, licencias, tipos de trámite, unidades                                                                                                                       |
+| 4. Combustible                  | 7         | Dashboard, cargas, kilometraje, real vs. esperado, tarjetas, controles, estándares                                                                                                             |
+| 5. Administración de plataforma | 12        | Empresas, usuarios, perfiles de acceso, dispositivos GPS, teléfonos, bitácora GPS, historial de comandos, desconexiones, tipos de unidad, condiciones de unidad, modelos GPS, marcas y modelos |
+
+## Efecto wow (aprobado el 2026-12-21)
+
+Todo con datos ficticios, sin conexión a Vigiliner, accesible con teclado y quieto si el lector pide menos movimiento.
+
+1. **Portada viva de la familia.** Un mapa ilustrado con vehículos en movimiento; cada módulo es un punto del recorrido y al elegirlo se abre su manual. Etapa 1.
+2. **«La historia de una unidad».** Una misma unidad ficticia cruza los cinco módulos: sale a ruta, falla, el conductor la reporta, el taller la repara, se renueva su trámite, carga combustible y vuelve a ruta. Es el equivalente del recorrido del colaborador de Odoo. Se arma en la Etapa 1 y crece con cada módulo.
+3. **Mapa de práctica.** Una réplica pequeña del mapa: el lector elige una unidad, lee su estado y practica los pasos de una acción remota sin tocar un vehículo real. Etapa 1, después de las capturas.
+
 ## Etapas
 
-0. **Preparación.** Rama `feature/academy-vigiliner`, capturador para dos apps, guard, enmascarado y pruebas, y una corrida de prueba de una pantalla.
-1. **Piloto Monitoreo.** Convierte Vigiliner en familia y reescribe su contenido con capturas.
+Cada módulo sigue el mismo ciclo que Odoo: explorar → verificar contra el código → capturar → revisar imagen por imagen → escribir por rol → pruebas y SonarQube → commit.
+
+0. **Preparación.**
+   - [x] Rama, capturador para dos apps, guard, enmascarado y pruebas.
+   - [x] Rama subida a GitHub (2026-12-21).
+   - [x] Enmascarar direcciones y coordenadas.
+   - [x] Recorrido ficticio para el reporte de velocidad y detención.
+   - [x] Volver a revisar `READ_RPCS` contra las migraciones nuevas.
+   - [x] SonarQube.
+   - [x] Corrida de prueba de una pantalla en producción (`/super/settings/unit-types`).
+1. **Piloto Monitoreo.** Convierte Vigiliner en familia, reescribe su contenido con capturas y estrena el efecto wow. Se revisa con el usuario antes de seguir.
 2. Taller Mecánico.
 3. Trámites Vehiculares.
 4. Combustible.
 5. Administración de la plataforma.
-6. **QA final.** Build, pruebas, SonarQube, axe, desbordes y enlaces; se borran las JPG viejas y se abre un solo PR.
+6. **QA final.** Build, pruebas, SonarQube, axe, desbordes y enlaces; se borran las imágenes viejas, se hace la revisión con el responsable de operación y se abre un solo PR.

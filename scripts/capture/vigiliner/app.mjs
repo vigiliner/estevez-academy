@@ -5,7 +5,11 @@
 import { decideVigiliner, selfTestVigiliner } from './guard.mjs';
 import { guardContext } from '../guard.mjs';
 import { loadVigilinerData } from './collect.mjs';
+import { fakeSpeedReport, TRIP_UNIT } from './fake-trip.mjs';
 import { EXPLORE, SHOTS } from './shots.mjs';
+
+/** Edge Functions answered here with fictitious data: the request never leaves the browser. */
+const FAKE_ANSWERS = { 'unit-speed-report': fakeSpeedReport };
 
 /** Labels, column headers, tabs and the menu: interface text, never a client's data. */
 const INTERFACE_TEXT = 'thead th, label, aside nav, [role="tablist"]';
@@ -47,6 +51,21 @@ async function waitForReads(page, rest) {
     throw new Error('La página no hizo ninguna lectura de datos tras iniciar sesión.');
 }
 
+/**
+ * The fictitious trip names its unit like the selector of the same screen. It happens inside the
+ * page and BEFORE the masking, so both end up with the same fictitious name.
+ */
+async function nameTripUnit(page) {
+  await page.evaluate((marker) => {
+    const chosen = document.querySelector('main [role="combobox"]')?.textContent.trim();
+    if (!chosen) return;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      if (node.nodeValue.includes(marker)) node.nodeValue = node.nodeValue.replace(marker, chosen);
+    }
+  }, TRIP_UNIT);
+}
+
 export const vigilinerApp = {
   name: 'Vigiliner',
   envVar: 'VIGILINER_URL',
@@ -63,7 +82,7 @@ export const vigilinerApp = {
   maskOptions: {
     interfaceText: INTERFACE_TEXT,
     // Photos of drivers, users and units, and company logos: all come from Supabase Storage.
-    extraImages: [String.raw`/storage/v1/object/`],
+    extraImages: ['/storage/v1/object/'],
   },
 
   async prepare(context, origin, log) {
@@ -85,7 +104,26 @@ export const vigilinerApp = {
 
   find: (page, query, { rest }) => findRow(page, query, rest),
   modelOf: (query) => query.table,
-  loadData: (page, { rest }) => loadVigilinerData(page, rest),
+  async loadData(page, { rest }) {
+    await nameTripUnit(page);
+    return loadVigilinerData(page, rest);
+  },
+
+  /** Answers one Edge Function with fictitious data. The guard keeps blocking all of them. */
+  async fakeData(page, name, log) {
+    const answer = FAKE_ANSWERS[name];
+    if (!answer) throw new Error(`No hay datos ficticios para «${name}».`);
+    await page.route(`**/functions/v1/${name}`, async (route) => {
+      const request = route.request();
+      const headers = {
+        'access-control-allow-origin': new URL(page.url()).origin,
+        'access-control-allow-headers': '*, authorization, apikey, content-type, x-client-info',
+      };
+      if (request.method() !== 'POST') return route.fulfill({ status: 204, headers });
+      log(`  datos ficticios en ${name} (no se envía)`);
+      return route.fulfill({ headers, json: answer(request.postDataJSON()) });
+    });
+  },
 
   outline: {
     titles: 'h1, h2, h3, h4, [role="dialog"] h2',
