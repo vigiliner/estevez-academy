@@ -8,24 +8,19 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Productos documentados
 
-Hay dos productos en la Academy, cada uno con sus propias tarjetas en `products.service.ts` (`PRODUCTS`):
+Hay dos productos en la Academy. Cada uno es una familia (`PRODUCT_FAMILIES`) con una tarjeta por módulo (`PRODUCTS`), en `products.service.ts`:
 
 ### Vigiliner
 
-Plataforma SaaS de rastreo GPS de flotillas vehiculares, multi-tenant (multi-empresa), con mapa en tiempo real, comandos remotos a dispositivos GPS (ej. Queclink GV55W) y control de acceso por rol: Super Administrador (cross-tenant), Admin de empresa, Monitorista, Cliente (solo visualización).
+Plataforma SaaS de rastreo GPS de flotillas vehiculares, multi-tenant (multi-empresa), con mapa en tiempo real, comandos remotos a dispositivos GPS (ej. Queclink GV55W) y control de acceso por rol: Super Administrador (cross-tenant), Admin de empresa, Monitorista, Consulta (`viewer`, solo visualización; el manual anterior lo llama "Cliente visualización").
 
-Módulos de Vigiliner: Dashboard, Mapa General/Global, Unidades, Conductores (internos/externos), Usuarios, Geocercas, Incidencias, Alertas, Reportes (velocidad y detención, historial de comandos), más un panel Super Admin (Empresas, dispositivos GPS, inventario SIM, Configuración/catálogos). Un usuario o unidad puede asociarse a más de una empresa (multi-empresa / empresa operadora).
-
-Estado MVP de Vigiliner (a la fecha del último relevamiento):
-
-- Completo: auth, dashboard, mapa, unidades, conductores, usuarios/roles, geocercas (editor de polígonos), incidencias/alertas, reportes, panel super admin.
-- Parcial: soporte multi-empresa y empresa operadora.
+Los módulos, pantallas y roles actuales están en `docs/plan-vigiliner.md`. Un usuario o unidad puede asociarse a más de una empresa (multi-empresa / empresa operadora).
 
 Es una familia (`familySlug: 'vigiliner'`) con cinco módulos: `vigiliner-monitoreo` (contenido todavía de la versión anterior) y cuatro en `proximamente` (`content/vigiliner-proximos.ts`). Su portada animada es `product-family/fleet-story`: cada módulo cuenta un capítulo (`moduleStory`).
 
 ### Odoo ERP (Estevez.Jor)
 
-Documentación del ERP interno de RRHH sobre Odoo 18 Community, con desarrollos propios de Estevez.Jor (repo `estevez-odoo-erp`, `addons/custom/`) sobre módulos core de Odoo. A diferencia de Vigiliner, **no es un solo producto**: es una familia (`PRODUCT_FAMILIES`, `familySlug: 'odoo-erp'`) con un manual por módulo, cada uno en su archivo `features/products/data/content/odoo-<modulo>.ts`, con `status: 'disponible'` y el mismo logo (`products/odoo-erp.png`). El contenido documenta **producción tal como está** (no un Odoo estándar). Un empleado puede tener roles distintos en cada módulo.
+Documentación del ERP interno de RRHH sobre Odoo 18 Community, con desarrollos propios de Estevez.Jor (repo `estevez-odoo-erp`, `addons/custom/`) sobre módulos core de Odoo. Es una familia (`PRODUCT_FAMILIES`, `familySlug: 'odoo-erp'`) con un manual por módulo, cada uno en su archivo `features/products/data/content/odoo-<modulo>.ts`, con `status: 'disponible'` y el mismo logo (`products/odoo-erp.png`). El contenido documenta **producción tal como está** (no un Odoo estándar). Un empleado puede tener roles distintos en cada módulo.
 
 - **`odoo-tiempo-personal`** — vacaciones por antigüedad (LFT) calculadas en periodos (sin asignaciones de Odoo), permisos de ley y de la empresa, incapacidades del IMSS; aprobación jefe → RH. Roles: Empleado, Jefe (aprobador de ausencias), Recursos Humanos, Administrador.
 - **`odoo-empleados`** — ficha y expediente del trabajador, organización Dirección → Área → Departamento → Puesto, **contratos** (un contrato a la vez, vencimientos, Contrato Final indefinido, firmado, convenio y finiquito), actas administrativas, alta / cambio de puesto / baja y Tablero de Empleados. Roles: RH (empleados y contratos), Consulta (Atracción), Empleado.
@@ -73,10 +68,10 @@ Para no reintroducir issues:
 
 - Angular 21, standalone components + signals, Tailwind CSS 4, Vitest para unit tests (sin e2e configurado).
 - Sin librería de estado externa — todo con signals/computed nativos.
-- El contenido (docs, manuales) está **hardcodeado** en TypeScript (`src/app/features/products/data/products.service.ts`), no viene de un backend/API.
+- El contenido (docs, manuales) está **hardcodeado** en TypeScript, un archivo por módulo en `src/app/features/products/data/content/`; `products.service.ts` los reúne en `PRODUCTS` y define las familias. No viene de un backend/API.
 - Deploy a GitHub Pages vía GitHub Actions (`.github/workflows/deploy.yml`), en push a `main`.
 - Estructura de `src/app/`:
-  - `core/layout`: shell de la app (`shell.ts`), header, footer, sidebar (`sidebar.service.ts`, dinámico por ruta) y breadcrumbs.
+  - `core/layout`: shell de la app (`shell.ts`), header, sidebar (`sidebar.service.ts`, dinámico por ruta; incluye el footer) y breadcrumbs.
   - `core/routing`: `MainContentViewportScroller` — el shell usa `<main id="main-content">` como único contenedor con scroll (header/sidebar/footer quedan fijos), así que reemplaza el `ViewportScroller` por defecto de Angular (que scrollea `window`) para que el scroll-a-anchor y la restauración de posición apunten a ese contenedor. Si un anchor/fragment no scrollea, es la primera sospecha.
   - `core/search`: búsqueda cliente-side sobre el contenido de docs/manuales (`search.service.ts`).
   - `features/home`: landing con listado de productos.
@@ -86,7 +81,7 @@ Para no reintroducir issues:
 
 ### Principio recurrente: contenido primero, UI derivada
 
-`products.service.ts` es la única fuente de verdad del contenido. Sidebar, búsqueda y breadcrumbs se **derivan** de ahí — agregar un producto o una sección nueva no requiere tocar ninguno de los tres:
+Los archivos de `data/content/`, reunidos en `products.service.ts`, son la única fuente de verdad del contenido. Sidebar, búsqueda y breadcrumbs se **derivan** de ahí — agregar un producto o una sección nueva no requiere tocar ninguno de los tres:
 
 - **Sidebar** (`features/products/data/product-sidebar.ts`): `buildProductSidebarItems(product)` arma los grupos (Documentación funcional / técnica / Manual de usuario) a partir de las secciones del producto. `SidebarService` (`core/layout/sidebar/sidebar.service.ts`) guarda esos items más el fragmento activo; `section-scroll-spy.ts` observa qué sección está en viewport (`IntersectionObserver`) y actualiza ese fragmento activo mientras se hace scroll.
 - **Búsqueda** (`core/search/search.service.ts`): indexa reactivamente `productsService.allProducts()` en un `computed()` — no hay paso de build/reindex.
@@ -118,7 +113,7 @@ La plataforma tiene un toggle de tema claro/oscuro global (icono en el navbar, s
   - `text-heading` / `text-body` / `text-muted` / `text-subtle` / `text-faint` — jerarquía de texto, de más a menos prominente
   - `text-accent` / `bg-accent-muted` — links y estado activo / fondo de item activo
   - `from-(--family-from) to-(--family-to)` — colores de la familia del producto (iconos y recorrido); el elemento que los usa, o uno que lo contenga, lleva `[attr.data-family]`. Se definen en `styles.css`.
-  - Los badges de estado (`product.model.ts`, `search.ts`) y el resaltado de búsqueda (`highlight.pipe.ts`) sí usan `dark:` explícito porque son colores semánticos por tipo (verde/ámbar/azul/morado), no neutros de la interfaz — y ya están centralizados en una única constante cada uno, así que no hace falta tokenizarlos.
+  - Los colores semánticos por tipo (verde/ámbar/azul/morado) sí usan `dark:` explícito, porque no son neutros de la interfaz: badges de estado (`product.model.ts`), avisos (`doc-content.ts`), matriz de capacidades y resaltado de búsqueda (`highlight.pipe.ts`), entre otros. No hace falta tokenizarlos.
   - Un componente nuevo que use estas clases semánticas ya soporta ambos temas automáticamente, sin necesitar `dark:` en el template.
 
 Este proyecto no está documentado de forma general en ningún otro lado (el `README.md` es el boilerplate por defecto de Angular CLI), así que esta sección es la fuente de verdad para orientarse rápido.
@@ -136,17 +131,17 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 ## Angular Best Practices
 
 - Always use standalone components over NgModules
-- Must NOT set `standalone: true` inside Angular decorators. It's the default in Angular v20+.
+- Omit `standalone: true` from Angular decorators. It's the default in Angular v20+.
 - Use signals for state management
 - Implement lazy loading for feature routes
-- Do NOT use the `@HostBinding` and `@HostListener` decorators. Put host bindings inside the `host` object of the `@Component` or `@Directive` decorator instead
+- Put host bindings inside the `host` object of the `@Component` or `@Directive` decorator, not in `@HostBinding` or `@HostListener`
 - Use `NgOptimizedImage` for all static images.
   - `NgOptimizedImage` does not work for inline base64 images.
 
 ## Accessibility Requirements
 
-- It MUST pass all AXE checks.
-- It MUST follow all WCAG AA minimums, including focus management, color contrast, and ARIA attributes.
+- The app passes all AXE checks.
+- The app meets all WCAG AA minimums, including focus management, color contrast, and ARIA attributes.
 
 ### Components
 
@@ -156,8 +151,8 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Set `changeDetection: ChangeDetectionStrategy.OnPush` in `@Component` decorator
 - Prefer inline templates for small components
 - Prefer Reactive forms instead of Template-driven ones
-- Do NOT use `ngClass`, use `class` bindings instead
-- Do NOT use `ngStyle`, use `style` bindings instead
+- Use `class` bindings instead of `ngClass`
+- Use `style` bindings instead of `ngStyle`
 - When using external templates/styles, use paths relative to the component TS file.
 
 ## State Management
@@ -165,7 +160,7 @@ You are an expert in TypeScript, Angular, and scalable web application developme
 - Use signals for local component state
 - Use `computed()` for derived state
 - Keep state transformations pure and predictable
-- Do NOT use `mutate` on signals, use `update` or `set` instead
+- Change signals with `update` or `set`
 
 ## Templates
 
