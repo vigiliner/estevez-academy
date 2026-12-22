@@ -180,11 +180,17 @@ function maskInPage({
   const wordRe = (alts) =>
     new RegExp(String.raw`(?<![\p{L}\p{N}])(${alts})(?![\p{L}\p{N}])`, 'giu');
 
+  const squash = (s) => store.plain(s).replace(/\s+/g, ' ').trim();
+  const fullNames = new Set(store.names.map(squash));
+  // An invented name that a real person also has is not used: it would leave that person as is.
+  // The others stay whole when they are already on screen.
+  const invented = fakePeople.filter((name) => !fullNames.has(squash(name)));
+  const inventedNames = new Set(invented.map(squash));
   const fullByName = new Map();
   const firstByWord = new Map();
   const fakeFull = (real) => {
     const key = store.plain(real);
-    if (!fullByName.has(key)) fullByName.set(key, fakePeople[fullByName.size % fakePeople.length]);
+    if (!fullByName.has(key)) fullByName.set(key, invented[fullByName.size % invented.length]);
     return fullByName.get(key);
   };
   const fakeWord = (real) => {
@@ -220,17 +226,16 @@ function maskInPage({
   // One pass for full names AND loose name words (full names first, so they win), so text
   // that was already replaced with a fake is never processed again.
   const buildPeopleRe = () => {
-    const alts = [alternation(store.names), alternation(store.tokens)].filter(Boolean).join('|');
-    return alts ? wordRe(alts) : null;
+    if (!store.names.length && !store.tokens.length) return null;
+    const groups = [store.names, invented, store.tokens].map(alternation);
+    return wordRe(groups.filter(Boolean).join('|'));
   };
   const peopleRe = buildPeopleRe();
-  const squash = (s) => store.plain(s).replace(/\s+/g, ' ').trim();
   // Barrier 0: each identifier already comes with its fictitious twin, chosen inside the page.
   const ids = store.ids ?? [];
   const fakeById = new Map(ids.map(([real, fake]) => [squash(real), fake]));
   const longestFirst = ids.map(([real]) => real).sort((a, b) => b.length - a.length);
   const idRe = ids.length ? wordRe(alternation(longestFirst)) : null;
-  const fullNames = new Set(store.names.map(squash));
   const moneyPatterns = () => (money ? [[/\$\s?[\d,]+(\.\d+)?/g, () => fakeValues.money]] : []);
   const patterns = [
     [/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, () => fakeValues.emailExample],
@@ -249,7 +254,10 @@ function maskInPage({
       count.replaced++;
       return fake(match);
     });
-  const fakePerson = (m) => (fullNames.has(squash(m)) ? fakeFull(m) : fakeWord(m));
+  const fakePerson = (m) => {
+    if (fullNames.has(squash(m))) return fakeFull(m);
+    return inventedNames.has(squash(m)) ? m : fakeWord(m);
+  };
   const fakeId = (m) => fakeById.get(squash(m)) ?? m;
   const cleanWords = (text) => {
     // Identifiers first: a company named after a family ("Transportes Pérez") goes whole.

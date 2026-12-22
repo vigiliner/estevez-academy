@@ -115,10 +115,14 @@ export const vigilinerApp = {
     // the installation, so the real totals cannot be worked out from this public repo.
     session.companyId = await findRow(page, { table: 'companies', order: 'created_at.asc' }, rest);
     session.part = 0.09 + share(session.companyId) * 0.05;
+    session.usersPart = 0.4 + share(`${session.companyId}·users`) * 0.25;
   },
 
-  beforeScreen: (page, shot, { appOrigin, part, keep, companyId }) =>
-    installDemo(page, { appOrigin, part, keep, companyId, role: shot.role }),
+  async beforeScreen(page, shot, session) {
+    const { appOrigin, part, usersPart, keep, companyId } = session;
+    const demo = { appOrigin, part, usersPart, keep, companyId, role: shot.role };
+    session.demo = await installDemo(page, demo);
+  },
 
   async find(page, query, { rest, keep }) {
     const id = await findRow(page, query, rest);
@@ -126,7 +130,8 @@ export const vigilinerApp = {
     return id;
   },
   modelOf: (query) => query.table,
-  async loadData(page, { rest }) {
+  async loadData(page, { rest, demo }) {
+    await demo.freeze();
     if (await page.locator('html.dark').count())
       throw new Error('la pantalla salió en tema oscuro');
     await nameTripUnit(page);

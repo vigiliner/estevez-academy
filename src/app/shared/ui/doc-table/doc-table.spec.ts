@@ -22,7 +22,7 @@ describe('DocTableView', () => {
   it('names the table and its columns', () => {
     const host = render(table);
     expect(host.querySelector('caption')?.textContent?.trim()).toBe(table.title);
-    expect(host.querySelector('[role="region"]')?.getAttribute('aria-label')).toBe(table.title);
+    expect(host.querySelector('[role="group"]')?.getAttribute('aria-label')).toBe(table.title);
     const columns = [...host.querySelectorAll('thead th')].map((cell) => cell.textContent?.trim());
     expect(columns).toEqual(table.columns);
   });

@@ -31,8 +31,16 @@ function tsFiles(dir) {
  */
 function screenshotsIn(source) {
   const found = [];
-  for (const match of source.matchAll(/\bsrc:\s*'([^']+)'/g)) {
-    const src = match[1];
+  const folders = new Map(
+    [...source.matchAll(/^const (\w+) = '([^']+)';/gm)].map(([, name, path]) => [name, path]),
+  );
+  for (const match of source.matchAll(/\bsrc:\s*(?:'([^']+)'|`([^`]+)`)/g)) {
+    // `${AS}/rh/01-tablero.webp`: the folder is a constant of the same file. An unknown one stays
+    // as written, so the capture is reported as missing instead of being skipped.
+    const src = (match[1] ?? match[2]).replaceAll(
+      /\$\{(\w+)\}/g,
+      (written, name) => folders.get(name) ?? written,
+    );
     if (!IMAGE.test(src)) continue;
     const rest = source.slice(match.index, match.index + 1500);
     const end = findObjectEnd(rest);

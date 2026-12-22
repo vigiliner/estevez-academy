@@ -75,16 +75,42 @@ export async function collectVigiliner({ rest, neverMask }) {
     station: (i) => `Estación Ejemplo ${i + 1}`,
     city: (i) => `Ciudad Ejemplo ${i + 1}`,
     address: (i) => `Calle Ejemplo ${i + 1}`,
+    accessProfile: (i) => `Perfil Ejemplo ${i + 1}`,
+    note: () => 'Texto de ejemplo',
   };
-  const ids = new Map();
-  const counters = {};
+  const found = new Map();
   const addId = (kind, value) => {
     const real = typeof value === 'string' ? value.trim() : '';
     // A project coded "001" says nothing about a client, and masking it would change figures.
     if (kind === 'projectCode' && /^\d{1,3}$/.test(real)) return;
-    if (real.length < 3 || skip.has(plain(real)) || ids.has(plain(real))) return;
-    counters[kind] = (counters[kind] ?? 0) + 1;
-    ids.set(plain(real), [real, FAKES[kind](counters[kind] - 1)]);
+    // Some licenses were captured with their type ("Tipo C") as the number: that is a catalog.
+    if (kind === 'license' && /^tipo [a-z]\d?$/i.test(real)) return;
+    if (real.length < 3 || skip.has(plain(real)) || found.has(plain(real))) return;
+    found.set(plain(real), [real, kind]);
+  };
+
+  // A fake must not carry a real value either: "EJ-333" would show a unit whose real name is
+  // "333". Once everything is read, each value takes the next free twin of its kind.
+  const carriesReal = (fake) => {
+    const words = [...plain(fake).matchAll(/[\p{L}\p{N}]+/gu)];
+    return words.some((first, i) =>
+      words
+        .slice(i)
+        .some((last) => found.has(plain(fake).slice(first.index, last.index + last[0].length))),
+    );
+  };
+  const chooseTwins = () => {
+    const counters = {};
+    const nextTwin = (kind) => {
+      for (let tries = 0; ; tries++) {
+        const index = counters[kind] ?? 0;
+        counters[kind] = index + 1;
+        const fake = FAKES[kind](index);
+        // A word every twin of the kind has ("Zona") cannot be avoided by moving on.
+        if (tries >= 200 || !carriesReal(fake)) return fake;
+      }
+    };
+    return [...found.values()].map(([real, kind]) => [real, nextTwin(kind)]);
   };
 
   const names = new Set();
@@ -132,10 +158,17 @@ export async function collectVigiliner({ rest, neverMask }) {
       ids: { name: 'supplier', phone: 'line', rfc: 'rfc', address: 'address' },
       people: [['contact_name', 'email']],
     },
-    { table: 'geofences', ids: { name: 'geofence' } },
+    { table: 'geofences', ids: { name: 'geofence', description: 'note' } },
+    // Written by each company, and often with a client's name in it.
+    { table: 'access_profiles', ids: { name: 'accessProfile', description: 'note' } },
+    { table: 'driver_unit_assignments', ids: {}, people: [['driver_name_fallback']] },
+    { table: 'unit_gps_assignments', ids: {}, people: [['delivered_to_name']] },
+    { table: 'gps_manual_deliveries', ids: {}, people: [['delivered_to_name']] },
+    { table: 'work_order_tasks', ids: {}, people: [['technician']] },
     {
       table: 'fuel_loads',
       ids: { station_name: 'station', station_address: 'address', station_city: 'city' },
+      people: [['driver_name']],
     },
     { table: 'driver_reports', ids: { contact_phone: 'line' }, people: [['driver_name']] },
   ];
@@ -227,7 +260,7 @@ export async function collectVigiliner({ rest, neverMask }) {
     names: [...names].sort((a, b) => b.length - a.length),
     tokens: [...tokens].sort((a, b) => b.length - a.length),
     emails: [...emails],
-    ids: [...ids.values()],
+    ids: chooseTwins(),
     places,
     owner,
     plain,

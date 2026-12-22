@@ -43,7 +43,7 @@ const TONE_CLASSES: Record<DocTableTone, { readonly chip: string; readonly dot: 
     <div
       class="overflow-x-auto rounded-xl ring-1 ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       tabindex="0"
-      role="region"
+      role="group"
       [attr.aria-label]="t.title"
     >
       <table class="w-full min-w-152 text-left text-sm">

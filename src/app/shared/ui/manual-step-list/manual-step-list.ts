@@ -5,11 +5,12 @@ import { HighlightPipe } from '../../pipes/highlight.pipe';
 import { slugify } from '../../utils/slugify';
 import { CopyLink } from '../copy-link/copy-link';
 import { DocContent } from '../doc-content/doc-content';
+import { FleetPractice } from '../fleet-practice/fleet-practice';
 import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
 
 @Component({
   selector: 'app-manual-step-list',
-  imports: [HighlightPipe, ScreenshotBlock, DocContent, CopyLink],
+  imports: [HighlightPipe, ScreenshotBlock, DocContent, CopyLink, FleetPractice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ol class="mt-8 space-y-10 border-l border-border pl-6">
@@ -39,6 +40,16 @@ import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
             [callouts]="step.callouts ?? []"
             [rules]="step.businessRules ?? []"
           />
+          @if (step.practice === 'fleet-map') {
+            <!-- Its own download, only when the reader gets near it; the box keeps its place. -->
+            @defer (on viewport; prefetch on idle) {
+              <app-fleet-practice />
+            } @placeholder {
+              <div
+                class="mt-6 h-[40rem] rounded-2xl border border-[#1f3354] bg-[#0b1830] print:hidden"
+              ></div>
+            }
+          }
           <app-screenshot-block
             [screenshots]="step.screenshots"
             [windowTitle]="windowTitle()"

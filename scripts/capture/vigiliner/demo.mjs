@@ -6,11 +6,13 @@
 //  - fleet: a coherent part of the units (the same ones in every table) and totals reduced alike.
 //  - places: positions and geofences moved to public spots of central Mexico; client layers out.
 //  - status: which units are moving and how fast is made up.
+//  - users and growth: totals of people reduced, and made-up registration dates.
 //  - examples: incidents and external drivers, which production does not have yet.
 //  - role: the screens as a company admin, monitor or viewer sees them (`shot.role`).
 //
 // The masking list (./collect.mjs) must read everything as it is: it is recognized by its Range
 // header, which the app never sends.
+import { FAKE_PEOPLE } from '../fake-data.mjs';
 import { decideVigiliner } from './guard.mjs';
 
 /** Public spots (avenues and highways), never a client's address. */
@@ -81,17 +83,19 @@ export function movePlaces(value, owner = '') {
   );
 }
 
-/** Made-up movement: about half of the units with GPS are on the road right now. */
+/**
+ * Made-up movement: about half of the units with GPS are on the road right now. For Vigiliner
+ * `offline` means "no GPS assigned" and `idle` "stopped", so a unit without GPS stays as it is.
+ */
 function withStatus(unit, now) {
-  // Not every screen asks whether the GPS has reported; then the last signal tells.
-  const hasSignal = unit.gps_has_reported ?? !!unit.last_seen_at;
-  if (!('status' in unit) || !hasSignal) return unit;
+  if (!('status' in unit) || unit.status === 'offline' || !unit.gps_has_reported) return unit;
   const luck = share(`${unit.id}·status`);
   const active = luck < 0.55;
-  const speed = luck < 0.4 ? Math.round(28 + share(`${unit.id}·speed`) * 58) : 0;
+  // Vigiliner calls "active" a unit that goes faster than 3 km/h: it always has a speed.
+  const speed = Math.round(28 + share(`${unit.id}·speed`) * 58);
   const seen = new Date(now - (active ? luck * 2 : 30 + luck * 300) * MINUTE).toISOString();
   const made = {
-    status: active ? 'active' : 'offline',
+    status: active ? 'active' : 'idle',
     speed_kmh: active ? speed : 0,
     engine_off: !active,
     heading: Math.round(share(`${unit.id}·heading`) * 359),
@@ -100,6 +104,77 @@ function withStatus(unit, now) {
   };
   // Only what the screen asked for.
   return { ...unit, ...Object.fromEntries(Object.entries(made).filter(([key]) => key in unit)) };
+}
+
+/** The dashboard names its units by plate only: one that has none would be a row with no name. */
+function withPlate(unit) {
+  if (!('plate' in unit) || unit.plate || 'name' in unit) return unit;
+  const number = 100 + Math.floor(share(`${unit.id}·plate`) * 900);
+  return { ...unit, plate: `ZZX-${number}-A` };
+}
+
+/** The assignments of the units that production marks as "Asignado" without keeping who has them. */
+export function withMissingDrivers(rows, assigned) {
+  const known = new Set(rows.map((row) => row.unit_id));
+  const missing = assigned.filter(({ id }) => !known.has(id));
+  return [
+    ...rows,
+    ...missing.map(({ id }) => ({
+      unit_id: id,
+      role: 'titular',
+      driver_name_fallback: null,
+      drivers: null,
+    })),
+  ];
+}
+
+/** The list of units asks who has each one: every unit at once, by unit. */
+function asksWhoHasEach(table, query) {
+  const columns = query.get('select') ?? '';
+  return (
+    table === 'driver_unit_assignments' &&
+    columns.startsWith('unit_id') &&
+    columns.includes('drivers(') &&
+    !query.has('unit_id') &&
+    !query.has('driver_id')
+  );
+}
+
+/**
+ * A unit shared between companies comes without the name of its driver when the screen asks for
+ * one company only: the list would show an "Asignado" unit with nobody in it.
+ */
+function withDriverName(row) {
+  if (!('drivers' in row) || row.drivers || row.driver_name_fallback) return row;
+  const name = FAKE_PEOPLE[Math.floor(share(`${row.unit_id}·driver`) * FAKE_PEOPLE.length)];
+  return { ...row, driver_name_fallback: name };
+}
+
+/** Example external drivers, with the shape of the real ones. */
+export function exampleDrivers(companyId) {
+  return FAKE_PEOPLE.slice(40, 46).map((name, i) => ({
+    id: `00000000-0000-4000-8000-0000000001${i}0`,
+    company_id: companyId,
+    full_name: name,
+    kind: 'externo',
+    active: i !== 4,
+    phone: '+52 55 0000 0000',
+    email: null,
+    license_number: `LIC00090${i}`,
+    license_type: ['B', 'E', 'B', 'C', 'B', 'E'][i],
+    license_state: ['Puebla', 'Federal', 'Querétaro', 'Hidalgo', 'México', 'Federal'][i],
+    license_expires_at: `202${8 + (i % 2)}-0${i + 2}-15`,
+    license_permanent: false,
+    notes: null,
+    odoo_employee_id: null,
+    photo_path: null,
+    project_id: null,
+    projects: null,
+    unit_id: null,
+    created_at: '2026-07-01T12:00:00Z',
+    updated_at: '2026-07-01T12:00:00Z',
+    deleted_at: null,
+  }));
 }
 
 /** The recent trail of a unit: a gentle curve that ends where the unit is. */
@@ -149,6 +224,14 @@ export function exampleIncidents(companyId, now) {
   });
 }
 
+/** Registration dates of the last five months, a few more each month: the growth chart. */
+export function growthDates(count, now) {
+  return Array.from({ length: count }, (_, i) => {
+    const daysAgo = 150 * (1 - ((i + 0.5) / count) ** 0.6);
+    return { created_at: new Date(now - daysAgo * 24 * 60 * MINUTE).toISOString() };
+  });
+}
+
 /** Total of a PostgREST answer ("0-9/482"), reduced like the fleet. */
 export function smallerTotal(contentRange, part) {
   const [range, total] = contentRange.split('/');
@@ -156,49 +239,103 @@ export function smallerTotal(contentRange, part) {
   return `${range}/${Math.max(KEEP_ALL_BELOW, Math.round(Number(total) * part))}`;
 }
 
-/**
- * The answer the screen gets. `part` is how much of the fleet stays, `keep` the units that must
- * stay (the ones a capture opens) and `trailOf` the unit a GPS belongs to.
- */
-export function demoAnswer({ table, query, rows, part, keep, companyId, trailOf, now }) {
-  if (table === 'kmz_layers') return [];
-  if (table === 'incidents') return query.has('unit_id') ? [] : exampleIncidents(companyId, now);
-  if (!Array.isArray(rows)) {
-    const [row] = demoAnswer({
-      table,
-      query,
-      rows: [rows],
-      part,
-      keep,
-      companyId,
-      trailOf,
-      now,
-    });
-    return row;
-  }
-  if (table === 'gps_positions') return trailTo(placeOf(trailOf), rows);
-  const unitOf = (row) => row?.unit_id ?? row?.id;
-  const whole = rows.length <= KEEP_ALL_BELOW || !CUT.has(table);
-  const chosen = whole
-    ? rows
-    : rows.filter((row) => keep.has(unitOf(row)) || share(unitOf(row)) < part);
-  const moved = movePlaces(chosen);
-  return table === 'units' ? moved.map((unit) => withStatus(unit, now)) : moved;
-}
-
-/** Tables that follow the fleet. Catalogs, companies and users stay whole. */
+/** Tables that follow the fleet. Catalogs and companies stay whole. */
 const CUT = new Set([
   'units',
   'unit_gps_assignments',
+  'unit_odometer_worklist',
   'driver_unit_assignments',
   'gps_devices',
   'sim_cards',
   'drivers',
 ]);
+/** Lists of people: reduced by person, the same ones in every table. */
+const CUT_USERS = new Set(['profiles', 'user_roles', 'company_members']);
+
+const reduced = (count, part) => Math.max(1, Math.round(count * part));
+
+/** The rows that stay in the picture. Short lists and lookups of given people stay whole. */
+function chooseRows({ table, query, rows, part, usersPart, keep }) {
+  // The units of a page of drivers: a short list, but of units that may have left the picture.
+  const ofDrivers =
+    table === 'driver_unit_assignments' && query.get('driver_id')?.startsWith('in.');
+  if (rows.length <= KEEP_ALL_BELOW && !ofDrivers) return rows;
+  if (CUT_USERS.has(table)) {
+    if (query.has('user_id')) return rows;
+    return rows.filter((row, i) => share(row.user_id ?? `${table}·${i}`) < usersPart);
+  }
+  if (!CUT.has(table)) return rows;
+  const unitOf = (row) => row?.unit_id ?? row?.id;
+  return rows.filter((row) => keep.has(unitOf(row)) || share(unitOf(row)) < part);
+}
+
+/** A report made by a database function: one row per unit, so it is reduced like the fleet. */
+export function demoReport({ rows, part, keep }) {
+  const perUnit = Array.isArray(rows) && rows.length > KEEP_ALL_BELOW && 'unit_id' in rows[0];
+  const chosen = perUnit
+    ? rows.filter((row) => keep.has(row.unit_id) || share(row.unit_id) < part)
+    : rows;
+  return movePlaces(chosen);
+}
+
+/** The totals of each company, reduced like the lists they count. */
+const withTotals = (part, usersPart) => (row) => ({
+  ...row,
+  units_count: reduced(row.units_count, part),
+  users_count: reduced(row.users_count, usersPart),
+  admins_count: reduced(row.admins_count, usersPart),
+});
+
+/**
+ * The answer the screen gets. `part` is how much of the fleet stays, `usersPart` how many people,
+ * `keep` the units that must stay (the ones a capture opens) and `trailOf` the unit a GPS belongs
+ * to.
+ */
+export function demoAnswer(ask) {
+  const { table, query, rows, part, usersPart, companyId, trailOf, now } = ask;
+  if (table === 'kmz_layers') return [];
+  if (table === 'incidents') return query.has('unit_id') ? [] : exampleIncidents(companyId, now);
+  if (table === 'drivers' && query.get('kind') === 'eq.externo' && !rows.length) {
+    return exampleDrivers(companyId);
+  }
+  if (!Array.isArray(rows)) {
+    const [row] = demoAnswer({ ...ask, rows: [rows] });
+    return row;
+  }
+  if (query.get('select') === 'created_at' && rows.length > KEEP_ALL_BELOW) {
+    return growthDates(reduced(rows.length, CUT_USERS.has(table) ? usersPart : part), now);
+  }
+  if (table === 'company_stats') return rows.map(withTotals(part, usersPart));
+  if (table === 'gps_positions') return trailTo(placeOf(trailOf), rows);
+  const moved = movePlaces(chooseRows(ask));
+  if (table === 'driver_unit_assignments') return moved.map(withDriverName);
+  return table === 'units' ? moved.map((unit) => withPlate(withStatus(unit, now))) : moved;
+}
+
+/**
+ * The dashboards count the active units without asking whether their GPS has ever reported. The
+ * question is completed so they count the same units as the list. Null when nothing is missing.
+ */
+export function completeQuestion(table, url) {
+  const columns = url.searchParams.get('select')?.split(',') ?? [];
+  if (table !== 'units' || !columns.includes('status') || columns.includes('gps_has_reported'))
+    return null;
+  const complete = new URL(url);
+  complete.searchParams.set('select', [...columns, 'gps_has_reported'].join(','));
+  return complete.href;
+}
+
+const withoutReported = ({ gps_has_reported: _added, ...unit }) => unit;
 
 /** Who the session is, as the app asks it when it opens: the answer for another role. */
-export function roleAnswer({ table, query, rows, role, companyId }) {
-  if (!role || !query.get('user_id')?.startsWith('eq.')) return rows;
+export function roleAnswer({ table, query, rows, role, companyId, me }) {
+  if (!role) return rows;
+  if (!query.get('user_id')?.startsWith('eq.')) {
+    // A company does not see the people of the platform in its list of users.
+    if (table !== 'user_roles' || !Array.isArray(rows)) return rows;
+    const inCompany = (row) => (row.user_id === me ? role : 'monitor');
+    return rows.map((row) => (row.role === 'super_admin' ? { ...row, role: inCompany(row) } : row));
+  }
   if (table === 'user_roles') return [{ role }];
   if (table === 'company_members') return [{ company_id: companyId }];
   if (table !== 'profiles') return rows;
@@ -209,8 +346,15 @@ export function roleAnswer({ table, query, rows, role, companyId }) {
   return Array.isArray(rows) ? rows.map(asMember) : asMember(rows);
 }
 
-/** Puts the layer on a page. `demo` = `{ appOrigin, part, keep, companyId, role }`. */
+/**
+ * Puts the layer on a page. `demo` = `{ appOrigin, part, usersPart, keep, companyId, role }`.
+ * Returns `{ freeze }`: from then on the screen receives nothing new, so no row with real data can
+ * be drawn after the masking.
+ */
 export async function installDemo(page, demo) {
+  let frozen = false;
+  const underway = new Set();
+  let me; // who is signed in, known from the question the app asks about it when it opens
   // Live updates would bring real positions back: the socket never reaches the server.
   await page.routeWebSocket(/\/realtime\/v1\//, () => {});
   const unitByGps = new Map();
@@ -228,8 +372,19 @@ export async function installDemo(page, demo) {
     });
     const isMaskingList = !!request.headers().range;
     if (!verdict.allow || method === 'OPTIONS' || isMaskingList) return route.fallback();
+    if (frozen) return; // never answered: the picture is being taken
+    const answering = answer({ route, url, table, method });
+    underway.add(answering);
+    try {
+      await answering;
+    } finally {
+      underway.delete(answering);
+    }
+  });
 
-    const response = await route.fetch();
+  async function answer({ route, url, table, method }) {
+    const complete = completeQuestion(table, url);
+    const response = await route.fetch(complete ? { url: complete } : {});
     const headers = { ...response.headers() };
     delete headers['content-encoding'];
     delete headers['content-length'];
@@ -238,11 +393,18 @@ export async function installDemo(page, demo) {
     }
     if (method === 'HEAD' || !response.ok()) return route.fulfill({ response, headers });
 
-    const real = await response.json();
+    let real = await response.json();
     if (table.startsWith('rpc/')) {
-      return route.fulfill({ response, headers, json: movePlaces(real) });
+      return route.fulfill({ response, headers, json: demoReport({ ...demo, rows: real }) });
     }
     const query = url.searchParams;
+    if (asksWhoHasEach(table, query)) {
+      const units = new URL(url);
+      units.pathname = units.pathname.replace(table, 'units');
+      units.search = '?select=id&condicion=eq.Assigned&deleted_at=is.null';
+      const assigned = await route.fetch({ url: units.href });
+      if (assigned.ok()) real = withMissingDrivers(real, await assigned.json());
+    }
     if (table === 'unit_gps_assignments' && query.get('unit_id')?.startsWith('eq.')) {
       for (const row of [real].flat()) unitByGps.set(row.gps_device_id, query.get('unit_id'));
     }
@@ -252,16 +414,36 @@ export async function installDemo(page, demo) {
       query,
       rows: real,
       part: demo.part,
+      usersPart: demo.usersPart,
       keep: demo.keep,
       companyId: demo.companyId,
       trailOf: unitByGps.get(gps)?.slice(3) ?? gps,
       now: Date.now(),
     });
     const { role, companyId } = demo;
+    if (table === 'user_roles' && query.get('user_id')?.startsWith('eq.')) {
+      me = query.get('user_id').slice(3);
+    }
+    const shown = complete && Array.isArray(rows) ? rows.map(withoutReported) : rows;
     return route.fulfill({
       response,
       headers,
-      json: roleAnswer({ table, query, rows, role, companyId }),
+      json: roleAnswer({ table, query, rows: shown, role, companyId, me }),
     });
-  });
+  }
+
+  return {
+    async freeze() {
+      frozen = true;
+      const finished = Promise.allSettled(underway).then(() => true);
+      // The page may close before the wait ends; by then nobody needs its result.
+      const tooLong = page.waitForTimeout(10_000).then(
+        () => false,
+        () => false,
+      );
+      if (!(await Promise.race([finished, tooLong])))
+        throw new Error('la pantalla no terminó de cargar sus datos');
+      await page.waitForTimeout(500); // the last answers get drawn
+    },
+  };
 }

@@ -1,4 +1,4 @@
-import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { ComponentFixture, DeferBlockState, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { ManualStep, ScreenshotSelection } from '../../models/product.model';
 import { ManualStepList } from './manual-step-list';
@@ -22,8 +22,11 @@ describe('ManualStepList', () => {
   let fixture: ComponentFixture<ManualStepList>;
   let host: HTMLElement;
 
-  beforeEach(() => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
+  beforeEach(async () => {
+    await TestBed.configureTestingModule({
+      imports: [ManualStepList],
+      providers: [provideRouter([])],
+    }).compileComponents();
     fixture = TestBed.createComponent(ManualStepList);
     fixture.componentRef.setInput('steps', STEPS);
     host = fixture.nativeElement;
@@ -41,6 +44,16 @@ describe('ManualStepList', () => {
     const numbers = steps().map((step) => step.querySelector('span')?.textContent?.trim());
     expect(numbers).toEqual(['1', '2']);
     expect(host.querySelectorAll('app-copy-link')).toHaveLength(2);
+  });
+
+  it('puts the practice map only in the step that asks for it', async () => {
+    fixture.componentRef.setInput('steps', [STEPS[0], { ...STEPS[1], practice: 'fleet-map' }]);
+    fixture.detectChanges();
+    const [practice, ...others] = await fixture.getDeferBlocks();
+    expect(others).toHaveLength(0);
+    await practice.render(DeferBlockState.Complete);
+    expect(steps()[0].querySelector('app-fleet-practice')).toBeNull();
+    expect(steps()[1].textContent).toContain('Practica sin riesgo');
   });
 
   it('leaves out the anchors when there is no prefix', () => {

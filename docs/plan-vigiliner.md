@@ -63,15 +63,25 @@ Producción cambió desde que se escribió el guard (el 2026-12-17). Revisado co
 1. **Alertas:** la pantalla existe, pero en el código no se encontró nada que las genere. ¿Se usan hoy? Mientras no se confirme, el manual no las describe como una función activa.
 2. **Geocercas y Monitorista:** el código le deja crear y editar geocercas, aunque un comentario del menú dice «solo lectura». ¿Cuál es la regla correcta?
 
+3. **Kilometraje del Dashboard:** «Km hoy (est.)» se calcula con la velocidad promedio del momento, no con los kilómetros recorridos. El manual lo dice como estimación. ¿Se quiere conservar así?
+4. **Unidades «Asignado» sin conductor:** en producción hay unidades con ese estatus y sin asignación vigente, aunque la regla actual lo impide. ¿Son registros anteriores a la regla?
+5. **Licencias con «Tipo C» como número:** hay conductores con el tipo capturado en el campo del número. ¿Se corrigen en el ERP?
+
+## Hallazgos del 2026-12-22
+
+- El enmascarado no cubría los **perfiles de acceso** (llevan nombres de clientes) ni los nombres de personas en asignaciones, entregas de GPS, cargas de combustible y tareas de taller. Ya se cubren, con prueba. Al agregar un módulo, se revisan todas las columnas de texto libre de sus tablas.
+- Producción sumó dos pantallas para el Super Admin: **SMS a GPS** (menú Gestión) y **Entrar como este usuario**. Van en el módulo 5. La segunda no se usa nunca con usuarios reales al capturar.
+- El panel de detalle de una unidad en el mapa solo se abre con un clic en la unidad, que la regla de producción no permite. Lo recrea el mapa de práctica.
+
 ## Pantallas por módulo
 
-| Módulo                          | Pantallas | Cuáles                                                                                                                                                                                         |
-| ------------------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1. Monitoreo                    | 11        | Dashboard, mapa, unidades, detalle de unidad, conductores internos y externos, geocercas, incidencias, alertas, velocidad y detención, bitácora                                                |
-| 2. Taller Mecánico              | 11        | Dashboard, reportes, órdenes, detalle de orden, requisiciones, mantenimientos, refacciones, servicios, proveedores, unidades, página pública `/reportar`                                       |
-| 3. Trámites Vehiculares         | 6         | Dashboard, registro, vencimientos, licencias, tipos de trámite, unidades                                                                                                                       |
-| 4. Combustible                  | 7         | Dashboard, cargas, kilometraje, real vs. esperado, tarjetas, controles, estándares                                                                                                             |
-| 5. Administración de plataforma | 12        | Empresas, usuarios, perfiles de acceso, dispositivos GPS, teléfonos, bitácora GPS, historial de comandos, desconexiones, tipos de unidad, condiciones de unidad, modelos GPS, marcas y modelos |
+| Módulo                          | Pantallas | Cuáles                                                                                                                                                                                                    |
+| ------------------------------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1. Monitoreo                    | 12        | Dashboard, mapa, unidades, detalle de unidad, conductores internos y externos, usuarios, perfiles de acceso, geocercas, incidencias, velocidad y detención, bitácora                                      |
+| 2. Taller Mecánico              | 11        | Dashboard, reportes, órdenes, detalle de orden, requisiciones, mantenimientos, refacciones, servicios, proveedores, unidades, página pública `/reportar`                                                  |
+| 3. Trámites Vehiculares         | 6         | Dashboard, registro, vencimientos, licencias, tipos de trámite, unidades                                                                                                                                  |
+| 4. Combustible                  | 7         | Dashboard, cargas, kilometraje, real vs. esperado, tarjetas, controles, estándares                                                                                                                        |
+| 5. Administración de plataforma | 13        | Empresas, usuarios, perfiles de acceso, dispositivos GPS, teléfonos, SMS a GPS, bitácora GPS, historial de comandos, desconexiones, tipos de unidad, condiciones de unidad, modelos GPS, marcas y modelos |
 
 ## Efecto wow (aprobado el 2026-12-21)
 
@@ -97,8 +107,9 @@ Cada módulo sigue el mismo ciclo que Odoo: explorar → verificar contra el có
    - [x] Vigiliner como familia, con los colores de cada familia en un solo lugar (`data-family`).
    - [x] Portada viva con «La historia de una unidad» (`fleet-story`).
    - [x] Capa de demostración para las capturas: flota, mapa y roles (`scripts/capture/vigiliner/demo.mjs`).
-   - [ ] Reescribir Monitoreo por rol contra producción, con sus capturas finales.
-   - [ ] Mapa de práctica.
+   - [x] Reescribir Monitoreo por rol contra producción, con 16 capturas finales (2026-12-22).
+   - [x] Mapa de práctica (`shared/ui/fleet-practice`): cuatro retos en el paso «Acciones remotas».
+   - [ ] Revisión del piloto con el usuario, imagen por imagen.
 2. Taller Mecánico.
 3. Trámites Vehiculares.
 4. Combustible.

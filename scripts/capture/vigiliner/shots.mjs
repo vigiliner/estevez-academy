@@ -69,5 +69,59 @@ export const EXPLORE = [
   draft('vg-ex-perfiles', '/super/access-profiles'),
 ];
 
-/** Final captures, added module by module once the exploration is reviewed. */
-export const SHOTS = [];
+/** A final picture: the useful area of the screen, without the menu. */
+const final = (id, out, url, more = {}) => ({
+  id,
+  out: `products/vigiliner/monitoreo/${out}`,
+  url,
+  waitFor: 'main',
+  clip: 'main',
+  ...more,
+});
+const AN_ACTIVE_UNIT = { table: 'units', filter: 'deleted_at=is.null&gps_has_reported=is.true' };
+const ADMIN = { role: 'company_admin' };
+/** With the menu, because it is what tells one role from another. */
+const MONITOR = { role: 'monitor', clip: undefined };
+
+/** Final captures, module by module. */
+export const SHOTS = [
+  // Monitoreo · Admin de empresa
+  final('vg-mon-admin-01', 'admin/01-dashboard', '/app', ADMIN),
+  final('vg-mon-admin-02', 'admin/02-mapa', '/app/map', { ...ADMIN, wait: 4000 }),
+  final('vg-mon-admin-03', 'admin/03-unidades', '/app/vehicles', ADMIN),
+  final('vg-mon-admin-04', 'admin/04-detalle-unidad', '/app/vehicles/:id', {
+    ...ADMIN,
+    find: AN_ACTIVE_UNIT,
+  }),
+  final('vg-mon-admin-05', 'admin/05-conductores-internos', '/app/drivers/internal', ADMIN),
+  final('vg-mon-admin-06', 'admin/06-conductores-externos', '/app/drivers/external', ADMIN),
+  final('vg-mon-admin-07', 'admin/07-usuarios', '/app/users', ADMIN),
+  final('vg-mon-admin-08', 'admin/08-perfiles-de-acceso', '/app/access-profiles', ADMIN),
+  final('vg-mon-admin-09', 'admin/09-geocercas', '/app/geofences', { ...ADMIN, wait: 4000 }),
+  final('vg-mon-admin-10', 'admin/10-incidencias', '/app/incidents', ADMIN),
+  final(
+    'vg-mon-admin-11',
+    'admin/11-velocidad-y-detencion',
+    `/app/reports/velocidad-y-deteccion?${TRIP}`,
+    {
+      ...ADMIN,
+      find: AN_ACTIVE_UNIT,
+      fakeData: 'unit-speed-report',
+      wait: 3000,
+    },
+  ),
+  final('vg-mon-admin-12', 'admin/12-bitacora', '/app/reports/bitacora', { ...ADMIN, wait: 3000 }),
+  // Monitoreo · Monitorista
+  final('vg-mon-monitor-01', 'monitorista/01-mapa', '/app/map', { ...MONITOR, wait: 4000 }),
+  final('vg-mon-monitor-02', 'monitorista/02-unidades', '/app/vehicles', MONITOR),
+  final('vg-mon-monitor-03', 'monitorista/03-geocercas', '/app/geofences', {
+    ...MONITOR,
+    wait: 4000,
+  }),
+  // Monitoreo · Consulta
+  final('vg-mon-consulta-01', 'consulta/01-mapa', '/app/map', {
+    role: 'viewer',
+    clip: undefined,
+    wait: 4000,
+  }),
+];

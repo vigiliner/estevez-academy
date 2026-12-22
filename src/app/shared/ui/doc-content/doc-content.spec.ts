@@ -43,7 +43,7 @@ describe('DocContent', () => {
       ['Motivo', 'Por qué lo pides.', 'Sí'],
       ['Notas', 'Algo más.', 'Opcional'],
     ]);
-    const region = () => host.querySelector('[role="region"]')?.getAttribute('aria-label');
+    const region = () => host.querySelector('[role="group"]')?.getAttribute('aria-label');
     expect(region()).toBe('Campos del formulario: Pedir un permiso');
     fixture.componentRef.setInput('fieldsLabel', undefined);
     fixture.detectChanges();

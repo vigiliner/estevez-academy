@@ -158,9 +158,9 @@ async function outlinePage(page) {
 
 /** Writes a WebP within budget, lowering quality step by step if needed. */
 async function writeWebp(png, width, path, budgetKb) {
-  for (let quality = 86; quality >= 60; quality -= 4) {
+  for (let quality = 86; quality >= 54; quality -= 4) {
     const buffer = await sharp(png).resize({ width }).webp({ quality, effort: 6 }).toBuffer();
-    if (buffer.length / 1024 <= budgetKb || quality <= 62) {
+    if (buffer.length / 1024 <= budgetKb || quality <= 54) {
       mkdirSync(dirname(path), { recursive: true });
       writeFileSync(path, buffer);
       return { kb: Math.round(buffer.length / 1024), quality };
@@ -332,6 +332,11 @@ async function captureShot(context, shot, session) {
 async function logIn(context, session) {
   const page = await context.newPage();
   await page.goto(`${ORIGIN}${APP.startPath}`);
+  // An expired session is noticed by the app itself, a moment after opening: wait for either screen.
+  await Promise.race([
+    page.waitForURL((url) => APP.isLoginPage(url.href), { timeout: 60_000 }),
+    page.waitForSelector(APP.readySelector, { timeout: 60_000 }),
+  ]);
   if (APP.isLoginPage(page.url())) {
     log('>>> Inicia sesión en la ventana de Chromium que se abrió (tienes 10 minutos).');
     await page.waitForURL((url) => !APP.isLoginPage(url.href), { timeout: 600_000 });

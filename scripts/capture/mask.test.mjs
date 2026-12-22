@@ -111,7 +111,7 @@ const VIGILINER_ROWS = {
   ],
 };
 const tableOf = (url) => new URL(url).pathname.split('/').at(-1);
-const vigilinerAnswer = (url) => VIGILINER_ROWS[tableOf(url)];
+const vigilinerAnswer = (url) => VIGILINER_ROWS[tableOf(url)] ?? [];
 const REST = { base: 'https://abc.supabase.co', headers: { apikey: 'x' } };
 const VG_OPTIONS = {
   interfaceText: 'thead th, label, aside nav',
@@ -179,6 +179,61 @@ test('Vigiliner: a value left on screen is caught by the verification', async ()
   assert.doesNotMatch(result.where[0], /8645/);
 });
 
+test('Vigiliner: a fictitious number never carries the real one of another unit', async () => {
+  const unit = (name, plate) => ({ ...VIGILINER_ROWS.units[0], name, plate });
+  // "101" is a real unit here, and "001" part of a real plate of another one: the twins skip both.
+  const units = [unit('101', '001-A'), unit('TRC-9', 'ZZZ-1')];
+  const { document, run } = pageWith('<b>101</b><i>TRC-9</i><u>001-A</u>', (url) =>
+    tableOf(url) === 'units' ? units : vigilinerAnswer(url),
+  );
+  await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
+  await run(maskInPage, maskArguments(VG_OPTIONS));
+  assert.equal(document.querySelector('b').textContent, 'EJ-102');
+  assert.equal(document.querySelector('i').textContent, 'EJ-103');
+  assert.doesNotMatch(document.querySelector('u').textContent, /001-A/);
+  assert.equal((await run(findRealData, verifyArguments(VG_OPTIONS))).hits, 0);
+});
+
+test('Vigiliner: what each company writes is masked too: access profiles and people in records', async () => {
+  const rows = {
+    access_profiles: [
+      { name: 'Clientes Fibra Azul', description: 'Solo cuadrillas de Fibra Azul' },
+      { name: 'Monitorista', description: null },
+    ],
+    work_order_tasks: [{ technician: 'Evaristo Colunga Prado' }],
+  };
+  const { document, run } = pageWith(
+    '<b>Clientes Fibra Azul</b><i>Solo cuadrillas de Fibra Azul</i><u>Evaristo Colunga Prado</u><s>Monitorista</s>',
+    (url) => rows[tableOf(url)] ?? vigilinerAnswer(url),
+  );
+  await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
+  await run(maskInPage, maskArguments(VG_OPTIONS));
+  assert.equal(document.querySelector('b').textContent, 'Perfil Ejemplo 1');
+  assert.equal(document.querySelector('i').textContent, 'Texto de ejemplo');
+  assert.doesNotMatch(document.querySelector('u').textContent, /Evaristo|Colunga|Prado/);
+  assert.equal(document.querySelector('s').textContent, 'Monitorista');
+  assert.equal((await run(findRealData, verifyArguments(VG_OPTIONS))).hits, 0);
+});
+
+test('Vigiliner: an invented full name stays whole, but a real person with that name is masked', async () => {
+  const people =
+    (...names) =>
+    async (drivers) => {
+      const rows = { drivers: names.map((full_name) => ({ full_name, email: null })) };
+      const { document, run } = pageWith(drivers, (url) => rows[tableOf(url)] ?? []);
+      await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
+      await run(maskInPage, maskArguments(VG_OPTIONS));
+      return document.body.textContent;
+    };
+  const html = '<b>Ana López Martínez</b>';
+  assert.equal(await people('Pedro López Zamudio')(html), 'Ana López Martínez');
+  assert.notEqual(
+    await people('Otra Persona Primero', 'ANA LOPEZ  MARTINEZ')(html),
+    'Ana López Martínez',
+  );
+  assert.doesNotMatch(await people('Pedro López Zamudio')('<b>Pedro López Zamudio</b>'), /Zamudio/);
+});
+
 test('Vigiliner: interface words are never masked, even inside the list', async () => {
   const rows = {
     ...VIGILINER_ROWS,
@@ -191,7 +246,7 @@ test('Vigiliner: interface words are never masked, even inside the list', async 
   };
   const { document, run } = pageWith(
     '<p>Taller · Demo · Flota mayor · Pick-up · 262</p>',
-    (url) => rows[tableOf(url)],
+    (url) => rows[tableOf(url)] ?? [],
   );
   await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
   await run(maskInPage, maskArguments(VG_OPTIONS));
@@ -209,7 +264,7 @@ const PLACES_HTML = `
 test('Vigiliner: addresses and coordinates are masked; figures are not', async () => {
   // A real geofence called like a word of our fictitious addresses must not be a false alarm.
   const rows = { ...VIGILINER_ROWS, geofences: [{ name: 'Centro' }] };
-  const { document, run } = pageWith(PLACES_HTML, (url) => rows[tableOf(url)]);
+  const { document, run } = pageWith(PLACES_HTML, (url) => rows[tableOf(url)] ?? []);
   await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
   assert.ok((await run(findRealData, verifyArguments(VG_OPTIONS))).hits >= 5);
 
@@ -271,7 +326,7 @@ test('Vigiliner: emails go whole, and so do initials and record codes', async ()
   const html = `<div><span class="rounded-full"><i class="circle">Z</i></span><b>Zenaida Ontiveros Lugo</b></div>
     <div class="gm-style"><b class="rounded-full">B</b></div>
     <p>jefa.patio7@zacatrans.mx</p><p>3b4fe609</p><p>Serie 12345678</p>`;
-  const { document, run } = pageWith(html, (url) => rows[tableOf(url)]);
+  const { document, run } = pageWith(html, (url) => rows[tableOf(url)] ?? []);
   await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
   await run(maskInPage, maskArguments(VG_OPTIONS));
   const text = document.body.textContent;

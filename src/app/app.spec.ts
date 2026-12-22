@@ -16,6 +16,7 @@ describe('App', () => {
     scrolledTo = [];
     const observer = class {
       observe = vi.fn();
+      unobserve = vi.fn();
       disconnect = vi.fn();
     };
     vi.stubGlobal('ResizeObserver', observer);

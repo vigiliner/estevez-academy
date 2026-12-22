@@ -121,7 +121,7 @@ const CALLOUT_STYLES: Record<BoxKind, CalloutStyle> = {
       <div
         class="relative mt-5 overflow-x-auto rounded-xl ring-1 ring-border focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         tabindex="0"
-        role="region"
+        role="group"
         [attr.aria-label]="
           fieldsLabel() ? 'Campos del formulario: ' + fieldsLabel() : 'Campos del formulario'
         "
