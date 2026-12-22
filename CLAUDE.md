@@ -92,7 +92,7 @@ Los archivos de `data/content/`, reunidos en `products.service.ts`, son la únic
 
 ### Herramientas para el lector
 
-- **Mapa de práctica** (`shared/ui/fleet-practice`): simulador de las acciones remotas de Vigiliner, sin conexión a nada. Se agrega a un paso con `practice: 'fleet-map'` y se descarga aparte (`@defer`); por eso las pruebas que crean `ManualStepList` llaman a `compileComponents()`.
+- **Mapa de práctica** (`shared/ui/fleet-practice`): simulador de las acciones remotas de Vigiliner, sin conexión a nada: `practice-shift.ts` tiene los momentos del turno y sus textos, `fleet-practice` las reglas y `city-scene.ts` solo dibuja (canvas, oculto a lectores de pantalla porque la lista de unidades dice lo mismo). Se agrega a un paso con `practice: 'fleet-map'` y se descarga aparte (`@defer`); por eso las pruebas que crean `ManualStepList` llaman a `compileComponents()`.
 - **Copiar enlace** (`shared/ui/copy-link`): botón junto a cada sección, rol, paso y guía; copia la URL con su `#ancla`. Los pasos de cada rol tienen ancla propia (`rol-<id>-<titulo>`).
 - **Vista previa al compartir**: etiquetas Open Graph fijas en `src/index.html` (las apps de mensajería no ejecutan la SPA). La imagen `public/og-image.png` se regenera con `node scripts/og-image.mjs`.
 - **Imprimir o guardar PDF**: botón en cada manual que carga todas las capturas y abre el diálogo. Los estilos `print:` ocultan el shell; en `styles.css` el tema oscuro y la variante `dark:` son solo de pantalla, así que el papel siempre sale en claro.

@@ -47,6 +47,7 @@ describe('ManualStepList', () => {
   });
 
   it('puts the practice map only in the step that asks for it', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     fixture.componentRef.setInput('steps', [STEPS[0], { ...STEPS[1], practice: 'fleet-map' }]);
     fixture.detectChanges();
     const [practice, ...others] = await fixture.getDeferBlocks();

@@ -1,62 +1,93 @@
-<!-- A night map in both themes, like the live map of Vigiliner: its colors are its own. -->
+<!-- A night city in both themes, like the live map of Vigiliner: its colors are its own. -->
 <section
-  class="isolate overflow-hidden rounded-2xl border border-[#1f3354] bg-[#0b1830] text-white shadow-lg"
+  class="isolate overflow-clip rounded-2xl border border-[#1f3354] bg-[#0f1f3a] text-white shadow-lg"
   [attr.aria-labelledby]="uid"
 >
-  <header class="border-b border-[#1f3354] bg-[#0f1f3a] p-4 sm:p-5">
-    <div class="flex flex-wrap items-start justify-between gap-3">
-      <div>
-        <h4 [id]="uid" class="font-display text-lg font-semibold">Practica sin riesgo</h4>
-        <p class="mt-0.5 text-sm text-[#b9c9e2]">
-          Unidades inventadas: aquí ninguna orden sale de esta página.
-        </p>
+  <div class="flex items-start justify-between gap-3 p-4 sm:p-5">
+    <div>
+      <h4 [id]="uid" class="font-display text-xl font-semibold sm:text-2xl">
+        Practica sin riesgo: tu primer turno
+      </h4>
+      <p class="mt-0.5 text-sm text-[#d5e0f0]">
+        La ciudad y las unidades son inventadas. Ninguna orden sale de esta página.
+      </p>
+    </div>
+    <button
+      type="button"
+      (click)="toggleMotion()"
+      class="shrink-0 min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+    >
+      {{ moving() ? 'Pausar' : 'Animar' }}
+    </button>
+  </div>
+
+  <!-- On a phone the city stays in view while the reader works below it. -->
+  <app-practice-map
+    class="h-48 max-sm:sticky max-sm:top-0 max-sm:z-10 sm:h-[26rem]"
+    [state]="scene()"
+    [moving]="moving()"
+    (picked)="choose($event)"
+  />
+
+  <!-- The shift, hour by hour: the city gets its daylight at the same pace. -->
+  <ol
+    class="grid grid-cols-6 gap-1 border-y border-[#1f3354] bg-[#0b1830] px-4 py-3 sm:px-5"
+    [attr.aria-label]="
+      'Tu turno: ' + doneCount() + ' de ' + missions.length + ' momentos resueltos'
+    "
+  >
+    @for (step of missions; track step.id) {
+      <li [attr.aria-current]="mission()?.id === step.id ? 'step' : null">
+        <span
+          class="block h-1.5 rounded-full transition-colors duration-700"
+          [class]="isDone(step.id) ? 'bg-[#fdba74]' : 'bg-[#27436d]'"
+        ></span>
+        <span
+          class="mt-1.5 block text-xs tabular-nums"
+          [class]="mission()?.id === step.id ? 'font-semibold text-white' : 'text-[#b9c9e2]'"
+          >{{ step.time }}</span
+        >
+        <span class="sr-only">{{ step.title }}{{ isDone(step.id) ? ' (resuelto)' : '' }}</span>
+      </li>
+    }
+  </ol>
+
+  <div class="grid lg:grid-cols-[19rem_1fr]">
+    <div class="border-b border-[#1f3354] p-4 sm:p-5 lg:border-r lg:border-b-0">
+      <!-- min-h: the moments differ in length and the list must not jump between them. -->
+      <div class="min-h-32">
+        @for (now of [mission()]; track now?.id) {
+          @if (now) {
+            <div class="fleet-chapter">
+              <p class="font-display text-lg leading-snug font-semibold">{{ now.title }}</p>
+              <p class="mt-1 text-sm leading-relaxed text-[#d5e0f0]">{{ now.text }}</p>
+            </div>
+          } @else {
+            <div data-end tabindex="-1" class="fleet-chapter focus:outline-none">
+              <p class="font-display text-lg leading-snug font-semibold text-[#fdba74]">
+                Amaneció y tu turno terminó
+              </p>
+              <p class="mt-1 text-sm leading-relaxed text-[#d5e0f0]">
+                @if (slips()) {
+                  Resolviste los {{ missions.length }} momentos con {{ slips() }}
+                  {{ slips() === 1 ? 'tropiezo' : 'tropiezos' }}. Repite el turno e intenta hacerlo
+                  sin ninguno.
+                } @else {
+                  Resolviste los {{ missions.length }} momentos sin poner a nadie en riesgo. Ya
+                  puedes sentarte frente al mapa real.
+                }
+              </p>
+            </div>
+          }
+        }
       </div>
-      <button
-        type="button"
-        (click)="restart()"
-        class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-[#5b7bb0] px-3.5 text-sm font-medium transition-colors hover:bg-[#1b3557] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
-      >
-        Empezar de nuevo
-      </button>
-    </div>
 
-    <ol class="mt-4 grid grid-cols-4 gap-1.5" [attr.aria-label]="'Retos: ' + doneCount() + ' de 4'">
-      @for (step of missions; track step.id) {
-        <li>
-          <span
-            class="block h-1.5 rounded-full transition-colors duration-500"
-            [class]="isDone(step.id) ? 'bg-[#34d399]' : 'bg-[#27436d]'"
-          ></span>
-          <span class="sr-only">{{ step.title }}{{ isDone(step.id) ? ' (listo)' : '' }}</span>
-        </li>
-      }
-    </ol>
-    <!-- min-h: the challenges differ in length and the map must not jump between them. -->
-    <div class="mt-3 min-h-20 sm:min-h-14">
-      @if (mission(); as now) {
-        <p class="font-semibold">
-          <span class="text-[#67e8f9]">Reto {{ doneCount() + 1 }} de {{ missions.length }}.</span>
-          {{ now.title }}
-        </p>
-        <p class="mt-0.5 text-sm text-[#d5e0f0]">{{ now.text }}</p>
-      } @else {
-        <p class="font-semibold text-[#6ee7b7]">Completaste los cuatro retos.</p>
-        <p class="mt-0.5 text-sm text-[#d5e0f0]">
-          Ya sabes lo más importante: mirar la velocidad antes de tocar «Desactivar Unidad».
-        </p>
-      }
-    </div>
-  </header>
-
-  <div class="grid lg:grid-cols-[15rem_1fr]">
-    <div class="border-b border-[#1f3354] p-3 lg:border-r lg:border-b-0">
-      <p class="px-1 text-sm font-semibold">Unidades en operación</p>
-      <ul class="mt-2 grid gap-1 sm:grid-cols-2 lg:grid-cols-1">
+      <ul class="mt-4 grid gap-1 sm:grid-cols-2 lg:grid-cols-1" aria-label="Unidades en operación">
         @for (unit of units(); track unit.id) {
           <li>
             <button
               type="button"
-              (click)="choose(unit)"
+              (click)="choose(unit.id)"
               [attr.aria-pressed]="selected()?.id === unit.id"
               class="flex min-h-14 w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
               [class]="selected()?.id === unit.id ? 'bg-[#1b3557]' : 'hover:bg-[#13294a]'"
@@ -66,16 +97,13 @@
                 <span class="block truncate text-xs text-[#b9c9e2]">{{ unit.driver }}</span>
               </span>
               <span class="shrink-0 text-right text-xs">
+                @let state = stateOf(unit);
                 <span
                   class="block font-medium"
-                  [class]="
-                    unit.locked
-                      ? 'text-[#fca5a5]'
-                      : isMoving(unit)
-                        ? 'text-[#6ee7b7]'
-                        : 'text-[#fcd34d]'
-                  "
-                  >{{ stateOf(unit) }}</span
+                  [class.text-[#fca5a5]]="state === 'Bloqueada'"
+                  [class.text-[#6ee7b7]]="state === 'Activa'"
+                  [class.text-[#fcd34d]]="state === 'Inactiva'"
+                  >{{ state }}</span
                 >
                 <span
                   class="tabular-nums"
@@ -87,296 +115,397 @@
           </li>
         }
       </ul>
+      <button
+        type="button"
+        (click)="restart()"
+        class="mt-3 min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+      >
+        Empezar de nuevo
+      </button>
     </div>
 
-    <div>
-      <!-- The list has the same units: the map is a second way in, for pointer users. -->
-      <div class="relative h-56 overflow-hidden sm:h-72" aria-hidden="true">
-        <div class="practice-camera absolute inset-0" [style.transform]="camera()">
-          <svg
-            class="h-full w-full overflow-visible"
-            viewBox="0 0 800 400"
-            preserveAspectRatio="none"
-            fill="none"
+    <div data-detail class="scroll-mb-4 p-4 max-sm:scroll-mt-48 sm:p-5">
+      <!-- Next to what the reader is doing; min-h keeps the panel still while it changes. -->
+      <p class="mb-3 min-h-10 text-sm font-medium text-[#fed7aa]" aria-live="polite">
+        {{ notice() }}
+      </p>
+      @if (selected(); as unit) {
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <p class="text-lg font-semibold">
+              {{ unit.id }}
+              <span class="ml-1 text-sm font-normal text-[#b9c9e2]">{{ unit.plate }}</span>
+            </p>
+            <p class="text-sm text-[#d5e0f0]">
+              {{ unit.locked ? 'Motor bloqueado' : unit.movement }}
+            </p>
+          </div>
+          <button
+            type="button"
+            (click)="showFleet()"
+            class="min-h-11 cursor-pointer rounded-lg px-2 text-sm font-medium text-[#67e8f9] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
           >
-            <rect x="-800" y="-400" width="2400" height="1200" fill="#0b1830" />
-            <g fill="#0f2742">
-              <path d="M 0 0 H 180 L 196 120 H 0 Z" />
-              <path d="M 330 150 H 520 L 540 262 H 316 Z" />
-              <path d="M 640 0 H 800 V 96 H 628 Z" />
-              <path d="M 60 320 H 250 L 262 400 H 52 Z" />
-            </g>
-            <path fill="#0a2f3d" d="M 380 300 C 430 270 520 290 516 340 S 420 400 380 370 Z" />
-            <g stroke="#1b3557" stroke-width="4">
-              <path d="M -800 130 L 1600 104" />
-              <path d="M -800 262 L 1600 290" />
-              <path d="M 196 -400 L 256 800" />
-              <path d="M 560 -400 L 600 800" />
-            </g>
-            <path
-              stroke="#27436d"
-              stroke-width="12"
-              d="M -200 340 C 60 320 160 290 240 144 S 420 60 464 96 S 540 250 592 248 S 760 300 1000 250"
-            />
-          </svg>
-          @for (unit of units(); track unit.id) {
-            <button
-              type="button"
-              tabindex="-1"
-              (click)="choose(unit)"
-              class="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 cursor-pointer items-center justify-center"
-              [style.left.%]="unit.x"
-              [style.top.%]="unit.y"
-            >
-              @if (selected()?.id === unit.id) {
-                <span
-                  class="practice-ping absolute h-9 w-9 rounded-full border-2 border-[#22d3ee]"
-                ></span>
-              }
-              <span
-                class="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#0b1830] text-[#0b1830] transition-colors duration-500"
-                [class]="
-                  unit.locked ? 'bg-[#f87171]' : isMoving(unit) ? 'bg-[#34d399]' : 'bg-[#fbbf24]'
-                "
-              >
-                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
-                  @if (unit.locked) {
-                    <path
-                      d="M7 10V7a5 5 0 0 1 10 0v3h1.5v11h-13V10H7Zm2.4 0h5.2V7a2.6 2.6 0 0 0-5.2 0v3Z"
-                    />
-                  } @else {
-                    <path d="M4 13 6 7h12l2 6v6h-3v-2H7v2H4v-6Zm3.6-4-1 3.2h10.8l-1-3.2H7.6Z" />
-                  }
-                </svg>
-              </span>
-              <span
-                class="absolute top-full -mt-1.5 rounded bg-[#0b1830]/85 px-1 text-[11px] font-medium whitespace-nowrap"
-                >{{ unit.id }}</span
-              >
-            </button>
-          }
+            Ver toda la flota
+          </button>
         </div>
-      </div>
+        <dl class="mt-3 flex flex-wrap gap-x-10 gap-y-3">
+          <div>
+            <dt class="text-xs text-[#b9c9e2]">Velocidad</dt>
+            <dd
+              class="font-display text-3xl font-semibold tabular-nums"
+              [class.text-[#fca5a5]]="isSpeeding(unit)"
+            >
+              {{ unit.speed }} <span class="text-base font-normal">km/h</span>
+            </dd>
+          </div>
+          <div>
+            <dt class="text-xs text-[#b9c9e2]">Odómetro</dt>
+            <dd class="font-display text-3xl font-semibold tabular-nums">
+              {{ unit.odometer.toLocaleString('en-US') }}
+              <span class="text-base font-normal">km</span>
+            </dd>
+          </div>
+        </dl>
 
-      <div data-detail class="scroll-mb-4 border-t border-[#1f3354] p-4">
-        <!-- Next to what the reader is doing: on a phone the challenge is already out of view. -->
-        <p class="mb-3 min-h-10 text-sm text-[#a7f3d0]" aria-live="polite">{{ notice() }}</p>
-        @if (selected(); as unit) {
-          <div class="flex flex-wrap items-start justify-between gap-2">
-            <div>
-              <p class="font-semibold">
-                {{ unit.id }}
-                <span class="ml-1 text-sm font-normal text-[#b9c9e2]">{{ unit.plate }}</span>
-              </p>
-              <p class="text-sm text-[#d5e0f0]">
-                {{ unit.locked ? 'Motor bloqueado' : unit.movement }}
-              </p>
-            </div>
+        @if (danger()) {
+          <div
+            data-danger
+            role="alert"
+            tabindex="-1"
+            class="animate-fade-in-up mt-4 rounded-xl bg-[#7f1d1d] p-4 focus:outline-none"
+          >
+            <p class="font-semibold">Alto. En una calle real, esto pudo causar un accidente.</p>
+            <p class="mt-1 text-sm leading-relaxed">
+              La {{ unit.id }} iba a {{ dangerSpeed() }} km/h, con autos detrás, y se quedó sin
+              motor. Aquí no pasó nada, porque es una práctica.
+            </p>
             <button
               type="button"
-              (click)="showFleet()"
-              class="min-h-11 cursor-pointer rounded-lg px-2 text-sm font-medium text-[#67e8f9] hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
+              (click)="backToSafety()"
+              class="mt-3 min-h-11 cursor-pointer rounded-lg bg-white px-4 text-sm font-semibold text-[#0b1830] transition-colors hover:bg-[#dbe8ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
             >
-              Ver toda la flota
+              Volver al momento anterior
             </button>
           </div>
-          <dl class="mt-3 grid grid-cols-2 gap-2 text-sm">
-            <div class="rounded-lg bg-[#13294a] px-3 py-2">
-              <dt class="text-xs text-[#b9c9e2]">Velocidad</dt>
-              <dd
-                class="font-semibold tabular-nums"
-                [class]="isSpeeding(unit) ? 'text-[#fca5a5]' : ''"
-              >
-                {{ unit.speed }} km/h
-              </dd>
-            </div>
-            <div class="rounded-lg bg-[#13294a] px-3 py-2">
-              <dt class="text-xs text-[#b9c9e2]">Odómetro</dt>
-              <dd class="font-semibold tabular-nums">
-                {{ unit.odometer.toLocaleString('en-US') }} km
-              </dd>
-            </div>
-          </dl>
-
-          @if (pending(); as action) {
-            <fieldset
-              data-dialog
-              tabindex="-1"
-              class="animate-fade-in-up mt-4 min-w-0 rounded-xl border p-4 focus:outline-none"
-              [class]="
-                action === 'off' ? 'border-[#f87171] bg-[#3a1420]' : 'border-[#5b7bb0] bg-[#13294a]'
-              "
-              [attr.aria-labelledby]="uid + '-titulo'"
-              [attr.aria-describedby]="uid + '-texto'"
-              (keydown.escape)="cancel()"
-            >
-              @switch (action) {
-                @case ('off') {
-                  <p [id]="uid + '-titulo'" class="font-semibold">¡Advertencia!</p>
-                  <p [id]="uid + '-texto'" class="mt-1 text-sm leading-relaxed">
-                    @if (isMoving(unit)) {
-                      '{{ unit.id }}' se encuentra en movimiento a {{ unit.speed }} km/h. Detener el
-                      motor en movimiento puede causar un accidente. ¿Desea continuar?
-                    } @else {
-                      ¿Desea desactivar la unidad '{{ unit.id }}'?
-                    }
-                  </p>
-                  @if (typing()) {
-                    <label class="mt-3 block text-sm font-medium" [attr.for]="uid + '-palabra'"
-                      >Escribe {{ confirmWord }} para desactivarla</label
-                    >
-                    <input
-                      #word
-                      data-word
-                      type="text"
-                      autocomplete="off"
-                      [id]="uid + '-palabra'"
-                      [value]="typed()"
-                      (input)="typed.set(word.value)"
-                      (paste)="refusePaste($event)"
-                      (keydown.enter)="confirm()"
-                      class="mt-1 h-11 w-full max-w-xs rounded-lg border border-[#8fa8cc] bg-[#0b1830] px-3 text-base text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
-                    />
-                  }
-                }
-                @case ('on') {
-                  <p [id]="uid + '-titulo'" class="font-semibold">Activar unidad</p>
-                  <p [id]="uid + '-texto'" class="mt-1 text-sm leading-relaxed">
-                    Captura el odómetro del tablero antes de reactivarla. Si no lo tienes, omítelo:
-                    la unidad queda en pendientes para cargarlo después.
-                  </p>
-                  <label class="mt-3 block text-sm font-medium" [attr.for]="uid + '-km'"
-                    >Odómetro actual (km)</label
-                  >
-                  <input
-                    #km
-                    data-odometer
-                    type="text"
-                    inputmode="numeric"
-                    autocomplete="off"
-                    [id]="uid + '-km'"
-                    [value]="odometer()"
-                    [attr.aria-invalid]="!!odometerMessage()"
-                    [attr.aria-describedby]="odometerMessage() ? uid + '-error' : null"
-                    (input)="odometer.set(km.value)"
-                    (keydown.enter)="activate(true)"
-                    class="mt-1 h-11 w-full max-w-xs rounded-lg border border-[#8fa8cc] bg-[#0b1830] px-3 text-base text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
-                  />
-                  @if (odometerMessage(); as message) {
-                    <p [id]="uid + '-error'" class="mt-1 text-sm text-[#fca5a5]">{{ message }}</p>
-                  }
-                }
-                @default {
-                  <p [id]="uid + '-titulo'" class="font-semibold">Confirmar acción</p>
-                  <p [id]="uid + '-texto'" class="mt-1 text-sm">
-                    ¿Desea {{ labels[action].toLowerCase() }} para '{{ unit.id }}'?
-                  </p>
-                }
-              }
-              <div class="mt-4 flex flex-wrap gap-2">
+        } @else if (asking()) {
+          <fieldset
+            data-question
+            tabindex="-1"
+            class="animate-fade-in-up mt-4 min-w-0 rounded-xl border border-[#fbbf24] bg-[#13294a] p-4 focus:outline-none"
+          >
+            <legend class="sr-only">¿Qué significa «Sin confirmar»?</legend>
+            <p class="font-semibold" aria-hidden="true">¿Qué significa «Sin confirmar»?</p>
+            <div class="mt-3 grid gap-2">
+              @for (option of answers; track option.text) {
                 <button
                   type="button"
-                  (click)="cancel()"
-                  class="min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
+                  (click)="answer(option)"
+                  class="py-2 text-left min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
                 >
-                  Cancelar
+                  {{ option.text }}
                 </button>
-                @if (action === 'on') {
+              }
+            </div>
+          </fieldset>
+        } @else if (pending()) {
+          @let action = pending()!;
+          <fieldset
+            data-dialog
+            tabindex="-1"
+            class="animate-fade-in-up mt-4 min-w-0 rounded-xl border p-4 focus:outline-none"
+            [class]="
+              action === 'off' ? 'border-[#f87171] bg-[#3a1420]' : 'border-[#5b7bb0] bg-[#13294a]'
+            "
+            [attr.aria-labelledby]="uid + '-titulo'"
+            [attr.aria-describedby]="uid + '-texto'"
+            (keydown.escape)="cancel()"
+          >
+            @switch (action) {
+              @case ('off') {
+                <p [id]="uid + '-titulo'" class="font-semibold">¡Advertencia!</p>
+                <p [id]="uid + '-texto'" class="mt-1 text-sm leading-relaxed">
+                  @if (isMoving(unit)) {
+                    '{{ unit.id }}' se encuentra en movimiento a {{ unit.speed }} km/h. Detener el
+                    motor en movimiento puede causar un accidente. ¿Desea continuar?
+                  } @else {
+                    ¿Desea desactivar la unidad '{{ unit.id }}'?
+                  }
+                </p>
+                @if (typing()) {
+                  <label class="mt-3 block text-sm font-medium" [attr.for]="uid + '-palabra'"
+                    >Escribe {{ confirmWord }} para desactivarla</label
+                  >
+                  <input
+                    #word
+                    data-word
+                    type="text"
+                    autocomplete="off"
+                    [id]="uid + '-palabra'"
+                    [value]="typed()"
+                    (input)="typed.set(word.value)"
+                    (paste)="refusePaste($event)"
+                    (keydown.enter)="confirm()"
+                    class="mt-1 h-11 w-full max-w-xs rounded-lg border border-[#8fa8cc] bg-[#0b1830] px-3 text-base text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
+                  />
+                }
+                <div class="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    (click)="cancel()"
+                    class="min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+                  >
+                    Cancelar
+                  </button>
+                  @if (typing()) {
+                    <button
+                      type="button"
+                      [disabled]="typed() !== confirmWord"
+                      (click)="confirm()"
+                      class="min-h-11 cursor-pointer rounded-lg bg-[#dc2626] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#b91c1c] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Confirmar
+                    </button>
+                  } @else {
+                    <button
+                      type="button"
+                      (click)="goOn()"
+                      class="min-h-11 cursor-pointer rounded-lg bg-[#dc2626] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#b91c1c] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      Continuar
+                    </button>
+                  }
+                </div>
+              }
+              @case ('on') {
+                <p [id]="uid + '-titulo'" class="font-semibold">Activar unidad</p>
+                <p [id]="uid + '-texto'" class="mt-1 text-sm leading-relaxed">
+                  Captura el odómetro del tablero antes de reactivarla. Si no lo tienes, omítelo: la
+                  unidad queda en pendientes para cargarlo después.
+                </p>
+                <div class="mt-3 flex flex-wrap items-start gap-5">
+                  @if (unit.id === units()[0].id) {
+                    <figure>
+                      <svg
+                        class="w-56 rounded-lg"
+                        viewBox="0 0 224 128"
+                        role="img"
+                        [attr.aria-label]="
+                          'Foto del tablero: el odómetro marca ' + dashboard.join('')
+                        "
+                      >
+                        <rect width="224" height="128" fill="#05070d" />
+                        <g fill="none" stroke-linecap="round">
+                          <path
+                            d="M 28 88 A 42 42 0 1 1 100 88"
+                            stroke="#334155"
+                            stroke-width="7"
+                          />
+                          <path
+                            d="M 124 88 A 42 42 0 1 1 196 88"
+                            stroke="#334155"
+                            stroke-width="7"
+                          />
+                          <path d="M 28 88 A 42 42 0 0 1 24 58" stroke="#f97316" stroke-width="7" />
+                          <path
+                            d="M 124 88 A 42 42 0 0 1 160 24"
+                            stroke="#22d3ee"
+                            stroke-width="7"
+                          />
+                          <path d="M 64 67 L 36 82" stroke="#f8fafc" stroke-width="3" />
+                          <path d="M 160 67 L 160 34" stroke="#f8fafc" stroke-width="3" />
+                        </g>
+                        <circle cx="64" cy="67" r="5" fill="#f8fafc" />
+                        <circle cx="160" cy="67" r="5" fill="#f8fafc" />
+                        <g transform="translate(55 96)">
+                          @for (digit of dashboard; track $index) {
+                            <rect
+                              [attr.x]="$index * 19"
+                              width="17"
+                              height="24"
+                              rx="2"
+                              fill="#e2e8f0"
+                            />
+                            <text
+                              [attr.x]="$index * 19 + 8.5"
+                              y="18"
+                              text-anchor="middle"
+                              font-size="17"
+                              font-weight="700"
+                              fill="#0f172a"
+                            >
+                              {{ digit }}
+                            </text>
+                          }
+                        </g>
+                      </svg>
+                      <figcaption class="mt-1 text-xs text-[#b9c9e2]">
+                        Foto del tablero, tomada hoy a las 06:39
+                      </figcaption>
+                    </figure>
+                  }
+                  <div class="min-w-48 flex-1">
+                    <label class="block text-sm font-medium" [attr.for]="uid + '-km'"
+                      >Odómetro actual (km)</label
+                    >
+                    <input
+                      #km
+                      data-odometer
+                      type="text"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      [id]="uid + '-km'"
+                      [value]="odometer()"
+                      [attr.aria-invalid]="!!odometerMessage()"
+                      [attr.aria-describedby]="odometerMessage() ? uid + '-error' : null"
+                      (input)="odometer.set(km.value)"
+                      (keydown.enter)="activate(true)"
+                      class="mt-1 h-11 w-full max-w-xs rounded-lg border border-[#8fa8cc] bg-[#0b1830] px-3 text-base text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
+                    />
+                    @if (odometerMessage(); as message) {
+                      <p [id]="uid + '-error'" class="mt-1 text-sm text-[#fca5a5]">{{ message }}</p>
+                    }
+                  </div>
+                </div>
+                <div class="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    (click)="cancel()"
+                    class="min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+                  >
+                    Cancelar
+                  </button>
                   <button
                     type="button"
                     (click)="activate(false)"
-                    class="min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
+                    class="min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
                   >
                     Omitir
                   </button>
-                }
-                <button
-                  type="button"
-                  [disabled]="action === 'off' && typing() && typed() !== confirmWord"
-                  (click)="
-                    action === 'on'
-                      ? activate(true)
-                      : action === 'off' && !typing()
-                        ? goOn()
-                        : confirm()
-                  "
-                  class="min-h-11 cursor-pointer rounded-lg px-4 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-not-allowed disabled:opacity-50"
-                  [class]="
-                    action === 'off'
-                      ? 'bg-[#dc2626] text-white hover:bg-[#b91c1c]'
-                      : 'bg-white text-[#0b1830] hover:bg-[#dbe8ff]'
-                  "
-                >
-                  {{
-                    action === 'on' || (action === 'off' && !typing()) ? 'Continuar' : 'Confirmar'
-                  }}
-                </button>
-              </div>
-            </fieldset>
-          } @else {
-            <p class="mt-4 text-sm font-semibold">Acciones remotas</p>
-            <div data-actions class="mt-2 flex flex-wrap gap-2">
-              <button
-                type="button"
-                [disabled]="busy()"
-                (click)="ask(unit.locked ? 'on' : 'off')"
-                class="min-h-11 cursor-pointer rounded-lg px-3.5 text-sm font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
-                [class]="
-                  unit.locked
-                    ? 'bg-[#a7f3d0] text-[#0b1830] hover:bg-[#6ee7b7]'
-                    : 'bg-[#dc2626] text-white hover:bg-[#b91c1c]'
-                "
-              >
-                {{ unit.locked ? labels.on : labels.off }}
-              </button>
-              <button
-                type="button"
-                [disabled]="busy()"
-                (click)="ask('alarm')"
-                class="min-h-11 cursor-pointer rounded-lg border border-[#5b7bb0] px-3.5 text-sm font-medium transition-colors hover:bg-[#1b3557] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
-              >
-                {{ labels.alarm }}
-              </button>
-              <button
-                type="button"
-                [disabled]="busy()"
-                (click)="ask('position')"
-                class="min-h-11 cursor-pointer rounded-lg border border-[#5b7bb0] px-3.5 text-sm font-medium transition-colors hover:bg-[#1b3557] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
-              >
-                {{ labels.position }}
-              </button>
-            </div>
-          }
-
-          @if (history().length) {
-            <div data-history tabindex="-1" class="mt-4 focus:outline-none">
-              <p class="text-sm font-semibold">Historial de comandos</p>
-              <ul class="mt-2 space-y-1">
-                @for (command of history(); track command.id) {
-                  <li
-                    class="flex items-center justify-between gap-3 rounded-lg bg-[#13294a] px-3 py-2 text-sm"
+                  <button
+                    type="button"
+                    (click)="activate(true)"
+                    class="min-h-11 cursor-pointer rounded-lg bg-white px-4 text-sm font-semibold text-[#0b1830] transition-colors hover:bg-[#dbe8ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
                   >
-                    {{ command.label }}
-                    <span
-                      class="rounded-full px-2 py-0.5 text-xs font-semibold transition-colors duration-300"
-                      [class]="
-                        command.state === 'Confirmado'
-                          ? 'bg-[#065f46] text-[#a7f3d0]'
-                          : 'bg-[#164e63] text-[#a5f3fc]'
-                      "
-                      >{{ command.state }}</span
-                    >
-                  </li>
-                }
-              </ul>
-            </div>
-          }
+                    Continuar
+                  </button>
+                </div>
+              }
+              @default {
+                <p [id]="uid + '-titulo'" class="font-semibold">Confirmar acción</p>
+                <p [id]="uid + '-texto'" class="mt-1 text-sm">
+                  ¿Desea {{ labels[action].toLowerCase() }} para '{{ unit.id }}'?
+                </p>
+                <div class="mt-4 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    (click)="cancel()"
+                    class="min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    (click)="confirm()"
+                    class="min-h-11 cursor-pointer rounded-lg bg-white px-4 text-sm font-semibold text-[#0b1830] transition-colors hover:bg-[#dbe8ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+                  >
+                    Confirmar
+                  </button>
+                </div>
+              }
+            }
+          </fieldset>
         } @else {
-          <p class="text-sm text-[#d5e0f0]">
-            Elige una unidad de la lista o del mapa para abrirla.
-          </p>
+          <p class="mt-5 text-sm font-semibold">Acciones remotas</p>
+          <div data-actions class="mt-2 flex flex-wrap gap-2">
+            @if (unit.locked) {
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="ask('on')"
+                class="min-h-11 cursor-pointer rounded-lg bg-white px-4 text-sm font-semibold text-[#0b1830] transition-colors hover:bg-[#dbe8ff] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+              >
+                {{ labels.on }}
+              </button>
+            } @else {
+              <button
+                type="button"
+                [disabled]="busy()"
+                (click)="ask('off')"
+                class="min-h-11 cursor-pointer rounded-lg bg-[#dc2626] px-4 text-sm font-semibold text-white transition-colors hover:bg-[#b91c1c] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {{ labels.off }}
+              </button>
+            }
+            <button
+              type="button"
+              [disabled]="busy()"
+              (click)="ask('alarm')"
+              class="min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+            >
+              {{ labels.alarm }}
+            </button>
+            <button
+              type="button"
+              [disabled]="busy()"
+              (click)="ask('position')"
+              class="min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+            >
+              {{ labels.position }}
+            </button>
+          </div>
+          <p class="mt-5 text-sm font-semibold">Con tu teléfono, fuera de Vigiliner</p>
+          <button
+            type="button"
+            (click)="call()"
+            class="mt-2 min-h-11 cursor-pointer rounded-lg border border-[#8fa8cc] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9] disabled:cursor-wait disabled:opacity-50"
+          >
+            Llamar al conductor
+          </button>
+          <div aria-live="polite">
+            @if (reply(); as words) {
+              <p
+                class="animate-fade-in-up mt-3 max-w-md rounded-2xl rounded-tl-sm bg-[#1b3557] px-4 py-2.5 text-sm"
+              >
+                <span class="block text-xs text-[#b9c9e2]">{{ unit.driver }}</span>
+                {{ words }}
+              </p>
+            }
+          </div>
         }
-      </div>
+
+        @if (history().length) {
+          <div data-history tabindex="-1" class="mt-5 focus:outline-none">
+            <p class="text-sm font-semibold">Historial de comandos</p>
+            <ul class="mt-1 divide-y divide-[#1f3354]">
+              @for (command of history(); track command.id) {
+                <li class="flex items-center justify-between gap-3 py-2 text-sm">
+                  {{ command.label }}
+                  <span
+                    class="rounded-full px-2.5 py-0.5 text-xs font-semibold transition-colors duration-300"
+                    [class]="commandColor(command.state)"
+                    >{{ command.state }}</span
+                  >
+                </li>
+              }
+            </ul>
+          </div>
+        }
+      } @else {
+        <p class="text-sm text-[#d5e0f0]">
+          Elige una unidad de la ciudad o de la lista para abrirla.
+        </p>
+        <ul class="mt-4 grid gap-2.5 text-sm text-[#d5e0f0]" aria-label="Colores del mapa">
+          <li class="flex items-center gap-2.5">
+            <span class="size-3 rounded-full bg-[#34d399]"></span>Verde: la unidad está en marcha
+          </li>
+          <li class="flex items-center gap-2.5">
+            <span class="size-3 rounded-full bg-[#fbbf24]"></span>Ámbar: está detenida
+          </li>
+          <li class="flex items-center gap-2.5">
+            <span class="size-3 rounded-full bg-[#f87171]"></span>Rojo: tiene el motor bloqueado
+          </li>
+        </ul>
+      }
     </div>
   </div>
 </section>

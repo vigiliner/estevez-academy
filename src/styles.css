@@ -229,17 +229,6 @@ html {
   }
 }
 
-@keyframes practice-ping {
-  from {
-    opacity: 1;
-    transform: scale(0.6);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.9);
-  }
-}
-
 @keyframes node-in {
   from {
     opacity: 0;
@@ -374,14 +363,6 @@ html {
   }
 
   /* Practice map: the camera glides to the chosen unit, which answers with a short signal. */
-  .practice-camera {
-    transition: transform 900ms cubic-bezier(0.3, 0.7, 0.2, 1);
-  }
-
-  .practice-ping {
-    animation: practice-ping 1200ms ease-out 3 both;
-  }
-
   .fleet-chapter {
     animation: fade-in-up 420ms ease-out both;
   }

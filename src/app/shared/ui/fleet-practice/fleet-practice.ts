@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   Injector,
@@ -9,22 +10,32 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { SceneSignal, SceneState } from './city-scene';
+import { PracticeMap } from './practice-map';
 import {
   ACTION_LABELS,
+  ANSWERS,
+  Answer,
   CONFIRM_WORD,
   Command,
   CommandState,
+  DASHBOARD_KM,
+  HERO,
   MISSIONS,
   MissionId,
   PRACTICE_FLEET,
   PracticeUnit,
   RemoteAction,
+  kilometers,
   odometerError,
-} from './practice-fleet';
+} from './practice-shift';
 
-/** How long the practice GPS takes to receive the order, and then to confirm it. */
+/** How long the practice GPS takes to receive an order, and then to confirm it (or not). */
 export const SEND_MS = 900;
 export const CONFIRM_MS = 2200;
+/** The speeds of a unit that parks, and the time between them. */
+export const PARKING = [44, 27, 12, 0];
+export const PARKING_STEP_MS = 650;
 
 /** Vigiliner keeps the last six commands of a unit on screen. */
 const HISTORY = 6;
@@ -32,26 +43,35 @@ const HISTORY = 6;
 const SPEEDING = 80;
 /** From here on Vigiliner says that the unit is moving. */
 const MOVING = 5;
+const SIGNAL_KIND: Record<RemoteAction, SceneSignal['kind']> = {
+  off: 'engine',
+  on: 'engine',
+  alarm: 'alarm',
+  position: 'ask',
+};
 
 let instances = 0;
 
 /**
- * "Practica sin riesgo": the live map and the remote actions of Vigiliner, with an invented fleet
- * and connected to nothing. The reader learns the one lesson that matters (never stop a moving
- * vehicle) by doing it here first.
+ * "Practica sin riesgo": a first shift in front of the live map of Vigiliner, with an invented
+ * fleet and connected to nothing. The reader meets the six moments of a real shift, and learns the
+ * one lesson that matters (never stop a moving vehicle) by deciding it here first.
  */
 @Component({
   selector: 'app-fleet-practice',
+  imports: [PracticeMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fleet-practice.html',
   host: { class: 'mt-6 block print:hidden' },
 })
 export class FleetPractice {
-  /** Two roles show the same map on one page: each keeps its own ids. */
+  /** Two roles show the same practice on one page: each keeps its own ids. */
   protected readonly uid = `practica-${++instances}`;
   protected readonly missions = MISSIONS;
   protected readonly labels = ACTION_LABELS;
+  protected readonly answers = ANSWERS;
   protected readonly confirmWord = CONFIRM_WORD;
+  protected readonly dashboard = [...String(DASHBOARD_KM).padStart(6, '0')];
 
   protected readonly units = signal(PRACTICE_FLEET);
   private readonly selectedId = signal<string | null>(null);
@@ -65,6 +85,13 @@ export class FleetPractice {
   protected readonly typed = signal('');
   protected readonly odometer = signal('');
   protected readonly odometerMessage = signal<string | null>(null);
+  /** The question after an order that nobody answers. */
+  protected readonly asking = signal(false);
+  /** What the driver says on the phone. */
+  protected readonly reply = signal<string | null>(null);
+  /** The unit that was stopped while moving: the practice shows why that is never done. */
+  protected readonly danger = signal<string | null>(null);
+  protected readonly dangerSpeed = signal(0);
 
   private readonly commands = signal<readonly Command[]>([]);
   protected readonly history = computed(() =>
@@ -73,7 +100,7 @@ export class FleetPractice {
       .slice(0, HISTORY),
   );
   protected readonly busy = computed(() =>
-    this.history().some((command) => command.state !== 'Confirmado'),
+    this.history().some((command) => command.state === 'Enviando' || command.state === 'En ruta'),
   );
 
   private readonly done = signal<ReadonlySet<MissionId>>(new Set());
@@ -81,21 +108,32 @@ export class FleetPractice {
   protected readonly mission = computed(
     () => MISSIONS.find((mission) => !this.done().has(mission.id)) ?? null,
   );
+  /** Decisions that would have caused trouble on a real shift. */
+  protected readonly slips = signal(0);
   /** What just happened: read aloud by screen readers. */
   protected readonly notice = signal('');
 
-  /** The camera: it glides to the chosen unit. */
-  protected readonly camera = computed(() => {
-    const unit = this.selected();
-    return unit ? `scale(1.7) translate(${50 - unit.x}%, ${50 - unit.y}%)` : 'none';
-  });
+  protected readonly moving = signal(true);
+  private readonly order = signal<SceneSignal | null>(null);
+  protected readonly scene = computed<SceneState>(() => ({
+    units: this.units(),
+    selected: this.selectedId(),
+    signal: this.order(),
+    danger: this.danger(),
+    day: this.doneCount() / MISSIONS.length,
+  }));
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private nextCommand = 1;
+  /** The unit was activated without its odometer reading. */
+  private skipped = false;
 
   constructor() {
+    const view = inject(DOCUMENT).defaultView;
+    const prefersCalm = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
+    this.moving.set(!prefersCalm);
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
 
@@ -111,27 +149,43 @@ export class FleetPractice {
     return unit.speed > SPEEDING;
   }
 
-  protected stateOf(unit: PracticeUnit): string {
+  protected stateOf(unit: PracticeUnit): 'Bloqueada' | 'Activa' | 'Inactiva' {
     if (unit.locked) return 'Bloqueada';
     return this.isMoving(unit) ? 'Activa' : 'Inactiva';
   }
 
-  protected choose(unit: PracticeUnit): void {
-    this.closeDialog();
-    this.selectedId.set(unit.id);
+  protected commandColor(state: CommandState): string {
+    if (state === 'Confirmado') return 'bg-[#065f46] text-[#a7f3d0]';
+    return state === 'Sin confirmar'
+      ? 'bg-[#713f12] text-[#fde68a]'
+      : 'bg-[#164e63] text-[#a5f3fc]';
+  }
+
+  protected toggleMotion(): void {
+    this.moving.update((moving) => !moving);
+  }
+
+  protected choose(id: string): void {
+    this.leave();
+    this.selectedId.set(id);
     this.notice.set('');
-    if (this.isSpeeding(unit)) this.complete('find');
+    if (this.isSpeeding(this.selected()!)) this.complete('find');
     // On a phone the detail opens below the list: bring it into view.
     this.onRender('[data-detail]', (detail) => detail.scrollIntoView?.({ block: 'nearest' }));
   }
 
   protected showFleet(): void {
-    this.closeDialog();
+    this.leave();
     this.selectedId.set(null);
   }
 
   protected ask(action: RemoteAction): void {
     this.closeDialog();
+    this.reply.set(null);
+    if (action === 'on' && this.mission()?.id === 'signal') {
+      this.notice.set('Todavía no: antes resuelve el momento de las 06:28, con la EJ-102.');
+      return;
+    }
     this.pending.set(action);
     this.focus('[data-dialog]');
   }
@@ -143,10 +197,24 @@ export class FleetPractice {
 
   protected cancel(): void {
     const unit = this.selected();
-    const wasSafe = this.pending() === 'off' && !!unit && this.isMoving(unit);
+    const wasSafe = this.pending() === 'off' && unit?.id === HERO && this.isMoving(unit);
     this.closeDialog();
     this.focus('[data-actions] button');
     if (wasSafe) this.complete('wait');
+  }
+
+  /** The phone call is the monitorista's own: Vigiliner has no button for it. */
+  protected call(): void {
+    const unit = this.selected();
+    if (!unit) return;
+    this.reply.set(unit.reply);
+    this.notice.set('');
+    if (this.isSpeeding(unit)) this.change(unit.id, { speed: 68 });
+    // Whoever calls before even trying to stop it already took the right decision.
+    if (unit.id === HERO && this.isMoving(unit) && this.isDone('find')) {
+      this.complete('wait');
+      this.park(unit.id);
+    }
   }
 
   /** Vigiliner does not let the word be pasted: it has to be typed. */
@@ -159,47 +227,86 @@ export class FleetPractice {
     const action = this.pending();
     const unit = this.selected();
     if (!action || !unit) return;
-    if (action === 'off') {
-      if (this.typed() !== CONFIRM_WORD) return;
-      // The practice goes on, but it says what would have happened.
-      if (this.isMoving(unit)) {
-        this.closeDialog();
-        this.notice.set(
-          `Alto: la ${unit.id} iba a ${unit.speed} km/h y pudo haber un accidente. Aquí no pasó nada; inténtalo otra vez y cancela.`,
-        );
-        this.focus('[data-actions] button');
-        return;
-      }
+    if (action !== 'off') {
+      this.send(action, unit);
+      return;
     }
-    this.send(action, unit);
+    if (this.typed() !== CONFIRM_WORD) return;
+    if (this.isMoving(unit)) this.showDanger(unit);
+    else this.send(action, unit);
+  }
+
+  protected backToSafety(): void {
+    this.danger.set(null);
+    this.notice.set('Volvimos al momento anterior. ¿Qué harías ahora?');
+    this.focus('[data-actions] button');
   }
 
   protected activate(withOdometer: boolean): void {
     const unit = this.selected();
     if (!unit) return;
     if (!withOdometer) {
+      this.skipped = true;
       this.send('on', unit);
-      this.notice.set(`La ${unit.id} se activará y queda en «Pendientes de odómetro».`);
       return;
     }
-    const error = odometerError(this.odometer(), unit.odometer);
+    const error = odometerError(this.odometer(), unit.odometer) ?? this.misread(unit);
     this.odometerMessage.set(error);
     if (error) {
+      this.slips.update((count) => count + 1);
       this.focus('[data-odometer]');
       return;
     }
-    const km = Number(this.odometer().replaceAll(/[,\s]/g, ''));
+    this.skipped = false;
+    const km = kilometers(this.odometer());
     this.send('on', unit);
     this.change(unit.id, { odometer: km });
+  }
+
+  protected answer(answer: Answer): void {
+    if (!answer.right) {
+      this.slips.update((count) => count + 1);
+      this.notice.set(answer.why);
+      return;
+    }
+    this.asking.set(false);
+    this.complete('signal');
+    this.focus('[data-actions] button');
   }
 
   protected restart(): void {
     this.stopTimers();
     this.units.set(PRACTICE_FLEET);
     this.commands.set([]);
+    this.order.set(null);
     this.done.set(new Set());
+    this.slips.set(0);
     this.showFleet();
-    this.notice.set('La práctica empezó de nuevo.');
+    this.notice.set('Empieza un turno nuevo.');
+  }
+
+  /** Vigiliner cannot see the photo, but whoever practices can: any other number is a misreading. */
+  private misread(unit: PracticeUnit): string | null {
+    const same = unit.id !== HERO || kilometers(this.odometer()) === DASHBOARD_KM;
+    return same ? null : 'La foto del tablero marca otro número. Compáralo cifra por cifra.';
+  }
+
+  private showDanger(unit: PracticeUnit): void {
+    this.closeDialog();
+    this.slips.update((count) => count + 1);
+    this.danger.set(unit.id);
+    this.dangerSpeed.set(unit.speed);
+    this.focus('[data-danger]');
+  }
+
+  private park(id: string): void {
+    PARKING.forEach((speed, i) => {
+      this.after(PARKING_STEP_MS * (i + 1), () => {
+        const stopped = speed <= MOVING;
+        this.change(id, { speed, movement: stopped ? 'En alto' : 'En movimiento' });
+        if (stopped) this.complete('call');
+      });
+    });
   }
 
   private send(action: RemoteAction, unit: PracticeUnit): void {
@@ -207,31 +314,51 @@ export class FleetPractice {
     const label = ACTION_LABELS[action];
     this.commands.update((all) => [{ id, unitId: unit.id, label, state: 'Enviando' }, ...all]);
     this.closeDialog();
-    this.notice.set(`${label}: enviando la orden a la ${unit.id}.`);
+    this.notice.set(`${label}: la orden va en camino a la ${unit.id}.`);
+    this.order.set({ id, unitId: unit.id, kind: SIGNAL_KIND[action] });
     this.focus('[data-history]');
     this.after(SEND_MS, () => this.mark(id, 'En ruta'));
     this.after(SEND_MS + CONFIRM_MS, () => this.finish(id, action, unit.id));
+    this.after(SEND_MS + CONFIRM_MS * 2, () =>
+      this.order.update((order) => (order?.id === id ? null : order)),
+    );
   }
 
   private finish(id: number, action: RemoteAction, unitId: string): void {
+    if (action === 'alarm' || action === 'position') {
+      this.leaveUnanswered(id, action, unitId);
+      return;
+    }
     this.mark(id, 'Confirmado');
-    this.notice.set(`${ACTION_LABELS[action]}: confirmado en la ${unitId}.`);
-    if (action === 'off') {
-      this.change(unitId, { locked: true });
-      this.complete('lock');
+    this.change(unitId, { locked: action === 'off' });
+    this.notice.set(`${ACTION_LABELS[action]}: el GPS de la ${unitId} lo confirmó.`);
+    if (unitId === HERO) this.complete(action === 'off' ? 'lock' : 'unlock');
+    if (action === 'off') return;
+    if (this.skipped) {
+      this.notice.set(`La ${unitId} se activó y quedó en «Pendientes de odómetro».`);
     }
-    if (action === 'on') {
-      this.change(unitId, { locked: false });
-      this.complete('unlock');
-    }
+    // The story ends with the unit back on the road.
+    if (unitId === HERO) this.change(unitId, { speed: 38, movement: 'En movimiento' });
   }
 
-  /** Challenges are done in order: acting on one's own never skips the lesson before it. */
+  /** The GPS confirms the engine only: for the rest, Vigiliner stops waiting after 3 minutes. */
+  private leaveUnanswered(id: number, action: RemoteAction, unitId: string): void {
+    this.mark(id, 'Sin confirmar');
+    this.notice.set('Pasaron 3 minutos (aquí, 3 segundos) y el GPS no contestó.');
+    const isTheMoment = this.mission()?.id === 'signal' && action === 'position';
+    if (!isTheMoment || this.selectedId() !== unitId) return;
+    this.closeDialog();
+    this.asking.set(true);
+    this.focus('[data-question]');
+  }
+
+  /** The moments come in order: getting ahead of one never skips the lesson before it. */
   private complete(id: MissionId): void {
     const mission = this.mission();
     if (mission?.id !== id) return;
     this.done.update((all) => new Set([...all, id]));
-    this.notice.set(`¡Bien! ${mission.learnt}`);
+    this.notice.set(mission.learnt);
+    if (!this.mission()) this.focus('[data-end]');
   }
 
   private mark(id: number, state: CommandState): void {
@@ -242,6 +369,13 @@ export class FleetPractice {
     this.units.update((all) =>
       all.map((unit) => (unit.id === unitId ? { ...unit, ...changes } : unit)),
     );
+  }
+
+  private leave(): void {
+    this.closeDialog();
+    this.asking.set(false);
+    this.reply.set(null);
+    this.danger.set(null);
   }
 
   private closeDialog(): void {
@@ -257,10 +391,9 @@ export class FleetPractice {
   }
 
   private onRender(selector: string, run: (element: HTMLElement) => void): void {
-    const find = () => this.host.nativeElement.querySelector<HTMLElement>(selector);
     afterNextRender(
       () => {
-        const element = find();
+        const element = this.host.nativeElement.querySelector<HTMLElement>(selector);
         if (element) run(element);
       },
       { injector: this.injector },

@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { CONFIRM_MS, FleetPractice, SEND_MS } from './fleet-practice';
-import { odometerError } from './practice-fleet';
+import { CONFIRM_MS, FleetPractice, PARKING, PARKING_STEP_MS, SEND_MS } from './fleet-practice';
+import { odometerError } from './practice-shift';
 
 describe('FleetPractice', () => {
   let fixture: ComponentFixture<FleetPractice>;
@@ -8,6 +8,7 @@ describe('FleetPractice', () => {
 
   beforeEach(() => {
     vi.useFakeTimers();
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
     fixture = TestBed.createComponent(FleetPractice);
     host = fixture.nativeElement;
     document.body.append(host);
@@ -17,12 +18,13 @@ describe('FleetPractice', () => {
   afterEach(() => {
     fixture.destroy();
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   const text = () => host.textContent?.replaceAll(/\s+/g, ' ') ?? '';
   const button = (label: string) => {
-    const found = [...host.querySelectorAll<HTMLButtonElement>('button:not([tabindex])')].find(
-      (one) => one.textContent?.replaceAll(/\s+/g, ' ').trim().startsWith(label),
+    const found = [...host.querySelectorAll<HTMLButtonElement>('button')].find((one) =>
+      one.textContent?.replaceAll(/\s+/g, ' ').trim().startsWith(label),
     );
     if (!found) throw new Error(`No hay botón «${label}»`);
     return found;
@@ -42,46 +44,73 @@ describe('FleetPractice', () => {
     vi.advanceTimersByTime(ms);
     fixture.detectChanges();
   };
-  const findAndWait = () => {
-    click('EJ-104');
-    click('EJ-101');
-    click('Desactivar Unidad');
-    click('Cancelar');
-  };
-  const lock = () => {
-    click('EJ-103');
+  const stop = () => {
     click('Desactivar Unidad');
     click('Continuar');
     write('[data-word]', 'CONFIRMAR');
     click('Confirmar');
   };
-
-  it('finishes the four challenges in order', () => {
-    expect(text()).toContain('Reto 1 de 4');
+  const now = () => host.querySelector('li[aria-current="step"]')?.textContent ?? '';
+  const callAndPark = () => {
     click('EJ-104');
-    expect(text()).toContain('Reto 2 de 4');
+    click('EJ-101');
+    click('Llamar al conductor');
+    wait(PARKING_STEP_MS * PARKING.length);
+  };
+  const upToUnlock = () => {
+    callAndPark();
+    stop();
+    wait(SEND_MS + CONFIRM_MS);
+    click('EJ-102');
+    click('Solicitar posición');
+    click('Confirmar');
+    wait(SEND_MS + CONFIRM_MS);
+    click('Se envió');
+    click('EJ-101');
+    click('Activar Unidad');
+  };
 
+  it('goes through the whole shift without a slip', () => {
+    expect(now()).toContain('05:40');
+    click('EJ-104');
+    expect(now()).toContain('05:52');
     click('EJ-101');
     click('Desactivar Unidad');
     expect(text()).toContain("'EJ-101' se encuentra en movimiento a 62 km/h");
     click('Cancelar');
     expect(text()).toContain('Cancelar fue lo correcto');
+    click('Llamar al conductor');
+    expect(text()).toContain('Me estaciono en cuanto sea seguro');
+    wait(PARKING_STEP_MS * PARKING.length);
+    expect(now()).toContain('06:14');
 
-    lock();
+    stop();
     expect(text()).toContain('Enviando');
     expect(button('Desactivar Unidad').disabled).toBe(true);
     wait(SEND_MS);
     expect(text()).toContain('En ruta');
     wait(CONFIRM_MS);
     expect(text()).toContain('Motor bloqueado');
-    expect(text()).toContain('Reto 4 de 4');
+    expect(now()).toContain('06:28');
 
-    click('Activar Unidad');
-    write('[data-odometer]', '120,512');
-    click('Continuar');
+    click('EJ-102');
+    click('Solicitar posición');
+    click('Confirmar');
     wait(SEND_MS + CONFIRM_MS);
-    expect(text()).toContain('120,512 km');
-    expect(text()).toContain('Completaste los cuatro retos');
+    click('Se envió');
+    click('EJ-101');
+    click('Activar Unidad');
+    write('[data-odometer]', '48,236');
+    click('Continuar');
+    wait(SEND_MS + CONFIRM_MS * 2);
+    expect(text()).toContain('48,236 km');
+    expect(text()).toContain('sin poner a nadie en riesgo');
+    expect(text()).toContain('38 km/h');
+  });
+
+  it('accepts the call as the right decision, even without opening the warning', () => {
+    callAndPark();
+    expect(now()).toContain('06:14');
   });
 
   it('asks to type the word: it cannot be pasted nor half written', () => {
@@ -100,54 +129,81 @@ describe('FleetPractice', () => {
     expect(text()).not.toContain('Historial de comandos');
   });
 
-  it('explains the danger to whoever stops a moving unit, and sends nothing', () => {
+  it('shows the danger of stopping a moving unit, sends nothing and lets you go back', () => {
+    click('EJ-104');
     click('EJ-101');
-    click('Desactivar Unidad');
-    click('Continuar');
-    write('[data-word]', 'CONFIRMAR');
-    click('Confirmar');
-    expect(text()).toContain('pudo haber un accidente');
+    stop();
+    expect(text()).toContain('esto pudo causar un accidente');
+    expect(text()).toContain('iba a 62 km/h');
     expect(text()).not.toContain('Historial de comandos');
+    click('Volver al momento anterior');
+    expect(text()).toContain('¿Qué harías ahora?');
+    expect(now()).toContain('05:52');
   });
 
-  it('checks the odometer like Vigiliner, or lets it be skipped', () => {
-    findAndWait();
-    lock();
+  it('explains each wrong answer about an order without confirmation', () => {
+    callAndPark();
+    stop();
     wait(SEND_MS + CONFIRM_MS);
     click('Activar Unidad');
+    expect(text()).toContain('antes resuelve el momento de las 06:28');
+    click('EJ-102');
+    click('Solicitar posición');
+    click('Confirmar');
+    wait(SEND_MS + CONFIRM_MS);
+    expect(text()).toContain('Sin confirmar');
+    click('La orden falló');
+    expect(text()).toContain('diría «Falló»');
+    expect(now()).toContain('06:28');
+    click('Se envió');
+    expect(now()).toContain('06:41');
+  });
+
+  it('checks the odometer like Vigiliner, and against the photo', () => {
+    upToUnlock();
     const input = write('[data-odometer]', '100');
     click('Continuar');
-    expect(text()).toContain('No puede ser menor al último registrado (120,480 km)');
+    expect(text()).toContain('No puede ser menor al último registrado (48,210 km)');
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    click('Omitir');
-    expect(text()).toContain('queda en «Pendientes de odómetro»');
+    write('[data-odometer]', '48263');
+    click('Continuar');
+    expect(text()).toContain('La foto del tablero marca otro número');
+    write('[data-odometer]', '48236');
+    click('Continuar');
+    wait(SEND_MS + CONFIRM_MS);
+    expect(text()).toContain('con 2 tropiezos');
     expect(odometerError('12.5', 0)).toBe('Debe ser un número entero de km');
   });
 
-  it('confirms the other actions, and Escape cancels', () => {
-    click('EJ-102');
+  it('lets the odometer be skipped, and says what is left to do', () => {
+    upToUnlock();
+    click('Omitir');
+    wait(SEND_MS + CONFIRM_MS);
+    expect(text()).toContain('quedó en «Pendientes de odómetro»');
+    expect(text()).toContain('48,210 km');
+  });
+
+  it('cancels with Escape, and slows down whoever is called for speeding', () => {
+    click('EJ-104');
     click('Activar alarma');
-    expect(text()).toContain("¿Desea activar alarma para 'EJ-102'?");
+    expect(text()).toContain("¿Desea activar alarma para 'EJ-104'?");
     host
       .querySelector('[data-dialog]')!
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();
     expect(host.querySelector('[data-dialog]')).toBeNull();
-    click('Solicitar posición');
-    click('Confirmar');
-    wait(SEND_MS + CONFIRM_MS);
-    expect(text()).toContain('Solicitar posición: confirmado en la EJ-102');
+    click('Llamar al conductor');
+    expect(text()).toContain('68 km/h');
   });
 
-  it('opens a unit from the map, goes back to the fleet and starts again', () => {
-    const camera = () => host.querySelector<HTMLElement>('.practice-camera')!.style.transform;
-    host.querySelector<HTMLButtonElement>('button[tabindex="-1"]')!.click();
-    fixture.detectChanges();
-    expect(camera()).toContain('scale(1.7)');
-    click('Ver toda la flota');
-    expect(camera()).toBe('none');
+  it('pauses the city, goes back to the fleet and starts again', () => {
+    const label = button('Animar').textContent;
+    click('Animar');
+    expect(button('Pausar').textContent).not.toBe(label);
     click('EJ-104');
+    click('Ver toda la flota');
+    expect(text()).toContain('Elige una unidad');
     click('Empezar de nuevo');
-    expect(text()).toContain('Reto 1 de 4');
+    expect(now()).toContain('05:40');
   });
 });

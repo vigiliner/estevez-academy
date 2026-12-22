@@ -108,7 +108,7 @@ Cada módulo sigue el mismo ciclo que Odoo: explorar → verificar contra el có
    - [x] Portada viva con «La historia de una unidad» (`fleet-story`).
    - [x] Capa de demostración para las capturas: flota, mapa y roles (`scripts/capture/vigiliner/demo.mjs`).
    - [x] Reescribir Monitoreo por rol contra producción, con 16 capturas finales (2026-12-22).
-   - [x] Mapa de práctica (`shared/ui/fleet-practice`): cuatro retos en el paso «Acciones remotas».
+   - [x] Mapa de práctica (`shared/ui/fleet-practice`): un turno de seis momentos (05:40 a 06:41) en el paso «Acciones remotas», con una ciudad animada en canvas. Cada módulo siguiente lleva su propia práctica, con la tarea más delicada de ese módulo.
    - [ ] Revisión del piloto con el usuario, imagen por imagen.
 2. Taller Mecánico.
 3. Trámites Vehiculares.
