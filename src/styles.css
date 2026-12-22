@@ -34,6 +34,9 @@
  * the variables here is the only place theme colors are chosen — new components
  * automatically support dark mode by using these tokens.
  */
+/* A window with room for something that stays in view while the rest scrolls. */
+@custom-variant tall (@media (min-width: 40rem) and (min-height: 56rem));
+
 @theme {
   --color-canvas: #f9fafb; /* page background */
   --color-surface: #ffffff; /* cards, header, sidebar, dropdowns */
@@ -367,6 +370,31 @@ html {
     animation: fade-in-up 420ms ease-out both;
   }
 
+  /* Workshop practice: each move answers something the reader just did. */
+  .shop-move,
+  .shop-delivery {
+    transition: transform 1400ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+
+  .shop-delivery {
+    animation: shop-delivery-in 1200ms ease-out both;
+    transition-duration: 1800ms;
+  }
+
+  .shop-disc,
+  .shop-light {
+    transition: all 900ms ease;
+  }
+
+  .shop-arm {
+    animation: shop-arm 420ms ease-in-out 8 alternate;
+    transform-origin: 30px 38px;
+  }
+
+  .shop-stamp {
+    animation: shop-stamp 380ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+
   .animate-dropdown-in {
     animation: dropdown-in 150ms ease-out;
   }
@@ -444,6 +472,34 @@ html {
   .glossary-term:hover .glossary-tip,
   .glossary-term:focus-visible .glossary-tip {
     animation: glossary-tip-in 150ms ease-out;
+  }
+}
+
+/* The rubber stamp of the work order: always a little crooked, like a real one. */
+.shop-stamp {
+  transform: rotate(-4deg);
+}
+
+@keyframes shop-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(2);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+@keyframes shop-arm {
+  to {
+    transform: rotate(-24deg);
+  }
+}
+
+@keyframes shop-delivery-in {
+  from {
+    opacity: 0;
   }
 }
 

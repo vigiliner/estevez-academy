@@ -7,10 +7,11 @@ import { CopyLink } from '../copy-link/copy-link';
 import { DocContent } from '../doc-content/doc-content';
 import { FleetPractice } from '../fleet-practice/fleet-practice';
 import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
+import { WorkshopPractice } from '../workshop-practice/workshop-practice';
 
 @Component({
   selector: 'app-manual-step-list',
-  imports: [HighlightPipe, ScreenshotBlock, DocContent, CopyLink, FleetPractice],
+  imports: [HighlightPipe, ScreenshotBlock, DocContent, CopyLink, FleetPractice, WorkshopPractice],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ol class="mt-8 space-y-10 border-l border-border pl-6">
@@ -47,6 +48,15 @@ import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
             } @placeholder {
               <div
                 class="mt-6 h-[40rem] rounded-2xl border border-[#1f3354] bg-[#0b1830] print:hidden"
+              ></div>
+            }
+          }
+          @if (step.practice === 'workshop') {
+            @defer (on viewport; prefetch on idle) {
+              <app-workshop-practice />
+            } @placeholder {
+              <div
+                class="mt-6 h-[40rem] rounded-2xl border border-[#12262a] bg-[#1b3337] print:hidden"
               ></div>
             }
           }

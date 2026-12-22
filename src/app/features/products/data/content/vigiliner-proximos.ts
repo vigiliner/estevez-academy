@@ -1,6 +1,6 @@
 import { Product } from '../../../../shared/models/product.model';
 
-/** Módulos de Vigiliner cuyo manual todavía no se escribe (docs/plan-vigiliner.md, etapas 2 a 5). */
+/** Módulos de Vigiliner cuyo manual todavía no se escribe (docs/plan-vigiliner.md, etapas 3 a 5). */
 const COMING_SOON = {
   familySlug: 'vigiliner',
   status: 'proximamente',
@@ -14,22 +14,6 @@ const COMING_SOON = {
 } as const;
 
 export const VIGILINER_PROXIMOS: readonly Product[] = [
-  {
-    ...COMING_SOON,
-    slug: 'vigiliner-taller',
-    moduleName: 'Taller Mecánico',
-    moduleSummary:
-      'Del reporte de una falla a la unidad reparada: órdenes de trabajo, requisiciones, refacciones y mantenimientos.',
-    moduleIcon: 'wrench',
-    moduleStage: 'Reparación',
-    moduleStory: {
-      time: '11:20',
-      title: 'Algo suena mal en los frenos',
-      text: 'El conductor reporta la falla desde su celular, sin usuario ni contraseña. El taller la recibe, abre una orden de trabajo y la unidad queda reparada.',
-    },
-    name: 'Vigiliner · Taller Mecánico',
-    shortDescription: 'Reportes de falla, órdenes de trabajo, requisiciones y mantenimientos.',
-  },
   {
     ...COMING_SOON,
     slug: 'vigiliner-tramites',

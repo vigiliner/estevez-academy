@@ -57,6 +57,15 @@ describe('ManualStepList', () => {
     expect(steps()[1].textContent).toContain('Practica sin riesgo');
   });
 
+  it('puts the workshop practice in the step of the orders', async () => {
+    fixture.componentRef.setInput('steps', [{ ...STEPS[0], practice: 'workshop' }]);
+    fixture.detectChanges();
+    const [practice, ...others] = await fixture.getDeferBlocks();
+    expect(others).toHaveLength(0);
+    await practice.render(DeferBlockState.Complete);
+    expect(steps()[0].querySelector('app-workshop-practice')).not.toBeNull();
+  });
+
   it('leaves out the anchors when there is no prefix', () => {
     fixture.detectChanges();
     expect(steps()).toHaveLength(2);

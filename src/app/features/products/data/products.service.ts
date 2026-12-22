@@ -12,6 +12,7 @@ import { ODOO_RECLUTAMIENTO } from './content/odoo-reclutamiento';
 import { ODOO_TIEMPO_PERSONAL } from './content/odoo-tiempo-personal';
 import { VIGILINER_MONITOREO } from './content/vigiliner-monitoreo';
 import { VIGILINER_PROXIMOS } from './content/vigiliner-proximos';
+import { VIGILINER_TALLER } from './content/vigiliner-taller';
 
 /**
  * Familias que agrupan varios productos (módulos) en una sola tarjeta del catálogo. Un producto
@@ -57,6 +58,7 @@ const PRODUCT_FAMILIES: ProductFamily[] = [
 
 const PRODUCTS: Product[] = [
   VIGILINER_MONITOREO,
+  VIGILINER_TALLER,
   ...VIGILINER_PROXIMOS,
   ODOO_RECLUTAMIENTO,
   ODOO_EMPLEADOS,

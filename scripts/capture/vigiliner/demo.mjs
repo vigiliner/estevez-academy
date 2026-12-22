@@ -8,11 +8,13 @@
 //  - status: which units are moving and how fast is made up.
 //  - users and growth: totals of people reduced, and made-up registration dates.
 //  - examples: incidents and external drivers, which production does not have yet.
+//  - workshop: every table of Taller Mecánico, answered here (./demo-taller.mjs).
 //  - role: the screens as a company admin, monitor or viewer sees them (`shot.role`).
 //
 // The masking list (./collect.mjs) must read everything as it is: it is recognized by its Range
 // header, which the app never sends.
 import { FAKE_PEOPLE } from '../fake-data.mjs';
+import { buildWorkshop, isWorkshopQuestion, workshopAnswer } from './demo-taller.mjs';
 import { decideVigiliner } from './guard.mjs';
 
 /** Public spots (avenues and highways), never a client's address. */
@@ -382,7 +384,47 @@ export async function installDemo(page, demo) {
     }
   });
 
-  async function answer({ route, url, table, method }) {
+  let workshop;
+  /** The invented workshop, on the units that stay in the picture. Built once per page. */
+  async function loadWorkshop(route, url) {
+    const units = new URL('/rest/v1/units', url.origin);
+    const { companyId, part, keep } = demo;
+    units.search = `?select=id,name,plate,type&deleted_at=is.null&company_id=eq.${companyId}&order=id`;
+    const response = await route.fetch({
+      url: units.href,
+      method: 'GET',
+      postData: '',
+      headers: { ...route.request().headers(), accept: 'application/json' },
+    });
+    if (!response.ok()) throw new Error('No se pudieron leer las unidades del taller ficticio');
+    const all = await response.json();
+    const shown = all.filter((unit) => keep.has(unit.id) || share(unit.id) < part);
+    const chosen = shown.length >= 8 ? shown : all;
+    return buildWorkshop({ units: chosen.slice(0, 8), companyId, now: Date.now() });
+  }
+
+  /** Nothing of the workshop is asked to production: the answer is made up here. */
+  async function answerWorkshop({ route, url, table, method }) {
+    const request = route.request();
+    workshop ??= loadWorkshop(route, url);
+    const rows = workshopAnswer({ table, query: url.searchParams, workshop: await workshop });
+    const one = request.headers().accept?.includes('vnd.pgrst.object');
+    const headers = {
+      'access-control-allow-origin': demo.appOrigin,
+      'access-control-expose-headers': 'content-range',
+      'content-type': 'application/json',
+      'content-range': Array.isArray(rows) ? `0-${rows.length}/${rows.length}` : '*/*',
+    };
+    if (method === 'HEAD') return route.fulfill({ headers });
+    return route.fulfill({ headers, json: one && Array.isArray(rows) ? (rows[0] ?? null) : rows });
+  }
+
+  const answer = (asked) =>
+    isWorkshopQuestion(asked.table, asked.url.searchParams)
+      ? answerWorkshop(asked)
+      : answerFromReal(asked);
+
+  async function answerFromReal({ route, url, table, method }) {
     const complete = completeQuestion(table, url);
     const response = await route.fetch(complete ? { url: complete } : {});
     const headers = { ...response.headers() };

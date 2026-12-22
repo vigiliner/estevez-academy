@@ -109,8 +109,11 @@ Cada módulo sigue el mismo ciclo que Odoo: explorar → verificar contra el có
    - [x] Capa de demostración para las capturas: flota, mapa y roles (`scripts/capture/vigiliner/demo.mjs`).
    - [x] Reescribir Monitoreo por rol contra producción, con 16 capturas finales (2026-12-22).
    - [x] Mapa de práctica (`shared/ui/fleet-practice`): un turno de seis momentos (05:40 a 06:41) en el paso «Acciones remotas», con una ciudad animada en canvas. Cada módulo siguiente lleva su propia práctica, con la tarea más delicada de ese módulo.
-   - [ ] Revisión del piloto con el usuario, imagen por imagen.
+   - [x] Revisión del piloto con el usuario (2026-12-22).
 2. Taller Mecánico.
+   - [x] Taller ficticio para las capturas: `scripts/capture/vigiliner/demo-taller.mjs`. Casi todo en este módulo es texto libre, así que sus tablas nunca se piden a producción.
+   - [x] 13 capturas, manual por rol (Conductor, Monitorista, Admin de empresa) y práctica «los frenos de la EJ-101» (`shared/ui/workshop-practice`).
+   - [x] Revisión con el usuario, imagen por imagen (2026-12-22).
 3. Trámites Vehiculares.
 4. Combustible.
 5. Administración de la plataforma.

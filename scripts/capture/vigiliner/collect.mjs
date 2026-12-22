@@ -28,6 +28,7 @@ export const VIGILINER_NEVER_MASK = [
   'interno',
   'externo',
   'operativo',
+  'almacen',
 ];
 
 /**

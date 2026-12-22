@@ -16,6 +16,8 @@
 // Rule (production): only URLs and tabs. The runner refuses any other click and any typing; the
 // write guard (./guard.mjs) is the safety net, not the permission.
 
+import { STORY_ORDER } from './demo-taller.mjs';
+
 /** Six hours of an ordinary day in Mexico City time: the range of the fictitious trip. */
 const TRIP = 'unit=:id&from=2026-12-15T14:00:00.000Z&to=2026-12-15T20:00:00.000Z';
 
@@ -63,6 +65,33 @@ export const EXPLORE = [
   draft('vg-ex-monitor-unidades', '/app/vehicles', { role: 'monitor' }),
   draft('vg-ex-monitor-geocercas', '/app/geofences', { role: 'monitor', wait: 4000 }),
   draft('vg-ex-consulta-mapa', '/app/map', { role: 'viewer', wait: 4000 }),
+  // Taller Mecánico (its data is always the invented workshop of ./demo-taller.mjs)
+  ...[
+    ['dashboard', '/app/taller'],
+    ['reportes', '/app/taller/reportes'],
+    ['ordenes', '/app/taller/ordenes'],
+    ['orden', `/app/taller/ordenes/${STORY_ORDER}`],
+    ['requisiciones', '/app/taller/requisiciones'],
+    ['mantenimientos', '/app/taller/mantenimientos'],
+    ['refacciones', '/app/taller/refacciones'],
+    ['unidades', '/app/taller/unidades'],
+    ['proveedores', '/app/taller/proveedores'],
+    ['servicios', '/app/taller/servicios'],
+  ].map(([id, url]) => draft(`vg-ex-taller-${id}`, url, { role: 'company_admin' })),
+  draft('vg-ex-taller-planes', '/app/taller/mantenimientos', {
+    role: 'company_admin',
+    actions: [{ click: '[role="tab"]:has-text("Planes")' }],
+  }),
+  draft('vg-ex-taller-unidad', '/app/vehicles/:id?tab=mantenimiento', {
+    role: 'company_admin',
+    find: { table: 'units', filter: 'deleted_at=is.null&gps_has_reported=is.true' },
+  }),
+  draft('vg-ex-taller-monitor', '/app/taller/reportes', { role: 'monitor' }),
+  // The public page of the driver: only its first step, because nothing is typed in production.
+  draft('vg-ex-taller-reportar', '/reportar', {
+    waitFor: 'form',
+    viewport: { width: 420, height: 760 },
+  }),
   // Gestión
   draft('vg-ex-empresas', '/super/companies'),
   draft('vg-ex-usuarios', '/super/users'),
@@ -70,18 +99,25 @@ export const EXPLORE = [
 ];
 
 /** A final picture: the useful area of the screen, without the menu. */
-const final = (id, out, url, more = {}) => ({
-  id,
-  out: `products/vigiliner/monitoreo/${out}`,
-  url,
-  waitFor: 'main',
-  clip: 'main',
-  ...more,
-});
+const finalOf =
+  (module) =>
+  (id, out, url, more = {}) => ({
+    id,
+    out: `products/vigiliner/${module}/${out}`,
+    url,
+    waitFor: 'main',
+    clip: 'main',
+    ...more,
+  });
+const final = finalOf('monitoreo');
+const taller = finalOf('taller');
 const AN_ACTIVE_UNIT = { table: 'units', filter: 'deleted_at=is.null&gps_has_reported=is.true' };
 const ADMIN = { role: 'company_admin' };
 /** With the menu, because it is what tells one role from another. */
 const MONITOR = { role: 'monitor', clip: undefined };
+
+/** The lists of the workshop are short: a lower window leaves no empty half. */
+const SHORT = { viewport: { width: 1440, height: 620 } };
 
 /** Final captures, module by module. */
 export const SHOTS = [
@@ -123,5 +159,44 @@ export const SHOTS = [
     role: 'viewer',
     clip: undefined,
     wait: 4000,
+  }),
+  // Taller Mecánico · Admin de empresa
+  ...[
+    ['02-reportes', '/app/taller/reportes'],
+    ['03-ordenes', '/app/taller/ordenes'],
+    ['05-requisiciones', '/app/taller/requisiciones'],
+    ['06-calendario', '/app/taller/mantenimientos'],
+    ['08-refacciones', '/app/taller/refacciones'],
+    ['10-proveedores', '/app/taller/proveedores'],
+    ['11-servicios', '/app/taller/servicios'],
+  ].map(([out, url]) =>
+    taller(`vg-tal-admin-${out.slice(0, 2)}`, `admin/${out}`, url, { ...ADMIN, ...SHORT }),
+  ),
+  taller('vg-tal-admin-01', 'admin/01-dashboard', '/app/taller', ADMIN),
+  taller(
+    'vg-tal-admin-04',
+    'admin/04-orden-de-trabajo',
+    `/app/taller/ordenes/${STORY_ORDER}`,
+    ADMIN,
+  ),
+  taller('vg-tal-admin-07', 'admin/07-planes', '/app/taller/mantenimientos', {
+    ...ADMIN,
+    ...SHORT,
+    actions: [{ click: '[role="tab"]:has-text("Planes")' }],
+  }),
+  taller('vg-tal-admin-09', 'admin/09-historial-de-unidad', '/app/vehicles/:id?tab=mantenimiento', {
+    ...ADMIN,
+    ...SHORT,
+    find: AN_ACTIVE_UNIT,
+  }),
+  // Taller Mecánico · Monitorista y conductor
+  taller('vg-tal-monitor-01', 'monitorista/01-reportes', '/app/taller/reportes', {
+    ...MONITOR,
+    ...SHORT,
+  }),
+  taller('vg-tal-conductor-01', 'conductor/01-reportar', '/reportar', {
+    waitFor: 'form',
+    clip: undefined,
+    viewport: { width: 420, height: 760 },
   }),
 ];

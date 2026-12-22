@@ -16,7 +16,7 @@ Plataforma SaaS de rastreo GPS de flotillas vehiculares, multi-tenant (multi-emp
 
 Los módulos, pantallas y roles actuales están en `docs/plan-vigiliner.md`. Un usuario o unidad puede asociarse a más de una empresa (multi-empresa / empresa operadora).
 
-Es una familia (`familySlug: 'vigiliner'`) con cinco módulos: `vigiliner-monitoreo` (piloto, ya reescrito contra producción) y cuatro en `proximamente` (`content/vigiliner-proximos.ts`). Su portada animada es `product-family/fleet-story`: cada módulo cuenta un capítulo (`moduleStory`).
+Es una familia (`familySlug: 'vigiliner'`) con cinco módulos: `vigiliner-monitoreo` (piloto) y `vigiliner-taller`, ya escritos contra producción, y tres en `proximamente` (`content/vigiliner-proximos.ts`). Su portada animada es `product-family/fleet-story`: cada módulo cuenta un capítulo (`moduleStory`).
 
 ### Odoo ERP (Estevez.Jor)
 
@@ -93,6 +93,7 @@ Los archivos de `data/content/`, reunidos en `products.service.ts`, son la únic
 ### Herramientas para el lector
 
 - **Mapa de práctica** (`shared/ui/fleet-practice`): simulador de las acciones remotas de Vigiliner, sin conexión a nada: `practice-shift.ts` tiene los momentos del turno y sus textos, `fleet-practice` las reglas y `city-scene.ts` solo dibuja (canvas, oculto a lectores de pantalla porque la lista de unidades dice lo mismo). Se agrega a un paso con `practice: 'fleet-map'` y se descarga aparte (`@defer`); por eso las pruebas que crean `ManualStepList` llaman a `compileComponents()`.
+- **Práctica del taller** (`shared/ui/workshop-practice`, `practice: 'workshop'`): una orden de trabajo de principio a fin. `workshop-day.ts` tiene los momentos, los botones de cada estado y los textos; `workshop-practice` las reglas y `workshop-scene.ts` solo dibuja (SVG).
 - **Copiar enlace** (`shared/ui/copy-link`): botón junto a cada sección, rol, paso y guía; copia la URL con su `#ancla`. Los pasos de cada rol tienen ancla propia (`rol-<id>-<titulo>`).
 - **Vista previa al compartir**: etiquetas Open Graph fijas en `src/index.html` (las apps de mensajería no ejecutan la SPA). La imagen `public/og-image.png` se regenera con `node scripts/og-image.mjs`.
 - **Imprimir o guardar PDF**: botón en cada manual que carga todas las capturas y abre el diálogo. Los estilos `print:` ocultan el shell; en `styles.css` el tema oscuro y la variante `dark:` son solo de pantalla, así que el papel siempre sale en claro.
