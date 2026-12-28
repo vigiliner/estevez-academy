@@ -224,8 +224,8 @@ export const VIGILINER_TRAMITES: Product = {
   shortDescription:
     'Pólizas, verificaciones, tenencias y licencias: qué vence, cuándo y cuánto ha costado.',
   status: 'disponible',
-  iconUrl: 'products/vigiliner-icon.png',
-  logoUrl: 'products/vigiliner.png',
+  iconUrl: 'products/vigiliner-icon.webp',
+  logoUrl: 'products/vigiliner.webp',
   logoWidth: 333,
   logoHeight: 351,
   functionalDoc: [
@@ -253,7 +253,7 @@ export const VIGILINER_TRAMITES: Product = {
       items: [
         'Admin de empresa: ve el módulo completo, registra y renueva trámites y define qué papeles necesita cada tipo de unidad.',
         'Monitorista: consulta los trámites de una unidad desde su ficha. No tiene el módulo en su menú y no puede cambiar nada.',
-        'Consulta: no entra a los trámites.',
+        'Cliente visualización: no entra a los trámites.',
       ],
     },
     {

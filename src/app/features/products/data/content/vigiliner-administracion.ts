@@ -311,8 +311,8 @@ export const VIGILINER_ADMINISTRACION: Product = {
   name: 'Vigiliner · Administración',
   shortDescription: 'Empresas, usuarios, permisos, equipos GPS y catálogos.',
   status: 'disponible',
-  iconUrl: 'products/vigiliner-icon.png',
-  logoUrl: 'products/vigiliner.png',
+  iconUrl: 'products/vigiliner-icon.webp',
+  logoUrl: 'products/vigiliner.webp',
   logoWidth: 333,
   logoHeight: 351,
   functionalDoc: [

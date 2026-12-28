@@ -331,7 +331,7 @@ const REPORT_FIELDS = [
 ] as const;
 
 const REVIEW_REPORT = [
-  'Toca un reporte para leerlo completo, con su foto, su teléfono y su kilometraje.',
+  'Toca un reporte para leerlo completo, con sus fotos, su teléfono y su kilometraje.',
   'Si necesitas averiguar más, toca «Poner en revisión». Así los demás saben que ya lo viste.',
   'Si hay que reparar, toca «Convertir en orden de trabajo», elige la prioridad y, si la unidad no debe circular, marca «Unidad fuera de servicio».',
   'Si no procede, toca «Descartar…» y escribe el motivo.',
@@ -354,8 +354,8 @@ export const VIGILINER_TALLER: Product = {
   shortDescription:
     'Reportes de falla, órdenes de trabajo, requisiciones, refacciones y mantenimientos preventivos.',
   status: 'disponible',
-  iconUrl: 'products/vigiliner-icon.png',
-  logoUrl: 'products/vigiliner.png',
+  iconUrl: 'products/vigiliner-icon.webp',
+  logoUrl: 'products/vigiliner.webp',
   logoWidth: 333,
   logoHeight: 351,
   functionalDoc: [
@@ -464,7 +464,7 @@ export const VIGILINER_TALLER: Product = {
     {
       title: 'Órdenes que se crean solas',
       paragraphs: [
-        'Todos los días a las 5:00, hora de la Ciudad de México, Vigiliner revisa los planes con «Generar la orden automáticamente» y crea la orden de los que ya tocan. Nace pendiente de aprobación, como cualquier otra.',
+        'Todos los días a las 5:00, hora de la Ciudad de México, Vigiliner revisa los planes con «Generar la orden automáticamente». Si un mantenimiento ya toca, crea su orden, que nace pendiente de aprobación como cualquier otra.',
       ],
     },
   ],

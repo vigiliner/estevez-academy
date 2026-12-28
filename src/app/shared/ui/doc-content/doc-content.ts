@@ -5,6 +5,7 @@ import type { Callout, CalloutKind, DocTable, FormField } from '../../models/pro
 import { DocTableView } from '../doc-table/doc-table';
 import { renderRichText } from '../../pipes/rich-text.pipe';
 import type { GlossaryEntry } from '../../content/glossary';
+import { GlossaryScope } from '../../content/glossary-scope';
 
 interface CalloutStyle {
   readonly label: string;
@@ -201,6 +202,7 @@ export class DocContent {
   readonly rules = input<readonly string[]>([]);
 
   private readonly searchTerm = inject(SearchService).activeTerm;
+  private readonly glossary = inject(GlossaryScope, { optional: true });
 
   /**
    * Every text of the block rendered in reading order with one shared glossary memory, so each
@@ -208,9 +210,10 @@ export class DocContent {
    */
   protected readonly html = computed(() => {
     const term = this.searchTerm();
+    const family = this.glossary?.glossaryFamily();
     const seen = new Set<GlossaryEntry>();
     const render = (text: string, lead = false): string =>
-      renderRichText(text, term, { seen, lead });
+      renderRichText(text, term, { seen, family, lead });
     const summary = this.summary();
     return {
       summary: summary ? render(summary) : null,

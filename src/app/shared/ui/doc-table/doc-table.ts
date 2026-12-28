@@ -3,6 +3,7 @@ import { SearchService } from '../../../core/search/search.service';
 import type { DocTable, DocTableTone } from '../../models/product.model';
 import { renderRichText } from '../../pipes/rich-text.pipe';
 import type { GlossaryEntry } from '../../content/glossary';
+import { GlossaryScope } from '../../content/glossary-scope';
 
 /** Chip + dot colours per tone, in the same style as the "¿Obligatorio?" chips of the fields table. */
 const TONE_CLASSES: Record<DocTableTone, { readonly chip: string; readonly dot: string }> = {
@@ -164,13 +165,15 @@ export class DocTableView {
   readonly table = input.required<DocTable>();
 
   private readonly searchTerm = inject(SearchService).activeTerm;
+  private readonly glossary = inject(GlossaryScope, { optional: true });
 
   /** Every cell as rich text (glossary + search highlight), one shared glossary memory per table. */
   protected readonly cells = computed<string[][]>(() => {
     const term = this.searchTerm();
+    const family = this.glossary?.glossaryFamily();
     const seen = new Set<GlossaryEntry>();
     return this.table().rows.map((row) =>
-      row.cells.map((text) => renderRichText(text, term, { seen })),
+      row.cells.map((text) => renderRichText(text, term, { seen, family })),
     );
   });
 

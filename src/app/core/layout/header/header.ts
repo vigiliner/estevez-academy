@@ -6,7 +6,7 @@ import { Search } from '../../../shared/ui/search/search';
 import { ThemeToggle } from '../../../shared/ui/theme-toggle/theme-toggle';
 
 const NAV_LINK_CLASSES =
-  'after:content-[\'\'] relative rounded py-1 text-body transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blue-600 after:transition-transform after:duration-200 hover:text-accent hover:after:scale-x-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:after:scale-x-100';
+  "after:content-[''] relative rounded py-1 text-body transition-colors duration-200 after:absolute after:inset-x-0 after:-bottom-1 after:h-0.5 after:origin-left after:scale-x-0 after:rounded-full after:bg-blue-600 after:transition-transform after:duration-200 hover:text-accent hover:after:scale-x-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:after:scale-x-100";
 const NAV_LINK_ACTIVE_CLASSES = 'text-accent after:scale-x-100';
 
 @Component({
@@ -32,14 +32,27 @@ const NAV_LINK_ACTIVE_CLASSES = 'text-accent after:scale-x-100';
             [attr.aria-label]="'Abrir menú de ' + (sidebarService.title() || 'navegación')"
             class="inline-flex shrink-0 items-center justify-center rounded-md p-1.5 text-body hover:bg-surface-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 lg:hidden"
           >
-            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5" />
+            <svg
+              class="h-5 w-5"
+              fill="none"
+              viewBox="0 0 24 24"
+              stroke-width="1.5"
+              stroke="currentColor"
+              aria-hidden="true"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                d="M3.75 6.75h16.5M3.75 12h16.5M3.75 17.25h16.5"
+              />
             </svg>
           </button>
         }
-        <div class="group flex shrink-0 items-center gap-2.5 font-display text-lg font-bold text-heading transition-opacity duration-200 hover:opacity-80">
+        <div
+          class="group flex shrink-0 items-center gap-2.5 font-display text-lg font-bold text-heading transition-opacity duration-200 hover:opacity-80"
+        >
           <img
-            ngSrc="logo-mark.png"
+            ngSrc="logo-mark.webp"
             width="192"
             height="142"
             alt=""
@@ -61,7 +74,11 @@ const NAV_LINK_ACTIVE_CLASSES = 'text-accent after:scale-x-100';
                 </a>
               </li>
               <li>
-                <a routerLink="/productos" [routerLinkActive]="activeNavLinkClasses" [class]="navLinkClasses">
+                <a
+                  routerLink="/productos"
+                  [routerLinkActive]="activeNavLinkClasses"
+                  [class]="navLinkClasses"
+                >
                   Productos
                 </a>
               </li>

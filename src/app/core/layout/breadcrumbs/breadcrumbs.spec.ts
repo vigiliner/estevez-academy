@@ -2,6 +2,7 @@ import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router, provideRouter } from '@angular/router';
 import { PRODUCTS_ROUTES } from '../../../features/products/products.routes';
+import { SidebarService } from '../sidebar/sidebar.service';
 import { Breadcrumbs } from './breadcrumbs';
 
 @Component({ template: '' })
@@ -88,6 +89,21 @@ describe('Breadcrumbs', () => {
     window.dispatchEvent(new Event('resize'));
     detect();
     expect(hidden()).toBe(false);
+  });
+
+  it('leaves the section being read out on a phone, so the bar does not come and go', async () => {
+    const sidebar = TestBed.inject(SidebarService);
+    const child = (label: string) => ({
+      label,
+      routerLink: ['/productos', 'odoo-empleados', 'manual'],
+      fragment: label,
+    });
+    sidebar.setItems([{ label: 'Por rol', children: [child('uno'), child('dos')] }], 'Manual');
+    sidebar.setActiveFragment('dos');
+    await open('/productos/odoo-empleados/manual');
+    const onPhone = [...host.querySelectorAll('li:not(.max-sm\\:hidden)')];
+    expect(onPhone.at(-1)?.textContent).toContain('Manual de usuario');
+    expect(host.querySelectorAll('li').length).toBe(onPhone.length + 2);
   });
 
   it('stops watching its size when it goes away', async () => {

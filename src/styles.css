@@ -37,6 +37,25 @@
 /* A window with room for something that stays in view while the rest scrolls. */
 @custom-variant tall (@media (min-width: 40rem) and (min-height: 56rem));
 
+/* Shown until the real fonts arrive, at their same size: the text does not jump when they do. */
+@font-face {
+  font-family: 'Figtree Fallback';
+  src: local('Arial'), local('Roboto'), local('Liberation Sans');
+  size-adjust: 99%;
+  ascent-override: 95.9%;
+  descent-override: 25.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Sora Fallback';
+  src: local('Arial Bold'), local('Roboto Bold'), local('Liberation Sans Bold'), local('Arial');
+  font-weight: 100 800;
+  size-adjust: 105.8%;
+  ascent-override: 91.7%;
+  descent-override: 27.4%;
+  line-gap-override: 0%;
+}
+
 @theme {
   --color-canvas: #f9fafb; /* page background */
   --color-surface: #ffffff; /* cards, header, sidebar, dropdowns */
@@ -53,8 +72,8 @@
   --color-accent-muted: #eff6ff; /* active-item background tint */
 
   /* Typography: Sora (geometric, angular — echoes the triangle logo) for headings, Figtree for text. */
-  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Sora Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Sora Variable', 'Sora Fallback', ui-sans-serif, system-ui, sans-serif;
 
   /* Brand colors, taken from the Estevez.Jor logo (cyan, deep blue, silver) plus one warm accent. */
   --color-brand: #1b9ad6;

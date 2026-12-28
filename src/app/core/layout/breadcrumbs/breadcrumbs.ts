@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, ElementRef, afterRenderEffect, inject, signal, viewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  afterRenderEffect,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { BreadcrumbService } from './breadcrumb.service';
 
@@ -19,7 +27,9 @@ import { BreadcrumbService } from './breadcrumb.service';
       >
         <ol #list class="flex flex-wrap items-center gap-1.5 px-4 py-2.5 text-sm sm:px-6">
           @for (crumb of breadcrumbService.crumbs(); track $index) {
-            <li class="flex items-center gap-1.5">
+            <!-- On a phone, only the pages: with the section being read it did not fit, and the bar
+                 came and went while scrolling. -->
+            <li class="flex items-center gap-1.5" [class.max-sm:hidden]="crumb.section">
               @if (!$last) {
                 <a
                   [routerLink]="crumb.routerLink"
@@ -42,9 +52,14 @@ import { BreadcrumbService } from './breadcrumb.service';
                       />
                     </svg>
                   }
-                  {{ crumb.label }}
+                  <span [class.max-sm:sr-only]="$first">{{ crumb.label }}</span>
                 </a>
-                <span aria-hidden="true" class="text-faint">›</span>
+                <span
+                  aria-hidden="true"
+                  class="text-faint"
+                  [class.max-sm:hidden]="breadcrumbService.crumbs()[$index + 1].section"
+                  >›</span
+                >
               } @else {
                 <span class="font-medium text-heading" aria-current="page">{{ crumb.label }}</span>
               }

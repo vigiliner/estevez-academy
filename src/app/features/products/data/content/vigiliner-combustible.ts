@@ -283,8 +283,8 @@ export const VIGILINER_COMBUSTIBLE: Product = {
   name: 'Vigiliner · Combustible',
   shortDescription: 'Cargas, tarjetas, kilometraje y rendimiento real contra esperado.',
   status: 'disponible',
-  iconUrl: 'products/vigiliner-icon.png',
-  logoUrl: 'products/vigiliner.png',
+  iconUrl: 'products/vigiliner-icon.webp',
+  logoUrl: 'products/vigiliner.webp',
   logoWidth: 333,
   logoHeight: 351,
   functionalDoc: [
@@ -312,7 +312,7 @@ export const VIGILINER_COMBUSTIBLE: Product = {
       items: [
         'Admin de empresa: importa los archivos, liga las tarjetas, revisa el rendimiento y registra lecturas.',
         'Monitorista: ve las lecturas de odómetro en la ficha de una unidad. No tiene el módulo en su menú.',
-        'Consulta: no entra a Combustible.',
+        'Cliente visualización: no entra a Combustible.',
       ],
     },
     {
@@ -575,6 +575,44 @@ export const VIGILINER_COMBUSTIBLE: Product = {
     },
   ],
   manualGuides: [
+    {
+      id: 'preparar-combustible',
+      title: 'Preparar Combustible por primera vez',
+      role: 'Admin de empresa',
+      summary: 'Seis pasos, en este orden, para que el semáforo tenga con qué medir.',
+      steps: [
+        {
+          title: 'Importa tus tarjetas',
+          description:
+            'En Cargas, toca «Importar de Efecticard» y sube el catálogo «Parámetros chip». Va primero para que las cargas encuentren su unidad.',
+        },
+        {
+          title: 'Liga cada tarjeta con su unidad',
+          description: 'En Tarjetas, confirma las sugeridas y asigna las que falten.',
+          screenshot: SHOT.tarjetas,
+        },
+        {
+          title: 'Define cuánto debe rendir cada modelo',
+          description:
+            'En Estándares, toca «Agregar estándar». Sin él, las unidades de ese modelo salen en gris.',
+          screenshot: SHOT.estandares,
+        },
+        {
+          title: 'Importa las cargas',
+          description: 'Sube el reporte de consumos de Efecticard, también desde Cargas.',
+          screenshot: SHOT.cargas,
+        },
+        {
+          title: 'Completa los kilómetros',
+          description: 'En Kilometraje, filtra por «Sin lecturas» y registra las que falten.',
+          screenshot: SHOT.kilometraje,
+        },
+        {
+          title: 'Mira el resultado',
+          description: 'En Real vs. esperado, elige «7 días» o «30 días».',
+        },
+      ],
+    },
     {
       id: 'revisar-exceso-combustible',
       featuredLabel: 'Revisar un exceso de combustible',

@@ -4,6 +4,7 @@ import {
   afterRenderEffect,
   computed,
   effect,
+  forwardRef,
   inject,
   input,
   signal,
@@ -11,6 +12,7 @@ import {
 import { DOCUMENT } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { observeActiveSection } from '../../../core/layout/sidebar/section-scroll-spy';
+import { GlossaryScope } from '../../../shared/content/glossary-scope';
 import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
 import { SearchService } from '../../../core/search/search.service';
 import { HighlightPipe } from '../../../shared/pipes/highlight.pipe';
@@ -49,8 +51,9 @@ import { ModuleCelebration } from '../module-celebration';
   ],
   templateUrl: './product-manual.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [{ provide: GlossaryScope, useExisting: forwardRef(() => ProductManual) }],
 })
-export class ProductManual {
+export class ProductManual implements GlossaryScope {
   private readonly productsService = inject(ProductsService);
   private readonly sidebarService = inject(SidebarService);
   private readonly myRoleService = inject(MyRoleService);
@@ -60,6 +63,7 @@ export class ProductManual {
   readonly slug = input.required<string>();
 
   protected readonly product = computed(() => this.productsService.findBySlug(this.slug()));
+  readonly glossaryFamily = computed(() => this.product()?.familySlug);
 
   protected readonly lightboxSelection = signal<ScreenshotSelection | null>(null);
 

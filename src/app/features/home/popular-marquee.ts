@@ -179,9 +179,14 @@ export class PopularMarquee {
   protected readonly focused = signal(false);
   private readonly touching = signal(false);
   private readonly visible = signal(true);
-  private readonly reducedMotion = signal(false);
-  /** The chips are wider than the space they have (otherwise nothing needs to move). */
-  private readonly overflowing = signal(false);
+  private readonly reducedMotion = signal(
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  /**
+   * The chips are wider than the space they have (otherwise nothing needs to move). They almost
+   * always are: starting as a ribbon keeps the page from jumping once they are measured.
+   */
+  private readonly overflowing = signal(true);
 
   /** Drawn as a moving ribbon (two copies) or as a plain list. */
   protected readonly moving = computed(() => this.overflowing() && !this.reducedMotion());
@@ -206,7 +211,6 @@ export class PopularMarquee {
 
     afterNextRender(() => {
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      this.reducedMotion.set(motion.matches);
       const onMotion = (event: MediaQueryListEvent): void => this.reducedMotion.set(event.matches);
       motion.addEventListener('change', onMotion);
 
@@ -277,10 +281,7 @@ export class PopularMarquee {
     const label = host.firstElementChild as HTMLElement | null;
     const labelWidth = label && label.offsetWidth > 1 ? label.offsetWidth + 8 : 0;
     const room = host.clientWidth - labelWidth;
-    const needed = this.chipsWidth();
-    if (needed > 0) {
-      this.overflowing.set(needed > room);
-    }
+    this.overflowing.set(this.chipsWidth() > room);
   }
 
   /** Natural width of one row of chips, measured the same way in both layouts. */

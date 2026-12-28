@@ -190,7 +190,7 @@ export const ODOO_EMPLEADOS: Product = {
     'Cómo llevar el expediente, los contratos, las actas y las altas y bajas del personal en el ERP Odoo de Estevez.Jor.',
   status: 'disponible',
   statusLabel: 'Manual disponible',
-  logoUrl: 'products/odoo-erp.png',
+  logoUrl: 'products/odoo-erp.webp',
   logoWidth: 648,
   logoHeight: 228,
   functionalDoc: [

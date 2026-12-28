@@ -70,7 +70,7 @@ const SHOT = {
     hiDpi: true,
     markers: [
       { x: 69.8, y: 4.1, w: 16.8, h: 4, label: 'Pendientes de odómetro' },
-      { x: 15.9, y: 13, w: 28.4, h: 4.6, label: 'Busca por patente, nombre o conductor' },
+      { x: 15.9, y: 13, w: 28.4, h: 4.6, label: 'Busca por placa («patente»), nombre o conductor' },
       { x: 27.6, y: 18, w: 28.8, h: 4.2, label: 'Filtra por estado del GPS' },
       { x: 64.8, y: 58.6, w: 12.4, h: 64.4, label: 'Estatus operativo: se cambia aquí mismo' },
       { x: 84, y: 58.6, w: 9, h: 64.4, label: 'Señal GPS y hace cuánto reportó' },
@@ -322,7 +322,7 @@ const ENGINE_WARNING =
   'Nunca desactives una unidad en movimiento: detener el motor en marcha puede causar un accidente. Si Vigiliner te avisa que la unidad va circulando, cancela, llama al conductor y espera a que se estacione.';
 
 const NO_CONFIRMATION =
-  'Solo «Desactivar Unidad» y «Activar Unidad» se confirman con lo que reporta el GPS. La alarma, la posición y el reinicio se envían, pero el equipo no avisa que los cumplió: a los 3 minutos quedan como «Sin confirmar», y eso no significa que hayan fallado.';
+  'Solo «Desactivar Unidad» y «Activar Unidad» se confirman con lo que reporta el GPS. La alarma, la posición y el reinicio se envían, pero el equipo no avisa que los cumplió. A los 3 minutos quedan como «Sin confirmar»: no significa que hayan fallado.';
 
 const ODOMETER_FIELDS = [
   {
@@ -354,8 +354,8 @@ export const VIGILINER_MONITOREO: Product = {
   shortDescription:
     'Rastreo GPS de flotillas en tiempo real: mapa, unidades, conductores, geocercas, incidencias y reportes.',
   status: 'disponible',
-  iconUrl: 'products/vigiliner-icon.png',
-  logoUrl: 'products/vigiliner.png',
+  iconUrl: 'products/vigiliner-icon.webp',
+  logoUrl: 'products/vigiliner.webp',
   logoWidth: 333,
   logoHeight: 351,
   functionalDoc: [
@@ -419,6 +419,10 @@ export const VIGILINER_MONITOREO: Product = {
           kind: 'warning',
           text: '«Nunca ha reportado» no es lo mismo que «Sin GPS»: la unidad sí tiene un equipo asignado, pero todavía no ha mandado ningún dato.',
         },
+        {
+          kind: 'tip',
+          text: 'Al tocar una unidad en el mapa verás un estado más preciso, como «En alto» o «Detenida». Están explicados en el paso Mapa General de tu rol.',
+        },
       ],
     },
     {
@@ -441,14 +445,14 @@ export const VIGILINER_MONITOREO: Product = {
     {
       title: 'Permisos por empresa y por rol',
       paragraphs: [
-        'Cada empresa ve solo su información. La regla se aplica en la base de datos, no solo en la pantalla: aunque alguien abra una dirección que no le toca, la base no le entrega los datos.',
+        'Cada empresa ve solo su información. La regla se aplica en la base de datos, no solo en la pantalla. Si alguien abre una dirección que no le toca, no recibe los datos.',
         'Una persona puede pertenecer a más de una empresa, y una unidad puede ser propiedad de una empresa y operarla otra. En esos casos aparece la columna «Empresa».',
       ],
     },
     {
       title: 'Acciones remotas',
       paragraphs: [
-        'Una acción remota viaja como SMS a la línea del GPS. Para «Desactivar Unidad» y «Activar Unidad», Vigiliner espera hasta 3 minutos a que el GPS reporte que el motor cambió; si no llega, la acción queda como «Sin confirmar».',
+        'Una acción remota viaja como SMS a la línea del GPS. Para «Desactivar Unidad» y «Activar Unidad», Vigiliner espera hasta 3 minutos a que el GPS confirme el cambio del motor. Si no llega, la acción queda como «Sin confirmar».',
       ],
     },
     {
@@ -570,7 +574,7 @@ export const VIGILINER_MONITOREO: Product = {
           title: 'Unidades',
           summary: 'La lista de tu flota, con su conductor, su estatus y su señal.',
           description: [
-            'Busca por patente, nombre o conductor, o filtra por categoría, estado del GPS, tipo y estatus.',
+            'Busca por placa (en la pantalla dice «Patente»), nombre o conductor. También puedes filtrar por categoría, estado del GPS, tipo y estatus.',
             'Para cambiar el estatus operativo, toca su etiqueta en la fila y elige otro. Se guarda en ese momento.',
             'En el menú de los tres puntos están «Ver información general», «Asignar conductores» (o «Gestionar conductores», si ya tiene) y «Reportar falla».',
             'Con «Exportar» descargas la lista.',
@@ -1017,6 +1021,35 @@ export const VIGILINER_MONITOREO: Product = {
           title: 'Tócala',
           description:
             'El mapa se acerca y se abre su detalle. Usa «Seguir unidad» para no perderla de vista.',
+        },
+      ],
+    },
+    {
+      id: 'unidad-no-aparece',
+      featuredLabel: 'No veo una unidad en el mapa',
+      title: 'Qué hacer si una unidad no aparece en el mapa',
+      role: 'Todos los roles',
+      summary: 'Casi siempre es un filtro. Revísalo en este orden.',
+      steps: [
+        {
+          title: 'Toca «Todas»',
+          description:
+            'El mapa abre en «Flota vehicular». El equipo menor, como una empalmadora, solo aparece en «Todas» o en «Equipo menor».',
+          screenshot: SHOT.mapaAdmin,
+        },
+        {
+          title: 'Quita los demás filtros',
+          description: 'Borra la búsqueda y revisa el estado, la empresa y el tipo de unidad.',
+        },
+        {
+          title: 'Mira su estado en la lista',
+          description:
+            '«Sin GPS»: no tiene equipo. «Nunca ha reportado»: lo tiene, pero todavía no manda datos.',
+        },
+        {
+          title: 'Si tampoco está en la lista, pregunta por tu acceso',
+          description:
+            'Un perfil de acceso o una lista de unidades puede ocultártela. Tu administrador lo revisa en Usuarios.',
         },
       ],
     },

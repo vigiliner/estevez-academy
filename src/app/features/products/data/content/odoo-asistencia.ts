@@ -94,7 +94,7 @@ export const ODOO_ASISTENCIA: Product = {
     'Cómo marcar la entrada y la salida, y cómo Recursos Humanos revisa, corrige y reporta las asistencias en el ERP Odoo de Estevez.Jor.',
   status: 'disponible',
   statusLabel: 'Manual disponible',
-  logoUrl: 'products/odoo-erp.png',
+  logoUrl: 'products/odoo-erp.webp',
   logoWidth: 648,
   logoHeight: 228,
   functionalDoc: [
