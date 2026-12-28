@@ -7,12 +7,6 @@ const STORAGE_KEY = 'estevez-academy-theme';
 const DARK_CLASS = 'dark';
 const CHANGING_CLASS = 'theme-changing';
 
-/** A point of the window, in pixels. */
-interface Point {
-  readonly x: number;
-  readonly y: number;
-}
-
 @Injectable({ providedIn: 'root' })
 export class ThemeService {
   private readonly document = inject(DOCUMENT);
@@ -29,13 +23,7 @@ export class ThemeService {
     });
   }
 
-  /** Changes the theme. With `from` (the button), the new one opens from that point of the window. */
-  toggle(from?: Point): void {
-    const { style } = this.document.documentElement;
-    if (from) {
-      style.setProperty('--theme-x', `${from.x}px`);
-      style.setProperty('--theme-y', `${from.y}px`);
-    }
+  toggle(): void {
     this.themeSignal.update((current) => (current === 'dark' ? 'light' : 'dark'));
   }
 

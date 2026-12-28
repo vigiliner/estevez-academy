@@ -25,7 +25,6 @@ describe('ThemeService', () => {
   });
   afterEach(() => {
     Reflect.deleteProperty(document, 'startViewTransition');
-    root.removeAttribute('style');
     root.className = '';
     vi.unstubAllGlobals();
   });
@@ -37,14 +36,12 @@ describe('ThemeService', () => {
     expect(reveal).not.toHaveBeenCalled();
   });
 
-  it('opens the new theme from the button and turns the transitions back on', () => {
+  it('reveals the new theme and turns the transitions back on', () => {
     const service = start(false);
-    service.toggle({ x: 40, y: 12 });
+    service.toggle();
     TestBed.tick();
     expect(reveal).toHaveBeenCalledTimes(1);
     expect(root.className).toBe('dark');
-    expect(root.style.getPropertyValue('--theme-x')).toBe('40px');
-    expect(root.style.getPropertyValue('--theme-y')).toBe('12px');
     expect(localStorage.getItem('estevez-academy-theme')).toBe('dark');
   });
 

@@ -312,8 +312,8 @@ html {
 /*
  * Changing the theme (see ThemeService). Every color changes in the same instant: with their own
  * transitions, backgrounds and texts would go at different paces and flicker. Things that move
- * in the Vigiliner cover keep theirs. The new theme then opens in a circle from the button, so each
- * text goes from one color to the other only once and can be read all the time.
+ * in the Vigiliner cover keep theirs. The night then comes down over the page like a veil, and
+ * the day comes up from the horizon: each text goes from one color to the other only once.
  */
 .theme-changing,
 .theme-changing
@@ -336,17 +336,33 @@ html {
   animation: none;
 }
 
+/* The veil is taller than the window: solid, a soft edge a quarter of the window high, and clear. */
 ::view-transition-new(root) {
-  animation: theme-reveal 700ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  animation: theme-dawn 1000ms cubic-bezier(0.45, 0, 0.3, 1) both;
   mix-blend-mode: normal;
+  mask: linear-gradient(to top, #000 44.4%, transparent 55.6%) 0 0 / 100% 225% no-repeat;
 }
 
-@keyframes theme-reveal {
+.dark::view-transition-new(root) {
+  animation-name: theme-nightfall;
+  mask-image: linear-gradient(to bottom, #000 44.4%, transparent 55.6%);
+}
+
+@keyframes theme-dawn {
   from {
-    clip-path: circle(0 at var(--theme-x, 50%) var(--theme-y, 0));
+    mask-position: 0 0;
   }
   to {
-    clip-path: circle(150vmax at var(--theme-x, 50%) var(--theme-y, 0));
+    mask-position: 0 100%;
+  }
+}
+
+@keyframes theme-nightfall {
+  from {
+    mask-position: 0 100%;
+  }
+  to {
+    mask-position: 0 0;
   }
 }
 
@@ -540,8 +556,8 @@ html {
   .fleet-sun,
   .fleet-moon {
     transition:
-      transform 1400ms cubic-bezier(0.45, 0.05, 0.35, 1),
-      opacity 900ms ease-in-out;
+      transform 1400ms 250ms cubic-bezier(0.45, 0.05, 0.35, 1),
+      opacity 900ms 250ms ease-in-out;
   }
 
   .fleet-light {

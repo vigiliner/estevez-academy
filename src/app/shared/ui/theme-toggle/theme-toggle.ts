@@ -7,7 +7,7 @@ import { ThemeService } from '../../../core/theme/theme.service';
   template: `
     <button
       type="button"
-      (click)="toggle($event)"
+      (click)="themeService.toggle()"
       class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
       [attr.aria-label]="label()"
       [attr.aria-pressed]="isDark()"
@@ -53,10 +53,4 @@ export class ThemeToggle {
   protected readonly label = computed(() =>
     this.isDark() ? 'Cambiar a tema claro' : 'Cambiar a tema oscuro',
   );
-
-  /** The new theme opens from the middle of the button. */
-  protected toggle(event: Event): void {
-    const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
-    this.themeService.toggle({ x: box.x + box.width / 2, y: box.y + box.height / 2 });
-  }
 }
