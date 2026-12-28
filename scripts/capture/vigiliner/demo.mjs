@@ -455,18 +455,21 @@ export async function installDemo(page, demo) {
     shownUnits ??= loadUnits(route, url);
     const units = await shownUnits;
     if (demo.platform && isPlatformQuestion(table, query)) {
-      const name = await (companyName ??= loadCompanyName(route, url));
+      companyName ??= loadCompanyName(route, url);
+      const name = await companyName;
       const { story } = demo;
       platform ??= buildPlatform({ units, companyId, companyName: name, now, story });
       return platformAnswer({ table, query, platform });
     }
     if (isPaperworkQuestion(table)) {
-      const drivers = await (whoDrives ??= loadDrivers(route, url));
+      whoDrives ??= loadDrivers(route, url);
+      const drivers = await whoDrives;
       paperwork ??= buildPaperwork({ units, drivers, companyId, now, story: demo.story });
       return paperworkAnswer({ table, query, paperwork });
     }
     if (isFuelQuestion(table, query)) {
-      const drivers = await (whoDrives ??= loadDrivers(route, url));
+      whoDrives ??= loadDrivers(route, url);
+      const drivers = await whoDrives;
       fuel ??= buildFuel({ units, drivers, companyId, now, story: demo.story });
       const body = route.request().postDataJSON();
       return fuelAnswer({ table, query, body, fuel });

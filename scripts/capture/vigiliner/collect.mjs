@@ -185,12 +185,13 @@ export async function collectVigiliner({ rest, neverMask, story }) {
     ['unit_conditions', 'value,label'],
     ['gps_models', 'value,brand'],
   ];
-  for (const [table, columns] of CATALOGS) {
-    for (const row of await read(table, columns)) {
-      for (const text of Object.values(row).filter(Boolean)) {
-        for (const word of [text, ...text.split(/[\s,.]+/)]) skip.add(plain(word));
-      }
+  const skipRow = (row) => {
+    for (const text of Object.values(row).filter(Boolean)) {
+      for (const word of [text, ...text.split(/[\s,.]+/)]) skip.add(plain(word));
     }
+  };
+  for (const [table, columns] of CATALOGS) {
+    for (const row of await read(table, columns)) skipRow(row);
   }
 
   const useRow = (source, row) => {

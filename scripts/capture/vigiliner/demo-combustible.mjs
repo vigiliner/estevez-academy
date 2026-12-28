@@ -23,7 +23,7 @@ const MODELS = [
   ['MARCH', 'Nissan March', /MARCH/, 12, 16, 41],
   ['MATIZ', 'Chevrolet Matiz', /MATIZ/, 13, 17, 35],
   ['NP300', 'Nissan NP300', /NP300/, 8, 11, 80],
-  ['RAM4000', 'RAM 4000', /^RAM|RAM4000/, 4, 6, 195],
+  ['RAM4000', 'RAM 4000', /(?:^RAM)|RAM4000/, 4, 6, 195],
 ];
 const ALIASES = [
   ['DOBLE CABINA', 'NP300'],
@@ -65,9 +65,19 @@ const standardOf = (unit) => {
 };
 
 /** A company also registers tools and machines as units. Those do not go to the fuel station. */
-const VEHICLE_BRANDS =
-  /\b(?:nissan|toyota|chevrolet|gmc|ram|dodge|chrysler|jeep|volkswagen|renault|volvo|ford|freightliner|kenworth|international|isuzu|hino|mitsubishi|mercedes|kia|hyundai|jac|sitrack|peugeot|fiat|honda|mazda|suzuki|seat)\b/i;
-const isVehicle = (unit) => !!standardOf(unit) || VEHICLE_BRANDS.test(unit.brand ?? '');
+const VEHICLE_BRANDS = new Set(
+  (
+    'nissan toyota chevrolet gmc ram dodge chrysler jeep volkswagen renault volvo ford ' +
+    'freightliner kenworth international isuzu hino mitsubishi mercedes kia hyundai jac sitrack ' +
+    'peugeot fiat honda mazda suzuki seat'
+  ).split(' '),
+);
+const hasVehicleBrand = ({ brand }) =>
+  (brand ?? '')
+    .toLowerCase()
+    .split(/\W+/)
+    .some((word) => VEHICLE_BRANDS.has(word));
+const isVehicle = (unit) => !!standardOf(unit) || hasVehicleBrand(unit);
 
 /**
  * The fleet of the pictures has models of its own: most get a standard from what they are, and one
@@ -107,6 +117,13 @@ function habitsOf(i) {
   };
 }
 
+/** What is odd in the load of today: more liters than the tank holds, or another fuel. */
+const oddToday = (habits, tank) => ({
+  extra: habits.overTank ? tank * 1.15 : 0,
+  product: habits.wrongFuel ? 'diesel' : 'magna',
+});
+const AS_USUAL = { extra: 0, product: 'magna' };
+
 /** The loads of one unit, from the oldest to the latest. */
 function loadsOfUnit({ unit, i, card, driver, now, id }) {
   const [, , , min, , tank] = unit.standard ?? [null, null, null, 9, 12, 60];
@@ -115,10 +132,10 @@ function loadsOfUnit({ unit, i, card, driver, now, id }) {
   const yieldFactor = MODELS.includes(unit.standard) ? habits.yieldFactor : 1.1;
   const loads = [];
   let odometer = 42_000 + i * 3_170;
-  const add = (time, ago, liters, km, more = {}) => {
+  const shown = (km) => (habits.noOdometer ? 0 : km);
+  const add = (time, ago, liters, km, product = 'magna') => {
     const start = odometer;
     odometer += km;
-    const product = more.product ?? 'magna';
     loads.push({
       id: id(),
       card,
@@ -129,11 +146,10 @@ function loadsOfUnit({ unit, i, card, driver, now, id }) {
       liters: round(liters),
       price: priceAt(product, ago),
       amount: round(liters * priceAt(product, ago)),
-      odometer_start: habits.noOdometer ? 0 : start,
-      odometer_end: habits.noOdometer ? 0 : odometer,
+      odometer_start: shown(start),
+      odometer_end: shown(odometer),
       station: STATIONS[(i + loads.length) % STATIONS.length],
       driver,
-      ...more.fields,
     });
   };
   for (let ago = HISTORY_DAYS; ago >= 0; ago--) {
@@ -141,15 +157,14 @@ function loadsOfUnit({ unit, i, card, driver, now, id }) {
     const offset = habits.typo || habits.overTank || habits.wrongFuel ? 0 : Math.floor(i / 3);
     if ((ago + offset) % habits.every) continue;
     const time = timeOf(now, ago, i);
-    const today = ago === 0;
-    const extra = today && habits.overTank ? tank * 1.15 : 0;
+    const { extra, product } = ago === 0 ? oddToday(habits, tank) : AS_USUAL;
     const liters = extra || tank * (0.55 + ((i * 3 + ago * 7) % 10) * 0.03);
     const km = Math.round(liters * min * (i === 0 ? 1.1 : yieldFactor));
-    const wrong = today && habits.wrongFuel ? { product: 'diesel' } : {};
-    add(time, ago, liters, km, wrong);
-    if (today && habits.typo) loads.at(-1).odometer_end = loads.at(-1).odometer_start - 900;
+    add(time, ago, liters, km, product);
     if (i === 0 && ago <= 30) add(time + 38 * MINUTE, ago, liters * 0.82, 3);
   }
+  // The unit with the typo always loads today.
+  if (habits.typo) loads.at(-1).odometer_end = loads.at(-1).odometer_start - 900;
   return loads;
 }
 
@@ -159,6 +174,14 @@ function timeOf(now, ago, i) {
   if (ago > 0) return start + ((i * 97 + ago * 53) % 780) * MINUTE;
   const open = Math.max(45, Math.floor((now - start) / MINUTE) - 45);
   return start + ((i * 37) % open) * MINUTE;
+}
+
+/** Kilometers between two loads that look like the same one, or null when they do not. */
+function repeatedAfter(before, load) {
+  if (!before || mxDay(before.time) !== mxDay(load.time)) return null;
+  if (before.odometer_end <= 0 || load.odometer_end <= 0) return null;
+  const advance = load.odometer_end - before.odometer_end;
+  return advance >= 0 && advance <= 10 ? advance : null;
 }
 
 /** The rules of `get_fuel_load_alerts`, on the loads of one card in order. */
@@ -173,15 +196,13 @@ function alertsOfCard(loads) {
     const found = [];
     const alert = (code, severity, message) => found.push({ code, severity, message });
     const { odometer_start: start, odometer_end: end } = load;
-    const advance = before ? end - before.odometer_end : -1;
-    if (before && mxDay(before.time) === day && before.odometer_end > 0 && end > 0) {
-      if (advance >= 0 && advance <= 10)
-        alert(
-          'doble_carga',
-          'alta',
-          `Segunda carga del ${mxShortDay(load.time)}, ${fmt(advance)} km después de la de las ${mxHour(before.time)}: revisa si se cargó dos veces.`,
-        );
-    }
+    const advance = repeatedAfter(before, load);
+    if (advance !== null)
+      alert(
+        'doble_carga',
+        'alta',
+        `Segunda carga del ${mxShortDay(load.time)}, ${fmt(advance)} km después de la de las ${mxHour(before.time)}: revisa si se cargó dos veces.`,
+      );
     if (tank && load.liters > tank)
       alert(
         'carga_mayor_tanque',
@@ -233,7 +254,7 @@ function kmOf({ readings, habits, from, to, now }) {
   const start = midnight(from);
   const end = midnight(to) + DAY;
   const inside = readings.filter((r) => r.time > start && r.time < end);
-  const before = readings.filter((r) => r.time <= start && r.time >= start - 7 * DAY).at(-1);
+  const before = readings.findLast((r) => r.time <= start && r.time >= start - 7 * DAY);
   const first = before ?? inside[0];
   const last = inside.at(-1);
   const warnings = [];
@@ -463,7 +484,7 @@ export function buildFuel({ units, drivers, companyId, now, story }) {
       const measured = light !== 'gris';
       const expected = model ? (model[3] + model[4]) / 2 : null;
       const excess = measured ? Math.max(0, liters - km / model[3]) : null;
-      const serious = ['lectura_cero', 'lectura_menor', 'gps_vs_tablero'];
+      const serious = new Set(['lectura_cero', 'lectura_menor', 'gps_vs_tablero']);
       return {
         unit_id: unit.id,
         unit_name: unit.name,
@@ -493,7 +514,7 @@ export function buildFuel({ units, drivers, companyId, now, story }) {
         excess_amount: excess === null ? null : excess * price,
         semaforo: light,
         explanation: explain({ km, model, liters, light, rend }),
-        alerts: found.warnings.filter((w) => serious.includes(w.code)),
+        alerts: found.warnings.filter((w) => serious.has(w.code)),
         load_alerts: loadAlerts.filter((a) => a.unit_id === unit.id).length,
       };
     });

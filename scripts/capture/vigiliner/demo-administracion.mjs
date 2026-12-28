@@ -142,7 +142,7 @@ function buildSilences({ fleet, companyName, now }) {
     last_engine_off: off,
     unit_last_seen_at: iso(0.05),
   }));
-  return { blind, gaps: gaps.sort((a, b) => b.gap_start.localeCompare(a.gap_start)) };
+  return { blind, gaps: gaps.toSorted((a, b) => b.gap_start.localeCompare(a.gap_start)) };
 }
 
 const day = (time) => new Date(time).toISOString().slice(0, 10);
@@ -158,7 +158,7 @@ export function buildPlatform({ units, companyId, companyName, now, story }) {
     buildDevice(unit ? i : IN_USE + (i - fleet.length), unit, companyId),
   );
   const lines = Array.from({ length: IN_USE + IN_STOCK + 2 }, (_, i) => buildLine(i));
-  lines[lines.length - 1].status = 'inactive';
+  lines.at(-1).status = 'inactive';
   const lineOf = new Map(lines.map((line) => [line.id, line]));
 
   const delivery = (unit, device, at, n) => ({

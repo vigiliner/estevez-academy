@@ -29,7 +29,7 @@ Documentación del ERP interno de RRHH sobre Odoo 18 Community, con desarrollos 
 
 Al agregar un módulo nuevo de Odoo (ej. Nómina), seguir `docs/guia-manual-por-modulo.md`: un archivo de contenido nuevo, capturas de producción con `scripts/capture/` (solo lectura, enmascarado de datos personales) y no tocar sidebar/búsqueda/breadcrumbs (se derivan solos, ver más abajo). Las dudas para RH van a `docs/revision-final-rh.md`, nunca al manual publicado.
 
-**Vigiliner en curso (desde 2026-12-17):** se rehace igual que Odoo, como familia con un manual por módulo (Monitoreo, Taller Mecánico, Trámites Vehiculares, Combustible y Administración de la plataforma). Plan y reglas en `docs/plan-vigiliner.md`. Capturas con `--app vigiliner`; lo propio de Vigiliner vive en `scripts/capture/vigiliner/` (guard de Supabase, lista de datos a enmascarar y pantallas). En Vigiliner un comando remoto actúa sobre un vehículo en circulación: el guard bloquea todo POST a la app y todas las Edge Functions, sin excepción.
+**Vigiliner (2026-12-17 a 2026-12-28):** se rehízo igual que Odoo, como familia con un manual por módulo (Monitoreo, Taller Mecánico, Trámites Vehiculares, Combustible y Administración de la plataforma). Plan y reglas en `docs/plan-vigiliner.md`. Capturas con `--app vigiliner`; lo propio de Vigiliner vive en `scripts/capture/vigiliner/` (guard de Supabase, lista de datos a enmascarar y pantallas). En Vigiliner un comando remoto actúa sobre un vehículo en circulación: el guard bloquea todo POST a la app y todas las Edge Functions, sin excepción.
 
 ## Comandos
 

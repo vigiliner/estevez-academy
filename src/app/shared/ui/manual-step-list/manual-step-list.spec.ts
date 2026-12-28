@@ -57,41 +57,17 @@ describe('ManualStepList', () => {
     expect(steps()[1].textContent).toContain('Practica sin riesgo');
   });
 
-  it('puts the workshop practice in the step of the orders', async () => {
-    fixture.componentRef.setInput('steps', [{ ...STEPS[0], practice: 'workshop' }]);
-    fixture.detectChanges();
-    const [practice, ...others] = await fixture.getDeferBlocks();
-    expect(others).toHaveLength(0);
-    await practice.render(DeferBlockState.Complete);
-    expect(steps()[0].querySelector('app-workshop-practice')).not.toBeNull();
-  });
-
-  it('puts the policy practice in the step of the due dates', async () => {
-    fixture.componentRef.setInput('steps', [{ ...STEPS[0], practice: 'policy' }]);
-    fixture.detectChanges();
-    const [practice, ...others] = await fixture.getDeferBlocks();
-    expect(others).toHaveLength(0);
-    await practice.render(DeferBlockState.Complete);
-    expect(steps()[0].querySelector('app-policy-practice')).not.toBeNull();
-  });
-
-  it('puts the fuel practice in the step of the loads', async () => {
-    fixture.componentRef.setInput('steps', [{ ...STEPS[0], practice: 'fuel' }]);
-    fixture.detectChanges();
-    const [practice, ...others] = await fixture.getDeferBlocks();
-    expect(others).toHaveLength(0);
-    await practice.render(DeferBlockState.Complete);
-    expect(steps()[0].querySelector('app-fuel-practice')).not.toBeNull();
-  });
-
-  it('puts the access practice in the step of the users', async () => {
-    fixture.componentRef.setInput('steps', [{ ...STEPS[0], practice: 'access' }]);
-    fixture.detectChanges();
-    const [practice, ...others] = await fixture.getDeferBlocks();
-    expect(others).toHaveLength(0);
-    await practice.render(DeferBlockState.Complete);
-    expect(steps()[0].querySelector('app-access-practice')).not.toBeNull();
-  });
+  it.each(['workshop', 'policy', 'fuel', 'access'] as const)(
+    'puts the %s practice in the step that asks for it',
+    async (practice) => {
+      fixture.componentRef.setInput('steps', [{ ...STEPS[0], practice }]);
+      fixture.detectChanges();
+      const [block, ...others] = await fixture.getDeferBlocks();
+      expect(others).toHaveLength(0);
+      await block.render(DeferBlockState.Complete);
+      expect(steps()[0].querySelector(`app-${practice}-practice`)).not.toBeNull();
+    },
+  );
 
   it('leaves out the anchors when there is no prefix', () => {
     fixture.detectChanges();

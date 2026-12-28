@@ -136,4 +136,9 @@ Cada módulo sigue el mismo ciclo que Odoo: explorar → verificar contra el có
    - [x] Manual del Super Administrador contra el código de producción del 2026-12-28.
    - [x] Práctica «las luces del patio» (`shared/ui/access-practice`).
    - [x] Revisión con el usuario, imagen por imagen (2026-12-28).
-6. **QA final.** Build, pruebas, SonarQube, axe, desbordes y enlaces; se borran las imágenes viejas, se hace la revisión con el responsable de operación y se abre un solo PR.
+6. **QA final.**
+   - [x] Pruebas, build, SonarQube en 0 avisos, axe, desbordes, enlaces e imágenes de todas las páginas de Vigiliner (2026-12-28).
+   - [x] Se quitaron las 43 imágenes de la versión anterior (`manual/` y `technical/`).
+   - [ ] Revisión con el responsable de operación: las preguntas de este plan.
+   - [ ] Un solo PR a `main`.
+   - [ ] Cerrar la sesión del capturador (`--logout`).
