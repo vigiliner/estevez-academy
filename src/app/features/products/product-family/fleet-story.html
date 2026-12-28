@@ -4,18 +4,20 @@
   [style.--unit]="unit().color"
   [style.--chapter]="chapterTime"
 >
-  <!-- A night map in both themes, like the live map of Vigiliner: its colors are its own. -->
+  <!-- Day in the light theme and night in the dark one: `.fleet-map` has the colors of both. -->
   <section
-    class="relative isolate overflow-hidden rounded-2xl border border-[#1f3354] bg-[#0b1830] text-white shadow-lg"
+    class="fleet-map relative isolate overflow-hidden rounded-2xl border border-(--map-edge) bg-(--map-sky) text-(--map-ink) shadow-lg"
     aria-labelledby="family-heading"
   >
     @for (stop of stops(); track stop.slug) {
       <div
         class="absolute inset-0 -z-10 transition-opacity duration-[1800ms]"
         [class.opacity-0]="$index !== index()"
-        [style.background-image]="stop.sky"
         aria-hidden="true"
-      ></div>
+      >
+        <div class="fleet-day absolute inset-0" [style.background-image]="stop.sky.day"></div>
+        <div class="fleet-night absolute inset-0" [style.background-image]="stop.sky.night"></div>
+      </div>
     }
 
     <div class="relative z-10 grid gap-4 p-4 pb-0 sm:p-5 sm:pb-0 lg:grid-cols-2 lg:gap-8">
@@ -28,18 +30,20 @@
             {{ family().name }}
           </h1>
           @if (family().tagline; as tagline) {
-            <span class="rounded-full border border-[#3b5785] px-2.5 py-0.5 text-xs text-[#d5e0f0]">
+            <span
+              class="rounded-full border border-(--map-line) px-2.5 py-0.5 text-xs text-(--map-text)"
+            >
               {{ tagline }}
             </span>
           }
         </div>
-        <p class="mt-1.5 max-w-lg text-sm leading-relaxed text-[#d5e0f0]">
+        <p class="mt-1.5 max-w-lg text-sm leading-relaxed text-(--map-text)">
           {{ family().shortDescription }}
         </p>
         <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
           @for (stat of stats(); track stat.label) {
             <div class="flex flex-row-reverse gap-1">
-              <dt class="text-[#b9c9e2]">{{ stat.label }}</dt>
+              <dt class="text-(--map-text)">{{ stat.label }}</dt>
               <dd class="font-semibold tabular-nums">{{ stat.value }}</dd>
             </div>
           }
@@ -56,7 +60,7 @@
           <p class="sr-only">{{ family().journeyIntro }}</p>
           @for (stop of [current()]; track stop.slug) {
             <div class="fleet-chapter">
-              <p class="flex flex-wrap items-center gap-x-2 text-sm text-[#d5e0f0]">
+              <p class="flex flex-wrap items-center gap-x-2 text-sm text-(--map-text)">
                 <span
                   class="rounded-md bg-(--unit) px-1.5 text-xs leading-5 font-bold text-[#0b1830] transition-colors duration-700"
                   >{{ unit().name }}</span
@@ -67,7 +71,7 @@
                 >
               </p>
               <h3 class="mt-1 font-display text-lg leading-snug font-semibold">{{ stop.title }}</h3>
-              <p class="mt-0.5 text-sm leading-relaxed text-[#d5e0f0]">{{ stop.text }}</p>
+              <p class="mt-0.5 text-sm leading-relaxed text-(--map-text)">{{ stop.text }}</p>
             </div>
           }
         </div>
@@ -76,7 +80,7 @@
           (click)="togglePlay()"
           [attr.aria-label]="playing() ? 'Pausar la historia' : 'Reproducir la historia'"
           [title]="playing() ? 'Pausar' : 'Reproducir'"
-          class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[#5b7bb0] bg-[#0b1830]/60 transition-colors hover:bg-[#1b3557] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#67e8f9]"
+          class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-(--map-line) bg-(--map-pin) hover:bg-(--map-pin-hover) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--map-ink)"
         >
           <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
             <path [attr.d]="playing() ? 'M5 3h4v14H5zM11 3h4v14h-4z' : 'M5 3.2v13.6L16.5 10z'" />
@@ -85,7 +89,7 @@
       </div>
     </div>
 
-    <!-- The drawing overflows upwards, so its streets run behind the texts too. -->
+    <!-- The drawing overflows upwards: the moon, the clouds and the stars reach the texts. -->
     <div class="relative mt-9 sm:mt-1">
       <svg
         class="block h-auto w-full overflow-visible"
@@ -95,17 +99,73 @@
         [style.--traffic]="playing() ? 'running' : 'paused'"
       >
         <defs>
-          <!-- The streets fade out behind the texts. -->
-          <linearGradient id="calles" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="-70" y2="30">
-            <stop stop-color="#1b3557" stop-opacity="0" />
-            <stop offset="1" stop-color="#23436e" />
-          </linearGradient>
           <linearGradient id="faros" gradientUnits="userSpaceOnUse" x1="30" x2="130" y1="0" y2="0">
             <stop stop-color="#fff3bf" stop-opacity="0.65" />
             <stop offset="1" stop-color="#fff3bf" stop-opacity="0" />
           </linearGradient>
         </defs>
-        <g stroke="url(#calles)" stroke-width="2.5">
+
+        <g class="fleet-night" fill="#ffffff">
+          @for (star of stars; track $index) {
+            <circle
+              class="fleet-star"
+              r="1.6"
+              [attr.cx]="star.x"
+              [attr.cy]="star.y"
+              [style.animation-delay]="star.wait"
+            />
+          }
+        </g>
+        <g class="fleet-light" [style.transform]="light()">
+          <g class="fleet-sun">
+            <circle r="40" fill="#ffd54a" fill-opacity="0.25" />
+            <circle r="29" fill="#ffd54a" fill-opacity="0.35" />
+            <circle r="19" fill="#ffc21f" />
+          </g>
+          <g class="fleet-moon">
+            <circle r="34" fill="#dbe8ff" fill-opacity="0.12" />
+            <circle r="17" fill="#e8eefb" />
+            <circle r="4" cx="-6" cy="-4" fill="#c5d2ea" />
+            <circle r="3" cx="5" cy="6" fill="#c5d2ea" />
+            <circle r="2" cx="6" cy="-7" fill="#c5d2ea" />
+          </g>
+        </g>
+        <g class="fleet-day" fill="#ffffff">
+          @for (cloud of clouds; track cloud.x) {
+            <g class="fleet-cloud" [style.--trip]="cloud.trip">
+              <path
+                fill-opacity="0.9"
+                [attr.transform]="
+                  'translate(' + cloud.x + ' ' + cloud.y + ') scale(' + cloud.size + ')'
+                "
+                d="M 10 26 a 10 10 0 0 1 2 -19.8 a 15 15 0 0 1 28 -2 a 12 12 0 0 1 20 6 a 8 8 0 0 1 0 15.8 Z"
+              />
+            </g>
+          }
+        </g>
+
+        <path [attr.d]="city.far" fill="var(--map-far)" />
+        <path [attr.d]="city.near" fill="var(--map-near)" />
+        <g fill="#ffffff" fill-opacity="0.55">
+          @for (lamp of city.windows; track $index) {
+            <rect width="4" height="4" [attr.x]="lamp.x" [attr.y]="lamp.y" />
+          }
+        </g>
+        <g fill="#ffd36b">
+          @for (lamp of city.windows; track $index) {
+            <rect
+              class="fleet-window"
+              width="4"
+              height="4"
+              [attr.x]="lamp.x"
+              [attr.y]="lamp.y"
+              [style.--wait]="lamp.wait"
+            />
+          }
+        </g>
+
+        <rect x="-10" width="1220" height="140" [attr.y]="horizon" fill="var(--map-ground)" />
+        <g stroke="var(--map-street)" stroke-width="3">
           @for (street of streets; track street) {
             <path [attr.d]="street" />
           }
@@ -114,8 +174,7 @@
           <circle
             r="4"
             class="fleet-traffic"
-            fill="#5ea2ff"
-            fill-opacity="0.7"
+            fill="var(--map-dot)"
             [style.offset-path]="pathOf(vehicle.road)"
             [style.offset-distance]="vehicle.at"
             [style.--from]="vehicle.from"
@@ -124,11 +183,11 @@
           />
         }
 
-        <path [attr.d]="route().path" stroke="#0b1830" stroke-width="26" />
-        <path [attr.d]="route().path" stroke="#27436d" stroke-width="18" />
+        <path [attr.d]="route().path" stroke="var(--map-curb)" stroke-width="26" />
+        <path [attr.d]="route().path" stroke="var(--map-road)" stroke-width="18" />
         <path
           [attr.d]="route().path"
-          stroke="#5b7bb0"
+          stroke="var(--map-lane)"
           stroke-width="1.5"
           stroke-dasharray="12 12"
         />
@@ -160,7 +219,7 @@
                 ' h -106 Z'
               "
               fill="var(--unit)"
-              fill-opacity="0.3"
+              fill-opacity="0.45"
             />
           </g>
         }
@@ -172,7 +231,17 @@
             [style.--at]="vehicle.at"
           >
             <g class="max-sm:scale-[2]">
-              <path d="M 30 -8 L 130 -34 V 34 L 30 8 Z" fill="url(#faros)" />
+              <path d="M 30 -8 L 130 -34 V 34 L 30 8 Z" class="fleet-night" fill="url(#faros)" />
+              <rect
+                class="fleet-day"
+                x="-31"
+                y="-7"
+                width="64"
+                height="27"
+                rx="5"
+                fill="#0b1830"
+                fill-opacity="0.35"
+              />
               <circle r="36" [attr.fill]="vehicle.color" fill-opacity="0.18" />
               <rect x="-32" y="-13" width="42" height="26" rx="3" fill="#ffffff" />
               <rect x="-32" y="-3" width="42" height="6" [attr.fill]="vehicle.color" />
@@ -195,11 +264,11 @@
               (click)="goTo($index)"
               [attr.aria-current]="$index === index() ? 'step' : null"
               [attr.aria-label]="stop.time + ' ' + stop.name"
-              class="relative flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-[#0b1830] px-2.5 text-sm font-semibold transition duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-white sm:h-9 sm:px-3"
+              class="relative flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-(--map-pin-edge) px-2.5 text-sm font-semibold transition-[scale] duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--map-ink) sm:h-9 sm:px-3"
               [class]="
                 $index === index()
                   ? 'bg-(--unit) text-[#0b1830] motion-safe:scale-110'
-                  : 'bg-[#334b73] text-white hover:bg-[#46639a]'
+                  : 'bg-(--map-pin) text-(--map-ink) hover:bg-(--map-pin-hover)'
               "
             >
               <svg

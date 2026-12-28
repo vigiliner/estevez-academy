@@ -235,6 +235,18 @@ html {
   }
 }
 
+@keyframes fleet-star {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes fleet-cloud {
+  to {
+    transform: translateX(120px);
+  }
+}
+
 @keyframes fleet-traffic {
   from {
     offset-distance: var(--from, 0%);
@@ -295,6 +307,151 @@ html {
 /* Home hero spotlight (see HeroFacets): only for a real pointer and when motion is welcome. */
 .hero-spotlight {
   display: none;
+}
+
+/*
+ * Fleet cover: the same city by day (light theme) and by night (dark theme). The colors are
+ * registered so that they can change little by little, like a sunset, when the theme does.
+ */
+@property --map-sky {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #e4f3fe;
+}
+@property --map-edge {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #b9d8ec;
+}
+@property --map-ink {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0b3a6e;
+}
+@property --map-text {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #2f4d66;
+}
+@property --map-line {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #6f9dbf;
+}
+@property --map-far {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #c3dcee;
+}
+@property --map-near {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #9fc4df;
+}
+@property --map-ground {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #d3ead2;
+}
+@property --map-street {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #eef8ec;
+}
+@property --map-dot {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #1d6fd8;
+}
+@property --map-curb {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --map-road {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #51647d;
+}
+@property --map-lane {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #cbd8e6;
+}
+@property --map-pin {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+@property --map-pin-hover {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #dcecf9;
+}
+@property --map-pin-edge {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #7fabcb;
+}
+
+.fleet-map {
+  --map-sky: #e4f3fe;
+  --map-edge: #b9d8ec;
+  --map-ink: #0b3a6e;
+  --map-text: #2f4d66;
+  --map-line: #6f9dbf;
+  --map-far: #c3dcee;
+  --map-near: #9fc4df;
+  --map-ground: #d3ead2;
+  --map-street: #eef8ec;
+  --map-dot: #1d6fd8;
+  --map-curb: #ffffff;
+  --map-road: #51647d;
+  --map-lane: #cbd8e6;
+  --map-pin: #ffffff;
+  --map-pin-hover: #dcecf9;
+  --map-pin-edge: #7fabcb;
+}
+
+.fleet-night,
+.fleet-moon,
+.fleet-window {
+  opacity: 0;
+}
+
+@media screen {
+  .dark .fleet-map {
+    --map-sky: #0b1830;
+    --map-edge: #1f3354;
+    --map-ink: #ffffff;
+    --map-text: #d5e0f0;
+    --map-line: #5b7bb0;
+    --map-far: #13284a;
+    --map-near: #1b355e;
+    --map-ground: #0a1428;
+    --map-street: #1b3557;
+    --map-dot: #5ea2ff;
+    --map-curb: #0b1830;
+    --map-road: #27436d;
+    --map-lane: #5b7bb0;
+    --map-pin: #334b73;
+    --map-pin-hover: #46639a;
+    --map-pin-edge: #0b1830;
+  }
+
+  .dark :is(.fleet-night, .fleet-moon, .fleet-window) {
+    opacity: 1;
+  }
+
+  .dark :is(.fleet-day, .fleet-sun) {
+    opacity: 0;
+  }
+
+  /* The one that is not in the sky waits behind the buildings. */
+  .dark .fleet-sun,
+  :root:not(.dark) .fleet-moon {
+    transform: translateY(70px);
+  }
 }
 
 /* Fleet cover: `--at` is how far along the road the unit is, in % of its length. */
@@ -413,6 +570,59 @@ html {
 
   .fleet-countdown {
     animation: fleet-countdown var(--chapter) linear both;
+  }
+
+  .fleet-map {
+    transition:
+      --map-sky 1400ms ease-in-out,
+      --map-edge 1400ms ease-in-out,
+      --map-ink 250ms 450ms ease-in-out,
+      --map-text 250ms 450ms ease-in-out,
+      --map-line 1400ms ease-in-out,
+      --map-far 1400ms ease-in-out,
+      --map-near 1400ms ease-in-out,
+      --map-ground 1400ms ease-in-out,
+      --map-street 1400ms ease-in-out,
+      --map-dot 1400ms ease-in-out,
+      --map-curb 1400ms ease-in-out,
+      --map-road 1400ms ease-in-out,
+      --map-lane 1400ms ease-in-out,
+      --map-pin 1400ms ease-in-out,
+      --map-pin-hover 1400ms ease-in-out,
+      --map-pin-edge 1400ms ease-in-out;
+  }
+
+  .fleet-day,
+  .fleet-night {
+    transition: opacity 1400ms ease-in-out;
+  }
+
+  .fleet-sun,
+  .fleet-moon {
+    transition:
+      transform 1400ms cubic-bezier(0.45, 0.05, 0.35, 1),
+      opacity 900ms ease-in-out;
+  }
+
+  .fleet-light {
+    transition: transform 2200ms cubic-bezier(0.45, 0.05, 0.35, 1);
+  }
+
+  /* The windows light up one by one, and all go out with the morning. */
+  .fleet-window {
+    transition: opacity 400ms ease-out;
+  }
+
+  .dark .fleet-window {
+    transition-delay: calc(500ms + var(--wait));
+  }
+
+  .fleet-star {
+    animation: fleet-star 2800ms ease-in-out infinite alternate var(--traffic, paused);
+  }
+
+  .fleet-cloud {
+    animation: fleet-cloud var(--trip) ease-in-out infinite alternate var(--traffic, paused);
   }
 
   /* The rest of the fleet moves only while the story is playing. */

@@ -1,6 +1,7 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import type { Product, ProductFamily } from '../../../shared/models/product.model';
+import { CITY, HORIZON, lightAt } from './fleet-city';
 import { buildRoute } from './fleet-route';
 import { CHAPTER_MS, FleetStory } from './fleet-story';
 
@@ -119,6 +120,16 @@ describe('FleetStory', () => {
     expect(plate()).toBe('EJ-101');
   });
 
+  it('moves the sun with the unit and draws both a day and a night sky', () => {
+    open(false);
+    const light = () => host.querySelector<SVGGElement>('.fleet-light')?.style.transform;
+    const morning = light();
+    wait(CHAPTER_MS);
+    expect(light()).not.toBe(morning);
+    expect(host.querySelectorAll('.fleet-sun, .fleet-moon')).toHaveLength(2);
+    expect(host.querySelectorAll('.fleet-window')).toHaveLength(CITY.windows.length);
+  });
+
   it('pauses and goes on from the same stop', () => {
     open(false);
     click(play());
@@ -164,6 +175,22 @@ describe('FleetStory', () => {
     wait(CHAPTER_MS);
     expect(chapter()).toBe('Cierre');
     expect(play().getAttribute('aria-label')).toBe('Reproducir la historia');
+  });
+});
+
+describe('the city', () => {
+  it('has the sun low at both ends of the day and high at noon, always inside the map', () => {
+    const day = [0, 1, 2, 3, 4].map((index) => lightAt(index, 5));
+    expect(day[2].y).toBeLessThan(day[0].y);
+    expect(day[0].y).toBe(day[4].y);
+    expect(day.slice(1).every((light, i) => light.x > day[i].x)).toBe(true);
+    expect(day[4].x).toBeLessThan(1200);
+    expect(Number.isFinite(lightAt(0, 1).y)).toBe(true);
+  });
+
+  it('keeps every window above the ground', () => {
+    expect(CITY.windows.length).toBeGreaterThan(20);
+    expect(CITY.windows.every((lamp) => lamp.y + 4 < HORIZON)).toBe(true);
   });
 });
 

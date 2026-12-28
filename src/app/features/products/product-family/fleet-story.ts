@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { MODULE_ICON_PATHS, Product, ProductFamily } from '../../../shared/models/product.model';
+import { CITY, CLOUDS, HORIZON, STARS, lightAt } from './fleet-city';
 import { ROUTE_HEIGHT, ROUTE_WIDTH, buildRoute } from './fleet-route';
 import { ModuleCard } from './module-card';
 
@@ -23,24 +24,28 @@ const UNITS = [
   { name: 'EJ-104', color: '#f9a8d4' },
 ];
 
-/** The light of the day over the map, from the morning to the night. */
+const glow = (at: string, color: string) =>
+  `radial-gradient(90% 130% at ${at}, ${color}, transparent 70%)`;
+
+/** The light over the map at each stop, by day (light theme) and by night (dark theme). */
 const SKIES = [
-  'radial-gradient(90% 130% at 8% 100%, #b4532a66, transparent 70%)',
-  'radial-gradient(90% 130% at 30% 0%, #1d6fb866, transparent 70%)',
-  'radial-gradient(90% 130% at 50% 0%, #2b8fc466, transparent 70%)',
-  'radial-gradient(90% 130% at 75% 100%, #c2701c66, transparent 70%)',
-  'radial-gradient(90% 130% at 95% 100%, #6d3fd680, transparent 70%)',
+  { day: glow('8% 100%', '#ffc48f'), night: glow('8% 100%', '#b4532a66') },
+  { day: glow('30% 0%', '#b5dcff'), night: glow('30% 0%', '#1d6fb866') },
+  { day: glow('50% 0%', '#9fd4ff'), night: glow('50% 0%', '#2b8fc466') },
+  { day: glow('75% 100%', '#ffd98a'), night: glow('75% 100%', '#c2701c66') },
+  { day: glow('95% 100%', '#f5b8d8'), night: glow('95% 100%', '#6d3fd680') },
 ];
 
+/** Streets of the ground, from the horizon down. */
 const STREETS = [
-  'M -100 60 L 1300 40',
-  'M -100 185 L 1300 175',
-  'M 60 -300 L 40 300',
-  'M 240 -300 L 262 300',
-  'M 480 -300 L 462 300',
-  'M 720 -300 L 742 300',
-  'M 960 -300 L 948 300',
-  'M 1150 -300 L 1172 300',
+  'M -100 92 L 1300 86',
+  'M -100 186 L 1300 178',
+  'M 60 80 L 20 210',
+  'M 240 80 L 220 210',
+  'M 480 80 L 470 210',
+  'M 720 80 L 730 210',
+  'M 960 80 L 980 210',
+  'M 1140 80 L 1180 210',
 ];
 
 interface Vehicle {
@@ -55,20 +60,22 @@ interface Vehicle {
 /** The rest of the fleet: small dots on the side streets. */
 const TRAFFIC: readonly Vehicle[] = [
   { road: STREETS[0], from: '4%', to: '96%', trip: '34s', at: '22%' },
+  { road: STREETS[0], from: '96%', to: '4%', trip: '43s', at: '58%' },
   { road: STREETS[1], from: '96%', to: '4%', trip: '41s', at: '64%' },
   { road: STREETS[1], from: '4%', to: '96%', trip: '38s', at: '47%' },
-  { road: STREETS[3], from: '96%', to: '52%', trip: '14s', at: '60%' },
-  { road: STREETS[6], from: '52%', to: '96%', trip: '17s', at: '72%' },
 ];
 
 /**
- * Living cover of the Vigiliner family, in one piece: a night map with the family's title, and the
+ * Living cover of the Vigiliner family, in one piece: a city with the family's title, and the
  * cards of its modules right under the stops. A unit drives through its day and lights the card of
  * each stop; when it leaves, another one of another color takes the road, over and over.
  *
+ * The city follows the theme: by day in the light one, by night in the dark one. Changing the
+ * theme makes the sun set, the moon rise and the windows light up (colors in `styles.css`).
+ *
  * It never starts by itself when the reader prefers less motion, and it can always be paused.
  * Pointing at a card, or reaching it with the keyboard, takes the unit there for as long as it
- * lasts; choosing a stop leaves it there. The map is decorative: the chapter says it in words.
+ * lasts; choosing a stop leaves it there. The drawing is decorative: the chapter says it in words.
  */
 @Component({
   selector: 'app-fleet-story',
@@ -85,6 +92,10 @@ export class FleetStory {
   protected readonly routeHeight = ROUTE_HEIGHT;
   protected readonly streets = STREETS;
   protected readonly traffic = TRAFFIC;
+  protected readonly city = CITY;
+  protected readonly horizon = HORIZON;
+  protected readonly stars = STARS;
+  protected readonly clouds = CLOUDS;
   protected readonly chapterTime = `${CHAPTER_MS}ms`;
 
   private readonly chosen = signal(0);
@@ -120,6 +131,12 @@ export class FleetStory {
     }),
   );
   protected readonly current = computed(() => this.stops()[this.index()]);
+
+  /** Where the sun or the moon is. */
+  protected readonly light = computed(() => {
+    const { x, y } = lightAt(this.index(), this.stops().length);
+    return `translate(${x}px, ${y}px)`;
+  });
 
   /** The unit of this lap and, while it drives off, the one of the lap before. */
   protected readonly vehicles = computed(() => {
