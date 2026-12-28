@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import {
   MODULE_ICON_PATHS,
@@ -17,16 +18,18 @@ import { productSectionKeys } from '../data/product-sidebar';
  */
 @Component({
   selector: 'app-module-card',
-  imports: [RouterLink],
+  imports: [NgTemplateOutlet, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <article
       [attr.data-family]="product().familySlug"
-      class="group relative flex h-full flex-col rounded-xl border border-border bg-surface p-5 shadow-sm [@media(max-height:820px)]:p-4 transition duration-200 hover:border-blue-300 hover:shadow-lg motion-safe:hover:-translate-y-1 dark:hover:border-blue-700"
+      class="group relative flex h-full flex-col rounded-xl border border-border bg-surface shadow-sm transition duration-200 hover:border-blue-300 hover:shadow-lg motion-safe:hover:-translate-y-1 dark:hover:border-blue-700"
+      [class]="compact() ? 'p-3.5' : 'p-5 [@media(max-height:820px)]:p-4'"
     >
-      <div class="flex items-start justify-between gap-3">
+      <div class="flex items-start justify-between" [class]="compact() ? 'gap-2' : 'gap-3'">
         <span
-          class="flex h-10 w-10 items-center justify-center rounded-lg bg-linear-to-br from-(--family-from) to-(--family-to) text-white shadow-sm"
+          [class]="compact() ? 'size-10 xl:max-[1359px]:size-8' : 'size-10'"
+          class="flex shrink-0 items-center justify-center rounded-lg bg-linear-to-br from-(--family-from) to-(--family-to) text-white shadow-sm"
           aria-hidden="true"
         >
           @if (iconPath()) {
@@ -41,7 +44,33 @@ import { productSectionKeys } from '../data/product-sidebar';
             </svg>
           }
         </span>
+        @if (compact()) {
+          <h3
+            class="mr-auto min-w-0 self-center text-base leading-tight font-semibold xl:max-[1359px]:text-sm text-heading"
+          >
+            <ng-container [ngTemplateOutlet]="title" />
+          </h3>
+        }
         <!-- Reading progress sits in the header row's empty corner, so the card keeps its height -->
+        @if (!compact()) {
+          <ng-container [ngTemplateOutlet]="progress" />
+        }
+        @if (product().status !== 'disponible') {
+          <span
+            class="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
+            [class]="badgeClasses()"
+          >
+            {{ statusLabel() }}
+          </span>
+        }
+      </div>
+
+      @if (!compact()) {
+        <h3 class="mt-3 text-base font-semibold text-heading">
+          <ng-container [ngTemplateOutlet]="title" />
+        </h3>
+      }
+      <ng-template #progress>
         @if (readPercent() === 100) {
           <span
             class="ml-auto inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-600/15 dark:bg-emerald-950 dark:text-emerald-400 dark:ring-emerald-400/20"
@@ -76,31 +105,31 @@ import { productSectionKeys } from '../data/product-sidebar';
             {{ readPercent() }} % leído
           </span>
         }
-        @if (product().status !== 'disponible') {
-          <span
-            class="inline-flex shrink-0 items-center rounded-full px-2.5 py-0.5 text-xs font-medium"
-            [class]="badgeClasses()"
-          >
-            {{ statusLabel() }}
-          </span>
-        }
-      </div>
-
-      <h3 class="mt-3 text-base font-semibold text-heading">
+      </ng-template>
+      <ng-template #title>
         <a
           [routerLink]="['/productos', product().slug]"
           class="group-hover:text-accent after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-600"
         >
           {{ product().moduleName ?? product().name }}
         </a>
-      </h3>
-      <p class="mt-1 text-sm leading-relaxed text-body">
+      </ng-template>
+      <p
+        class="text-sm text-body"
+        [class]="compact() ? 'mt-2 leading-snug' : 'mt-1 leading-relaxed'"
+      >
         {{ product().moduleSummary ?? product().shortDescription }}
       </p>
-      <p class="mt-2 pb-3 text-xs font-medium text-muted">{{ metaLabel() }}</p>
+      <div class="mt-2 flex items-center justify-between gap-2 pb-3">
+        <p class="text-xs font-medium text-muted">{{ metaLabel() }}</p>
+        @if (compact()) {
+          <ng-container [ngTemplateOutlet]="progress" />
+        }
+      </div>
 
       <div
-        class="mt-auto flex items-center justify-between gap-3 border-t border-border-subtle pt-3 text-sm font-medium"
+        class="mt-auto flex items-center justify-between border-t border-border-subtle pt-3 font-medium"
+        [class]="compact() ? 'gap-1 text-[13px]' : 'gap-3 text-sm'"
       >
         <span
           class="inline-flex items-center gap-1 whitespace-nowrap text-accent"
@@ -109,6 +138,7 @@ import { productSectionKeys } from '../data/product-sidebar';
           Documentación
           <svg
             class="h-4 w-4 transition-transform duration-200 motion-safe:group-hover:translate-x-1"
+            [class]="compact() ? 'xl:max-[1359px]:hidden' : ''"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"
@@ -129,6 +159,7 @@ import { productSectionKeys } from '../data/product-sidebar';
           >
             <svg
               class="h-4 w-4"
+              [class.xl:hidden]="compact()"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -150,6 +181,8 @@ import { productSectionKeys } from '../data/product-sidebar';
 })
 export class ModuleCard {
   readonly product = input.required<Product>();
+  /** The name goes next to the icon, for places where the height counts. */
+  readonly compact = input(false);
 
   /** Circumference of the progress ring (r = 7). */
   protected readonly RING_LENGTH = 2 * Math.PI * 7;

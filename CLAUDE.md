@@ -16,7 +16,7 @@ Plataforma SaaS de rastreo GPS de flotillas vehiculares, multi-tenant (multi-emp
 
 Los módulos, pantallas y roles actuales están en `docs/plan-vigiliner.md`. Un usuario o unidad puede asociarse a más de una empresa (multi-empresa / empresa operadora).
 
-Es una familia (`familySlug: 'vigiliner'`) con cinco módulos, todos escritos contra producción: `vigiliner-monitoreo` (piloto), `vigiliner-taller`, `vigiliner-tramites`, `vigiliner-combustible` y `vigiliner-administracion` (solo Super Administrador). Su portada animada es `product-family/fleet-story`: cada módulo cuenta un capítulo (`moduleStory`).
+Es una familia (`familySlug: 'vigiliner'`) con cinco módulos, todos escritos contra producción: `vigiliner-monitoreo` (piloto), `vigiliner-taller`, `vigiliner-tramites`, `vigiliner-combustible` y `vigiliner-administracion` (solo Super Administrador). Su portada animada es `product-family/fleet-story`: una sola pieza con el título, el mapa y las tarjetas, que en pantallas `xl` cabe sin scroll y pone cada parada sobre su tarjeta (`fleet-route.ts` calcula la carretera). Cada módulo cuenta un capítulo (`moduleStory`); al terminar el día sale otra unidad de otro color, y los textos cambian «EJ-101» por la unidad de turno.
 
 ### Odoo ERP (Estevez.Jor)
 

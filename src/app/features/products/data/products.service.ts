@@ -29,7 +29,7 @@ const PRODUCT_FAMILIES: ProductFamily[] = [
     tagline: 'Rastreo GPS y gestión de flotillas',
     journeyTitle: 'La historia de una unidad',
     journeyIntro:
-      'Sigue a la unidad EJ-101 durante un día: cada parada es un módulo de Vigiliner, con su documentación y su manual por rol.',
+      'Sigue a una unidad durante un día: cada parada es un módulo de Vigiliner, con su documentación y su manual por rol.',
     journeyName: 'recorrido de la unidad',
     cover: 'fleet',
     brandColor: '#5b3fd6',

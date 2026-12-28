@@ -46,12 +46,14 @@ const NUEVO: Product = {
 
 describe('ProductFamily', () => {
   let modules: Product[];
+  let family: ProductFamily;
 
   beforeEach(() => {
+    family = FAMILY;
     localStorage.clear();
     const products: Partial<ProductsService> = {
       catalog: signal([]),
-      findFamilyBySlug: (slug) => (slug === FAMILY.slug ? FAMILY : undefined),
+      findFamilyBySlug: (slug) => (slug === FAMILY.slug ? family : undefined),
       modulesOf: () => modules,
     };
     TestBed.configureTestingModule({
@@ -85,6 +87,16 @@ describe('ProductFamily', () => {
   it('uses the singular for a single module', () => {
     modules = [VENTAS];
     expect(stats(open(FAMILY.slug))[0]).toEqual(['módulo', '1']);
+  });
+
+  it('opens with the living cover instead of the header and the rail', () => {
+    modules = [VENTAS, NUEVO];
+    family = { ...FAMILY, cover: 'fleet' };
+    const host = open(FAMILY.slug);
+    expect(host.querySelectorAll('h1')).toHaveLength(1);
+    expect(host.querySelector('app-page-hero')).toBeNull();
+    expect(host.querySelectorAll('app-fleet-story app-module-card')).toHaveLength(2);
+    expect(stats(host)[1]).toEqual(['manuales por rol', '2']);
   });
 
   it('shows the not-found page for an unknown family', () => {
