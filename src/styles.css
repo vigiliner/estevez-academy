@@ -351,20 +351,20 @@ html {
   transition: none !important;
 }
 
+/*
+ * The change of theme opens in triangles (`theme-mosaic.ts` writes the keyframes). They are cut out of the old page,
+ * which lets the blue below show through, and filled with the new one.
+ */
+[data-reveal='theme']::view-transition-group(root) {
+  background: linear-gradient(135deg, #5cc4f0, var(--color-brand) 45%, var(--color-brand-deep));
+}
 [data-reveal='theme']::view-transition-old(root) {
-  animation: none;
-}
-
-/* The veil is taller than the window: solid, a soft edge a quarter of the window high, and clear. */
-[data-reveal='theme']::view-transition-new(root) {
-  animation: theme-dawn 1000ms cubic-bezier(0.45, 0, 0.3, 1) both;
+  animation: theme-before 750ms linear both;
   mix-blend-mode: normal;
-  mask: linear-gradient(to top, #000 44.4%, transparent 55.6%) 0 0 / 100% 225% no-repeat;
 }
-
-.dark[data-reveal='theme']::view-transition-new(root) {
-  animation-name: theme-nightfall;
-  mask-image: linear-gradient(to bottom, #000 44.4%, transparent 55.6%);
+[data-reveal='theme']::view-transition-new(root) {
+  animation: theme-after 750ms linear both;
+  mix-blend-mode: normal;
 }
 
 /* A practice: its card in the manual grows into a window, and shrinks back when it is closed. */
@@ -433,24 +433,6 @@ app-access-practice {
   }
   app-access-practice {
     --practice-ring: #93a8f5;
-  }
-}
-
-@keyframes theme-dawn {
-  from {
-    mask-position: 0 0;
-  }
-  to {
-    mask-position: 0 100%;
-  }
-}
-
-@keyframes theme-nightfall {
-  from {
-    mask-position: 0 100%;
-  }
-  to {
-    mask-position: 0 0;
   }
 }
 

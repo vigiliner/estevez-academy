@@ -49,6 +49,27 @@ describe('ThemeService', () => {
     expect(localStorage.getItem('estevez-academy-theme')).toBe('dark');
   });
 
+  it('opens the new theme from the button that was pressed', () => {
+    const mosaics = () =>
+      [...document.head.querySelectorAll('style')]
+        .map((style) => style.textContent)
+        .filter((css) => css.includes('theme-before'));
+    vi.spyOn(root, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(root, 'clientHeight', 'get').mockReturnValue(600);
+    const button = document.createElement('button');
+    const service = start(false);
+    const known = mosaics().length;
+    service.toggle(button);
+    TestBed.tick();
+    const fromButton = mosaics().at(-1);
+    service.toggle();
+    TestBed.tick();
+    // The same sheet, written again for the corner of the window.
+    expect(mosaics()).toHaveLength(known + 1);
+    expect(mosaics().at(-1)).not.toBe(fromButton);
+    vi.restoreAllMocks();
+  });
+
   it('changes at once when the reader prefers less motion', () => {
     const service = start(true);
     service.toggle();

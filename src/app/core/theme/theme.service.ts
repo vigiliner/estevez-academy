@@ -1,5 +1,6 @@
 import { DOCUMENT } from '@angular/common';
 import { Injectable, effect, inject, signal } from '@angular/core';
+import { Point, themeMosaic } from './theme-mosaic';
 
 export type Theme = 'light' | 'dark';
 
@@ -15,6 +16,9 @@ export class ThemeService {
   readonly theme = this.themeSignal.asReadonly();
   private painted = false;
   private last: ViewTransition | null = null;
+  /** Where the change opens from: the button that was pressed. */
+  private from: Point | null = null;
+  private mosaic: HTMLStyleElement | null = null;
 
   constructor() {
     effect(() => {
@@ -24,7 +28,9 @@ export class ThemeService {
     });
   }
 
-  toggle(): void {
+  toggle(from?: Element): void {
+    const box = from?.getBoundingClientRect();
+    this.from = box ? { x: box.x + box.width / 2, y: box.y + box.height / 2 } : null;
     this.themeSignal.update((current) => (current === 'dark' ? 'light' : 'dark'));
   }
 
@@ -43,6 +49,7 @@ export class ThemeService {
       return;
     }
     const { dataset } = this.document.documentElement;
+    this.cutMosaic();
     dataset['reveal'] = 'theme';
     const reveal = this.document.startViewTransition(() => this.paint(theme));
     // Rejected when another change arrives first or the tab is hidden: the theme is painted anyway.
@@ -52,6 +59,17 @@ export class ThemeService {
     void reveal.finished.finally(() => {
       if (this.last === reveal) delete dataset['reveal'];
     });
+  }
+
+  /**
+   * The triangles depend on the window and the button, so their keyframes are written for each
+   * change. They are plain CSS on purpose: Chrome crashes when a change interrupts a script
+   * animation (`animate()`) of a view transition.
+   */
+  private cutMosaic(): void {
+    const { clientWidth: width, clientHeight: height } = this.document.documentElement;
+    this.mosaic ??= this.document.head.appendChild(this.document.createElement('style'));
+    this.mosaic.textContent = themeMosaic({ width, height }, this.from ?? { x: width, y: 0 });
   }
 
   /** Every color at once (see `.theme-changing` in `styles.css`). */
