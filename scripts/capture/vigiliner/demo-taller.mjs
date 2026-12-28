@@ -13,10 +13,11 @@ const DAY = 24 * HOUR;
 
 const KINDS = { report: 1, order: 2, request: 3, supplier: 4, service: 5, part: 6, plan: 7 };
 const MORE_KINDS = { schedule: 8, person: 9, line: 10, task: 11, event: 12, movement: 13 };
+const PAPER_KINDS = { procedureType: 14, procedure: 15, driver: 16 };
 
 /** Ids with a valid shape that no real record has. */
 export function fakeId(kind, n) {
-  const number = { ...KINDS, ...MORE_KINDS }[kind];
+  const number = { ...KINDS, ...MORE_KINDS, ...PAPER_KINDS }[kind];
   return `00000000-0000-4000-8000-${String(number).padStart(4, '0')}${String(n).padStart(8, '0')}`;
 }
 
@@ -550,7 +551,8 @@ export function isWorkshopQuestion(table, query) {
   return table === 'profiles' && !!query.get('user_id')?.includes(PERSON_ID.admin.slice(0, 28));
 }
 
-function matches(row, column, filter) {
+/** One PostgREST filter over one row. */
+export function matches(row, column, filter) {
   const [operator, ...rest] = filter.split('.');
   const value = rest.join('.');
   if (operator === 'eq') return String(row[column]) === value;
@@ -560,7 +562,7 @@ function matches(row, column, filter) {
     return !matches(row, column, value);
   }
   // A filter nobody checked must not pass in silence: the picture would show the wrong rows.
-  throw new Error(`Filtro sin ejemplo en el taller ficticio: ${column} ${operator}`);
+  throw new Error(`Filtro sin ejemplo en los datos ficticios: ${column} ${operator}`);
 }
 
 /** The rows PostgREST would give for this question, from the invented workshop. */

@@ -66,6 +66,15 @@ describe('ManualStepList', () => {
     expect(steps()[0].querySelector('app-workshop-practice')).not.toBeNull();
   });
 
+  it('puts the policy practice in the step of the due dates', async () => {
+    fixture.componentRef.setInput('steps', [{ ...STEPS[0], practice: 'policy' }]);
+    fixture.detectChanges();
+    const [practice, ...others] = await fixture.getDeferBlocks();
+    expect(others).toHaveLength(0);
+    await practice.render(DeferBlockState.Complete);
+    expect(steps()[0].querySelector('app-policy-practice')).not.toBeNull();
+  });
+
   it('leaves out the anchors when there is no prefix', () => {
     fixture.detectChanges();
     expect(steps()).toHaveLength(2);

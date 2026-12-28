@@ -395,6 +395,40 @@ html {
     animation: shop-stamp 380ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
   }
 
+  /* Policy practice: the road runs while the unit is insured, and the storm follows the days. */
+  .policy-moving {
+    animation: policy-road 1100ms linear 14;
+  }
+
+  .policy-wheel {
+    animation: policy-wheel 900ms linear 17;
+  }
+
+  .policy-bounce {
+    animation: policy-bounce 640ms ease-in-out 24 alternate;
+  }
+
+  .policy-storm {
+    transition: transform 1800ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+
+  .policy-dusk {
+    transition: opacity 1800ms ease;
+  }
+
+  .policy-rain {
+    animation: policy-rain 520ms linear 30;
+  }
+
+  .policy-umbrella {
+    animation: policy-open 620ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    transform-origin: 478px 206px;
+  }
+
+  .policy-drop {
+    animation: policy-drop 480ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
   .animate-dropdown-in {
     animation: dropdown-in 150ms ease-out;
   }
@@ -488,6 +522,46 @@ html {
   to {
     opacity: 1;
     transform: rotate(-4deg) scale(1);
+  }
+}
+
+@keyframes policy-road {
+  to {
+    transform: translateX(-96px);
+  }
+}
+
+@keyframes policy-wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes policy-bounce {
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes policy-rain {
+  from {
+    transform: translate(3px, -9px);
+  }
+  to {
+    transform: translate(-3px, 9px);
+  }
+}
+
+@keyframes policy-open {
+  from {
+    transform: scale(0.15, 0.7);
+  }
+}
+
+@keyframes policy-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-60px);
   }
 }
 

@@ -66,6 +66,8 @@ Producción cambió desde que se escribió el guard (el 2026-12-17). Revisado co
 3. **Kilometraje del Dashboard:** «Km hoy (est.)» se calcula con la velocidad promedio del momento, no con los kilómetros recorridos. El manual lo dice como estimación. ¿Se quiere conservar así?
 4. **Unidades «Asignado» sin conductor:** en producción hay unidades con ese estatus y sin asignación vigente, aunque la regla actual lo impide. ¿Son registros anteriores a la regla?
 5. **Licencias con «Tipo C» como número:** hay conductores con el tipo capturado en el campo del número. ¿Se corrigen en el ERP?
+6. **Consulta y los trámites:** su menú no tiene ningún camino a la ficha de una unidad, así que el manual dice que no entra a los trámites. ¿Es lo que se quiere?
+7. **Avisos de vencimiento:** en el código no hay ningún aviso automático cuando un trámite o una licencia está por vencer; hay que abrir Vencimientos. El manual lo dice así. ¿Está previsto agregarlo?
 
 ## Hallazgos del 2026-12-22
 
@@ -115,6 +117,10 @@ Cada módulo sigue el mismo ciclo que Odoo: explorar → verificar contra el có
    - [x] 13 capturas, manual por rol (Conductor, Monitorista, Admin de empresa) y práctica «los frenos de la EJ-101» (`shared/ui/workshop-practice`).
    - [x] Revisión con el usuario, imagen por imagen (2026-12-22).
 3. Trámites Vehiculares.
+   - [x] Trámites ficticios para las capturas: `scripts/capture/vigiliner/demo-tramites.mjs`.
+   - [x] 8 capturas, manual por rol (Monitorista, Admin de empresa) y práctica «que la EJ-101 no se quede sin seguro» (`shared/ui/policy-practice`).
+   - [x] Revisión con el usuario, imagen por imagen (2026-12-28).
+   - [x] La unidad del manual es siempre la EJ-101 en las capturas: `collect.mjs` lee la lista en orden fijo y le da el primer número.
 4. Combustible.
 5. Administración de la plataforma.
 6. **QA final.** Build, pruebas, SonarQube, axe, desbordes y enlaces; se borran las imágenes viejas, se hace la revisión con el responsable de operación y se abre un solo PR.

@@ -1,6 +1,6 @@
 import { Product } from '../../../../shared/models/product.model';
 
-/** Módulos de Vigiliner cuyo manual todavía no se escribe (docs/plan-vigiliner.md, etapas 3 a 5). */
+/** Módulos de Vigiliner cuyo manual todavía no se escribe (docs/plan-vigiliner.md, etapas 4 y 5). */
 const COMING_SOON = {
   familySlug: 'vigiliner',
   status: 'proximamente',
@@ -14,22 +14,6 @@ const COMING_SOON = {
 } as const;
 
 export const VIGILINER_PROXIMOS: readonly Product[] = [
-  {
-    ...COMING_SOON,
-    slug: 'vigiliner-tramites',
-    moduleName: 'Trámites Vehiculares',
-    moduleSummary:
-      'Los vencimientos de cada unidad y las licencias de los conductores, a la vista antes de que sea tarde.',
-    moduleIcon: 'document',
-    moduleStage: 'Papeles al día',
-    moduleStory: {
-      time: '13:05',
-      title: 'Un papel está por vencer',
-      text: 'El tablero de vencimientos muestra qué trámite de la EJ-101 está por vencer. Se registra la renovación y la unidad circula tranquila.',
-    },
-    name: 'Vigiliner · Trámites Vehiculares',
-    shortDescription: 'Vencimientos, registro de trámites y licencias.',
-  },
   {
     ...COMING_SOON,
     slug: 'vigiliner-combustible',

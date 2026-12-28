@@ -6,12 +6,21 @@ import { slugify } from '../../utils/slugify';
 import { CopyLink } from '../copy-link/copy-link';
 import { DocContent } from '../doc-content/doc-content';
 import { FleetPractice } from '../fleet-practice/fleet-practice';
+import { PolicyPractice } from '../policy-practice/policy-practice';
 import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
 import { WorkshopPractice } from '../workshop-practice/workshop-practice';
 
 @Component({
   selector: 'app-manual-step-list',
-  imports: [HighlightPipe, ScreenshotBlock, DocContent, CopyLink, FleetPractice, WorkshopPractice],
+  imports: [
+    HighlightPipe,
+    ScreenshotBlock,
+    DocContent,
+    CopyLink,
+    FleetPractice,
+    WorkshopPractice,
+    PolicyPractice,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ol class="mt-8 space-y-10 border-l border-border pl-6">
@@ -57,6 +66,15 @@ import { WorkshopPractice } from '../workshop-practice/workshop-practice';
             } @placeholder {
               <div
                 class="mt-6 h-[40rem] rounded-2xl border border-[#12262a] bg-[#1b3337] print:hidden"
+              ></div>
+            }
+          }
+          @if (step.practice === 'policy') {
+            @defer (on viewport; prefetch on idle) {
+              <app-policy-practice />
+            } @placeholder {
+              <div
+                class="mt-6 h-[40rem] rounded-2xl border border-[#1c1d33] bg-[#2a2c48] print:hidden"
               ></div>
             }
           }

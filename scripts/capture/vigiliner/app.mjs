@@ -119,23 +119,27 @@ export const vigilinerApp = {
   },
 
   async beforeScreen(page, shot, session) {
-    const { appOrigin, part, usersPart, keep, companyId } = session;
-    const demo = { appOrigin, part, usersPart, keep, companyId, role: shot.role };
+    const { appOrigin, part, usersPart, keep, companyId, story } = session;
+    const demo = { appOrigin, part, usersPart, keep, companyId, role: shot.role, story };
     session.demo = await installDemo(page, demo);
   },
 
-  async find(page, query, { rest, keep }) {
-    const id = await findRow(page, query, rest);
+  async find(page, query, session) {
+    const { rest, keep, companyId } = session;
+    const { story, ...asked } = query;
+    if (story) asked.filter += `&company_id=eq.${companyId}`;
+    const id = await findRow(page, asked, rest);
     if (id && query.table === 'units') keep.add(id);
+    if (story) session.story = id;
     return id;
   },
   modelOf: (query) => query.table,
-  async loadData(page, { rest, demo }) {
+  async loadData(page, { rest, demo, story }) {
     await demo.freeze();
     if (await page.locator('html.dark').count())
       throw new Error('la pantalla salió en tema oscuro');
     await nameTripUnit(page);
-    return loadVigilinerData(page, rest);
+    return loadVigilinerData(page, rest, story);
   },
 
   /** Answers one Edge Function with fictitious data. The guard keeps blocking all of them. */

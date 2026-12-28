@@ -92,6 +92,21 @@ export const EXPLORE = [
     waitFor: 'form',
     viewport: { width: 420, height: 760 },
   }),
+  // Trámites Vehiculares (its data is always the invented paperwork of ./demo-tramites.mjs)
+  ...[
+    ['dashboard', '/app/tramites'],
+    ['vencimientos', '/app/tramites/vencimientos'],
+    ['registro', '/app/tramites/registro'],
+    ['licencias', '/app/tramites/licencias'],
+    ['unidades', '/app/tramites/unidades'],
+    ['tipos', '/app/tramites/tipos'],
+  ].map(([id, url]) => draft(`vg-ex-tramites-${id}`, url, { role: 'company_admin' })),
+  ...['company_admin', 'monitor', 'viewer'].map((role) =>
+    draft(`vg-ex-tramites-unidad-${role}`, '/app/vehicles/:id?tab=tramites', {
+      role,
+      find: { table: 'units', filter: 'deleted_at=is.null&gps_has_reported=is.true' },
+    }),
+  ),
   // Gestión
   draft('vg-ex-empresas', '/super/companies'),
   draft('vg-ex-usuarios', '/super/users'),
@@ -112,12 +127,22 @@ const finalOf =
 const final = finalOf('monitoreo');
 const taller = finalOf('taller');
 const AN_ACTIVE_UNIT = { table: 'units', filter: 'deleted_at=is.null&gps_has_reported=is.true' };
+/** The unit of the paperwork story: the same one in every picture, with someone driving it. */
+const STORY_UNIT = {
+  table: 'units',
+  filter: 'deleted_at=is.null&gps_has_reported=is.true&condicion=eq.Assigned',
+  order: 'id.asc',
+  story: true,
+};
+const tramites = (id, out, url, more) =>
+  finalOf('tramites')(id, out, url, { ...more, find: STORY_UNIT });
 const ADMIN = { role: 'company_admin' };
 /** With the menu, because it is what tells one role from another. */
 const MONITOR = { role: 'monitor', clip: undefined };
 
-/** The lists of the workshop are short: a lower window leaves no empty half. */
-const SHORT = { viewport: { width: 1440, height: 620 } };
+/** Short lists: a lower window leaves no empty half. */
+const tall = (height) => ({ viewport: { width: 1440, height } });
+const SHORT = tall(620);
 
 /** Final captures, module by module. */
 export const SHOTS = [
@@ -199,4 +224,27 @@ export const SHOTS = [
     clip: undefined,
     viewport: { width: 420, height: 760 },
   }),
+  // Trámites Vehiculares · Admin de empresa
+  tramites('vg-tra-admin-01', 'admin/01-dashboard', '/app/tramites', { ...ADMIN, ...tall(1240) }),
+  tramites('vg-tra-admin-02', 'admin/02-vencimientos', '/app/tramites/vencimientos', ADMIN),
+  tramites('vg-tra-admin-03', 'admin/03-registro', '/app/tramites/registro', ADMIN),
+  tramites('vg-tra-admin-04', 'admin/04-tramites-de-una-unidad', '/app/vehicles/:id?tab=tramites', {
+    ...ADMIN,
+    ...tall(1240),
+  }),
+  tramites('vg-tra-admin-05', 'admin/05-licencias', '/app/tramites/licencias', {
+    ...ADMIN,
+    ...tall(690),
+  }),
+  tramites('vg-tra-admin-06', 'admin/06-unidades', '/app/tramites/unidades', ADMIN),
+  tramites('vg-tra-admin-07', 'admin/07-tipos', '/app/tramites/tipos', { ...ADMIN, ...SHORT }),
+  // Trámites Vehiculares · Monitorista: only the page of a unit, without buttons
+  tramites(
+    'vg-tra-monitor-01',
+    'monitorista/01-tramites-de-una-unidad',
+    '/app/vehicles/:id?tab=tramites',
+    {
+      ...MONITOR,
+    },
+  ),
 ];

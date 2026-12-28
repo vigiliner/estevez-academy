@@ -194,6 +194,28 @@ test('Vigiliner: a fictitious number never carries the real one of another unit'
   assert.equal((await run(findRealData, verifyArguments(VG_OPTIONS))).hits, 0);
 });
 
+test('Vigiliner: the list is always read in the same order, so a unit keeps its number', async () => {
+  const unordered = [];
+  const { run } = pageWith('<p>Sin datos</p>', (url) => {
+    if (new URL(url).searchParams.get('order') !== 'id') unordered.push(tableOf(url));
+    return vigilinerAnswer(url);
+  });
+  await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK });
+  assert.deepEqual(unordered, []);
+});
+
+test('Vigiliner: the unit of the manual is always EJ-101', async () => {
+  const unit = (id, name) => ({ ...VIGILINER_ROWS.units[0], id, name, plate: `ZZZ-${id}` });
+  const units = [unit('a', 'TRC-8'), unit('b', 'TRC-9'), unit('c', 'TRC-7')];
+  const { document, run } = pageWith('<b>TRC-9</b><i>TRC-8</i><u>TRC-7</u>', (url) =>
+    tableOf(url) === 'units' ? units : vigilinerAnswer(url),
+  );
+  await run(collectVigiliner, { rest: REST, neverMask: VIGILINER_NEVER_MASK, story: 'b' });
+  await run(maskInPage, maskArguments(VG_OPTIONS));
+  const shown = ['b', 'i', 'u'].map((tag) => document.querySelector(tag).textContent);
+  assert.deepEqual(shown, ['EJ-101', 'EJ-102', 'EJ-103']);
+});
+
 test('Vigiliner: what each company writes is masked too: access profiles and people in records', async () => {
   const rows = {
     access_profiles: [

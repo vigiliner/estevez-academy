@@ -34,13 +34,16 @@ export const VIGILINER_NEVER_MASK = [
 /**
  * Runs in the browser, so it can only use its argument and its own helpers.
  * `rest` = `{ base, headers }`: the Supabase address and the headers of the page's own reads.
+ * `story` = the unit the manual talks about, if any: it takes the first number, EJ-101.
  */
-export async function collectVigiliner({ rest, neverMask }) {
+export async function collectVigiliner({ rest, neverMask, story }) {
   const PAGE = 1000;
+  // Always in the same order: each value takes its twin by position, so a unit keeps its number in
+  // every picture, and no row can slip between two pages of the list.
   const read = async (table, select) => {
     const rows = [];
     for (let from = 0; ; from += PAGE) {
-      const res = await fetch(`${rest.base}/rest/v1/${table}?select=${select}`, {
+      const res = await fetch(`${rest.base}/rest/v1/${table}?select=${select}&order=id`, {
         headers: { ...rest.headers, 'Range-Unit': 'items', Range: `${from}-${from + PAGE - 1}` },
       });
       if (!res.ok) throw new Error(`No se pudo leer ${table} (${res.status})`);
@@ -194,9 +197,10 @@ export async function collectVigiliner({ rest, neverMask }) {
     for (const [name, email] of source.people ?? []) addPerson(row[name], row[email]);
   };
   for (const source of SOURCES) {
-    const columns = [...Object.keys(source.ids), ...(source.people ?? []).flat()];
-    for (const row of await read(source.table, [...new Set(columns)].join(',')))
-      useRow(source, row);
+    const columns = ['id', ...Object.keys(source.ids), ...(source.people ?? []).flat()];
+    const rows = await read(source.table, [...new Set(columns)].join(','));
+    if (source.table === 'units') rows.sort((a, b) => (b.id === story) - (a.id === story));
+    for (const row of rows) useRow(source, row);
   }
 
   // Loose words of people's names (a first name alone), as in Odoo: who they come from and where.
@@ -276,6 +280,6 @@ export async function collectVigiliner({ rest, neverMask }) {
 }
 
 /** Loads the list into the page (once per page). Returns only counts. */
-export async function loadVigilinerData(page, rest) {
-  return page.evaluate(collectVigiliner, { rest, neverMask: VIGILINER_NEVER_MASK });
+export async function loadVigilinerData(page, rest, story) {
+  return page.evaluate(collectVigiliner, { rest, neverMask: VIGILINER_NEVER_MASK, story });
 }

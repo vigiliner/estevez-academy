@@ -9,12 +9,14 @@
 //  - users and growth: totals of people reduced, and made-up registration dates.
 //  - examples: incidents and external drivers, which production does not have yet.
 //  - workshop: every table of Taller Mecánico, answered here (./demo-taller.mjs).
+//  - paperwork: every table of Trámites Vehiculares, answered here (./demo-tramites.mjs).
 //  - role: the screens as a company admin, monitor or viewer sees them (`shot.role`).
 //
 // The masking list (./collect.mjs) must read everything as it is: it is recognized by its Range
 // header, which the app never sends.
 import { FAKE_PEOPLE } from '../fake-data.mjs';
 import { buildWorkshop, isWorkshopQuestion, workshopAnswer } from './demo-taller.mjs';
+import { buildPaperwork, isPaperworkQuestion, paperworkAnswer } from './demo-tramites.mjs';
 import { decideVigiliner } from './guard.mjs';
 
 /** Public spots (avenues and highways), never a client's address. */
@@ -349,7 +351,8 @@ export function roleAnswer({ table, query, rows, role, companyId, me }) {
 }
 
 /**
- * Puts the layer on a page. `demo` = `{ appOrigin, part, usersPart, keep, companyId, role }`.
+ * Puts the layer on a page. `demo` = `{ appOrigin, part, usersPart, keep, companyId, role, story }`,
+ * where `story` is the unit the invented paperwork is about.
  * Returns `{ freeze }`: from then on the screen receives nothing new, so no row with real data can
  * be drawn after the masking.
  */
@@ -384,9 +387,9 @@ export async function installDemo(page, demo) {
     }
   });
 
-  let workshop;
-  /** The invented workshop, on the units that stay in the picture. Built once per page. */
-  async function loadWorkshop(route, url) {
+  let shownUnits;
+  /** The units that stay in the picture: the invented stories happen to them. Read once per page. */
+  async function loadUnits(route, url) {
     const units = new URL('/rest/v1/units', url.origin);
     const { companyId, part, keep } = demo;
     units.search = `?select=id,name,plate,type&deleted_at=is.null&company_id=eq.${companyId}&order=id`;
@@ -396,18 +399,49 @@ export async function installDemo(page, demo) {
       postData: '',
       headers: { ...route.request().headers(), accept: 'application/json' },
     });
-    if (!response.ok()) throw new Error('No se pudieron leer las unidades del taller ficticio');
+    if (!response.ok()) throw new Error('No se pudieron leer las unidades de los datos ficticios');
     const all = await response.json();
     const shown = all.filter((unit) => keep.has(unit.id) || share(unit.id) < part);
-    const chosen = shown.length >= 8 ? shown : all;
-    return buildWorkshop({ units: chosen.slice(0, 8), companyId, now: Date.now() });
+    return shown.length >= 8 ? shown : all;
   }
 
-  /** Nothing of the workshop is asked to production: the answer is made up here. */
-  async function answerWorkshop({ route, url, table, method }) {
+  let whoDrives;
+  /** Who has each unit: names and units only, and the masking changes both. */
+  async function loadDrivers(route, url) {
+    const drivers = new URL('/rest/v1/driver_license_status', url.origin);
+    drivers.search = `?select=full_name,unit_ids,unit_names&unit_ids=not.is.null&company_id=eq.${demo.companyId}&order=driver_id`;
+    const response = await route.fetch({
+      url: drivers.href,
+      method: 'GET',
+      postData: '',
+      headers: { ...route.request().headers(), accept: 'application/json' },
+    });
+    if (!response.ok()) throw new Error('No se pudieron leer los conductores de las unidades');
+    return response.json();
+  }
+
+  let workshop;
+  let paperwork;
+  /** The rows of the invented workshop or paperwork, each built once per page. */
+  async function inventedRows({ route, url, table }) {
+    const query = url.searchParams;
+    const { companyId } = demo;
+    const now = Date.now();
+    shownUnits ??= loadUnits(route, url);
+    const units = await shownUnits;
+    if (isPaperworkQuestion(table)) {
+      const drivers = await (whoDrives ??= loadDrivers(route, url));
+      paperwork ??= buildPaperwork({ units, drivers, companyId, now, story: demo.story });
+      return paperworkAnswer({ table, query, paperwork });
+    }
+    workshop ??= buildWorkshop({ units: units.slice(0, 8), companyId, now });
+    return workshopAnswer({ table, query, workshop });
+  }
+
+  /** Nothing of these modules is asked to production: the answer is made up here. */
+  async function answerInvented({ route, url, table, method }) {
     const request = route.request();
-    workshop ??= loadWorkshop(route, url);
-    const rows = workshopAnswer({ table, query: url.searchParams, workshop: await workshop });
+    const rows = await inventedRows({ route, url, table });
     const one = request.headers().accept?.includes('vnd.pgrst.object');
     const headers = {
       'access-control-allow-origin': demo.appOrigin,
@@ -420,8 +454,8 @@ export async function installDemo(page, demo) {
   }
 
   const answer = (asked) =>
-    isWorkshopQuestion(asked.table, asked.url.searchParams)
-      ? answerWorkshop(asked)
+    isPaperworkQuestion(asked.table) || isWorkshopQuestion(asked.table, asked.url.searchParams)
+      ? answerInvented(asked)
       : answerFromReal(asked);
 
   async function answerFromReal({ route, url, table, method }) {
