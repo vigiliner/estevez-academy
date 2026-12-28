@@ -68,6 +68,7 @@ Producción cambió desde que se escribió el guard (el 2026-12-17). Revisado co
 5. **Licencias con «Tipo C» como número:** hay conductores con el tipo capturado en el campo del número. ¿Se corrigen en el ERP?
 6. **Consulta y los trámites:** su menú no tiene ningún camino a la ficha de una unidad, así que el manual dice que no entra a los trámites. ¿Es lo que se quiere?
 7. **Avisos de vencimiento:** en el código no hay ningún aviso automático cuando un trámite o una licencia está por vencer; hay que abrir Vencimientos. El manual lo dice así. ¿Está previsto agregarlo?
+8. **Periodo inicial de Combustible:** Real vs. esperado abre en «Hoy» y ahí mismo avisa que menos de 7 días no sirve para comparar. ¿Conviene que abra en «7 días»?
 
 ## Hallazgos del 2026-12-22
 
@@ -122,5 +123,10 @@ Cada módulo sigue el mismo ciclo que Odoo: explorar → verificar contra el có
    - [x] Revisión con el usuario, imagen por imagen (2026-12-28).
    - [x] La unidad del manual es siempre la EJ-101 en las capturas: `collect.mjs` lee la lista en orden fijo y le da el primer número.
 4. Combustible.
+   - [x] Cargas, tarjetas y lecturas ficticias para las capturas: `scripts/capture/vigiliner/demo-combustible.mjs`.
+   - [x] Capturas finales (9) por rol, sin bloqueos del guard.
+   - [x] Manual por rol (Monitorista y Admin de empresa) contra el código de producción del 2026-12-28.
+   - [x] Práctica de los litros que no cuadran (`shared/ui/fuel-practice`).
+   - [x] Revisión con el usuario, imagen por imagen (2026-12-28).
 5. Administración de la plataforma.
 6. **QA final.** Build, pruebas, SonarQube, axe, desbordes y enlaces; se borran las imágenes viejas, se hace la revisión con el responsable de operación y se abre un solo PR.

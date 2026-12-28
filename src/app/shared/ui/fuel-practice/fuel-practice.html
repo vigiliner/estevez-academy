@@ -1,0 +1,223 @@
+<!-- A fuel station at dawn, in both themes: its colors are its own. -->
+<section
+  class="isolate overflow-clip rounded-2xl border border-[#2a2232] bg-[#3d3447] text-white shadow-lg"
+  [attr.aria-labelledby]="uid"
+>
+  <div class="p-4 sm:p-5">
+    <h4 [id]="uid" class="font-display text-xl font-semibold sm:text-2xl">
+      Practica sin riesgo: los litros que no cuadran en la
+      <span class="whitespace-nowrap">EJ-101</span>
+    </h4>
+    <p class="mt-0.5 text-sm text-[#eadfe4]">
+      Las unidades y las cargas son inventadas. Nada de lo que hagas aquí llega a Vigiliner.
+    </p>
+  </div>
+
+  <app-fuel-scene
+    class="block h-44 max-sm:sticky max-sm:top-0 max-sm:z-10 sm:h-[19rem] tall:sticky tall:top-0 tall:z-10"
+    [level]="level()"
+    [excess]="excess()"
+    [tickets]="tickets()"
+    [locked]="locked()"
+  />
+
+  <ol
+    class="grid grid-cols-5 gap-1 bg-[#2a2232] px-4 py-3 sm:px-5"
+    [attr.aria-label]="'Avance: ' + doneCount() + ' de ' + missions.length + ' momentos resueltos'"
+  >
+    @for (step of missions; track step.id) {
+      <li [attr.aria-current]="mission()?.id === step.id ? 'step' : null">
+        <span
+          class="block h-1.5 rounded-full transition-colors duration-700"
+          [class]="isDone(step.id) ? 'bg-[#ffb65c]' : 'bg-[#66586f]'"
+        ></span>
+        <span
+          class="mt-1.5 block text-xs max-sm:sr-only"
+          [class]="mission()?.id === step.id ? 'font-semibold text-white' : 'text-[#d6c8d0]'"
+          >{{ step.mark }}</span
+        >
+        <span class="sr-only">{{ step.title }}{{ isDone(step.id) ? ' (resuelto)' : '' }}</span>
+      </li>
+    }
+  </ol>
+
+  <div class="grid gap-5 p-4 sm:p-5 lg:grid-cols-[18rem_1fr] lg:gap-x-6">
+    <div>
+      @for (now of [mission()]; track now?.id) {
+        @if (now) {
+          <div class="fleet-chapter">
+            <p class="font-display text-lg leading-snug font-semibold">{{ now.title }}</p>
+            <p class="mt-1 text-sm leading-relaxed text-[#eadfe4]">{{ now.text }}</p>
+          </div>
+        } @else {
+          <div data-end tabindex="-1" class="fleet-chapter focus:outline-none">
+            <p class="font-display text-lg leading-snug font-semibold text-[#ffb65c]">
+              Cada litro tiene su kilómetro
+            </p>
+            <p class="mt-1 text-sm leading-relaxed text-[#eadfe4]">
+              @if (slips()) {
+                Lo lograste con {{ slips() }} {{ slips() === 1 ? 'tropiezo' : 'tropiezos' }}. Repite
+                e intenta hacerlo sin ninguno.
+              } @else {
+                Lo lograste sin un solo tropiezo. Ya puedes revisar las cargas de tu flota.
+              }
+            </p>
+          </div>
+        }
+      }
+      <button
+        type="button"
+        (click)="restart()"
+        class="mt-4 min-h-11 cursor-pointer rounded-lg border border-[#c5b3be] px-4 text-sm font-medium transition-colors hover:bg-white/10 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ffb65c]"
+      >
+        Empezar de nuevo
+      </button>
+    </div>
+
+    <div
+      data-sheet
+      tabindex="-1"
+      class="min-w-0 scroll-mt-48 rounded-xl bg-[#fffaf5] p-4 text-[#2a2232] shadow-xl focus:outline-none sm:p-6 tall:scroll-mt-80"
+    >
+      @if (repeated()) {
+        <div class="animate-fade-in-up">
+          <p class="font-display text-lg font-semibold text-[#b3263b]">Cuatro semanas después</p>
+          <p class="mt-1 max-w-prose text-sm leading-relaxed">
+            La EJ-101 sigue en rojo y ya nadie recuerda qué pasó cada jueves. Por suerte, aquí el
+            tiempo regresa.
+          </p>
+          <button data-back type="button" (click)="goBack()" [class]="main + ' mt-4'">
+            Volver al lunes
+          </button>
+        </div>
+      } @else {
+        @switch (mission()?.id) {
+          @case ('find') {
+            <p class="font-semibold">Real vs. esperado, últimos 7 días</p>
+            <ul class="mt-3 grid gap-2">
+              @for (row of unitRows; track row.unit) {
+                <li>
+                  <button
+                    type="button"
+                    (click)="chooseRow(row)"
+                    [class]="
+                      plain +
+                      ' grid w-full grid-cols-[1fr_auto] items-center gap-x-3 sm:grid-cols-[4.5rem_1fr_6rem_6.5rem_5.5rem]'
+                    "
+                  >
+                    <span class="font-semibold">{{ row.unit }}</span>
+                    <span class="max-sm:row-start-2">{{ row.liters }} · {{ row.km }}</span>
+                    <span class="max-sm:row-start-3">{{ row.yield }}</span>
+                    <span class="max-sm:text-right">Exceso {{ row.excess }}</span>
+                    <span
+                      class="justify-self-start rounded-full border px-2 py-0.5 text-xs font-semibold max-sm:col-start-2 max-sm:row-start-1 max-sm:justify-self-end"
+                      [class]="lightClass[row.light]"
+                      >{{ row.light }}</span
+                    >
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @case ('measure') {
+            <label class="font-semibold" [attr.for]="uid + '-litros'"
+              >Litros que se justifican</label
+            >
+            <p class="mt-1 text-sm">
+              Kilómetros de la semana: {{ week.km }}. Rendimiento mínimo: {{ week.min }} km/L. Cargó
+              {{ week.liters }} litros.
+            </p>
+            <div class="mt-4 flex items-center gap-4">
+              <input
+                #slider
+                type="range"
+                min="0"
+                max="100"
+                step="1"
+                [id]="uid + '-litros'"
+                [value]="level()"
+                [attr.aria-valuetext]="level() + ' litros'"
+                (input)="level.set(slider.valueAsNumber)"
+                class="h-11 min-w-0 flex-1 cursor-pointer accent-[#0b6a5e] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0b6a5e]"
+              />
+              <output class="w-24 text-right text-lg font-semibold" [attr.for]="uid + '-litros'"
+                >{{ level() }} litros</output
+              >
+            </div>
+            <button type="button" (click)="checkLevel()" [class]="main + ' mt-4'">
+              Comprobar el nivel
+            </button>
+          }
+          @case ('spot') {
+            <p class="font-semibold">Cargas de la EJ-101</p>
+            <ul class="mt-3 grid gap-2">
+              @for (row of loadRows; track row.when) {
+                <li>
+                  <button
+                    type="button"
+                    (click)="chooseRow(row)"
+                    [class]="
+                      plain +
+                      ' grid w-full grid-cols-[1fr_auto] items-center gap-x-3 sm:grid-cols-[1fr_5rem_12rem]'
+                    "
+                  >
+                    <span class="font-semibold">{{ row.when }}</span>
+                    <span>{{ row.liters }}</span>
+                    <span class="max-sm:col-span-2">Odómetro: {{ row.odometer }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+          @case ('ask') {
+            <p class="font-semibold">Doble carga</p>
+            <p class="mt-1 max-w-prose text-sm">
+              «Segunda carga del jueves, 0 km después de la de las 07:05: revisa si se cargó dos
+              veces».
+            </p>
+            <div class="mt-4 grid gap-2">
+              @for (choice of askChoices; track choice.label) {
+                <button type="button" (click)="choose(choice)" [class]="plain">
+                  {{ choice.label }}
+                </button>
+              }
+            </div>
+          }
+          @case ('prevent') {
+            <p class="font-semibold">Controles de Efecticard, EJ-101</p>
+            <p class="mt-1 max-w-prose text-sm">
+              Lo recomendado son 240 minutos entre una carga y otra. Hoy tiene 0.
+            </p>
+            <div class="mt-4 grid gap-2">
+              @for (choice of preventChoices; track choice.label) {
+                <button type="button" (click)="choose(choice)" [class]="plain">
+                  {{ choice.label }}
+                </button>
+              }
+            </div>
+          }
+          @default {
+            <p class="font-semibold">Lo que te llevas</p>
+            <ul class="mt-2 grid list-disc gap-1.5 pl-5 text-sm leading-relaxed">
+              <li>Empieza por el rojo con mayor exceso, no por quien más cargó.</li>
+              <li>Los litros que se justifican son los kilómetros entre el rendimiento mínimo.</li>
+              <li>Una alerta es una pregunta. Primero se investiga.</li>
+              <li>Los límites de la tarjeta se cambian en Efectinet y después se anotan aquí.</li>
+            </ul>
+          }
+        }
+      }
+    </div>
+  </div>
+
+  <!-- The answer to what the reader just did: always in view, wherever the button was. -->
+  <div
+    class="sticky bottom-0 z-10 text-sm leading-relaxed text-[#2a2232] max-sm:pr-14"
+    [class]="notice() ? 'bg-[#ffd9a3] px-4 py-3 sm:px-5' : ''"
+  >
+    <p class="font-semibold" aria-live="polite" data-notice>{{ notice() }}</p>
+    @if (notice() && !repeated() && mission(); as next) {
+      <p class="lg:hidden">Ahora: {{ next.title }}</p>
+    }
+  </div>
+</section>

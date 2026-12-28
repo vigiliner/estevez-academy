@@ -10,11 +10,13 @@
 //  - examples: incidents and external drivers, which production does not have yet.
 //  - workshop: every table of Taller Mecánico, answered here (./demo-taller.mjs).
 //  - paperwork: every table of Trámites Vehiculares, answered here (./demo-tramites.mjs).
+//  - fuel: every table and report of Combustible, answered here (./demo-combustible.mjs).
 //  - role: the screens as a company admin, monitor or viewer sees them (`shot.role`).
 //
 // The masking list (./collect.mjs) must read everything as it is: it is recognized by its Range
 // header, which the app never sends.
 import { FAKE_PEOPLE } from '../fake-data.mjs';
+import { buildFuel, fuelAnswer, isFuelQuestion } from './demo-combustible.mjs';
 import { buildWorkshop, isWorkshopQuestion, workshopAnswer } from './demo-taller.mjs';
 import { buildPaperwork, isPaperworkQuestion, paperworkAnswer } from './demo-tramites.mjs';
 import { decideVigiliner } from './guard.mjs';
@@ -392,7 +394,7 @@ export async function installDemo(page, demo) {
   async function loadUnits(route, url) {
     const units = new URL('/rest/v1/units', url.origin);
     const { companyId, part, keep } = demo;
-    units.search = `?select=id,name,plate,type&deleted_at=is.null&company_id=eq.${companyId}&order=id`;
+    units.search = `?select=id,name,plate,type,brand,model&deleted_at=is.null&company_id=eq.${companyId}&order=id`;
     const response = await route.fetch({
       url: units.href,
       method: 'GET',
@@ -422,7 +424,8 @@ export async function installDemo(page, demo) {
 
   let workshop;
   let paperwork;
-  /** The rows of the invented workshop or paperwork, each built once per page. */
+  let fuel;
+  /** The rows of the invented workshop, paperwork or fuel, each built once per page. */
   async function inventedRows({ route, url, table }) {
     const query = url.searchParams;
     const { companyId } = demo;
@@ -433,6 +436,12 @@ export async function installDemo(page, demo) {
       const drivers = await (whoDrives ??= loadDrivers(route, url));
       paperwork ??= buildPaperwork({ units, drivers, companyId, now, story: demo.story });
       return paperworkAnswer({ table, query, paperwork });
+    }
+    if (isFuelQuestion(table, query)) {
+      const drivers = await (whoDrives ??= loadDrivers(route, url));
+      fuel ??= buildFuel({ units, drivers, companyId, now, story: demo.story });
+      const body = route.request().postDataJSON();
+      return fuelAnswer({ table, query, body, fuel });
     }
     workshop ??= buildWorkshop({ units: units.slice(0, 8), companyId, now });
     return workshopAnswer({ table, query, workshop });
@@ -453,10 +462,10 @@ export async function installDemo(page, demo) {
     return route.fulfill({ headers, json: one && Array.isArray(rows) ? (rows[0] ?? null) : rows });
   }
 
+  const isInvented = (table, query) =>
+    isPaperworkQuestion(table) || isFuelQuestion(table, query) || isWorkshopQuestion(table, query);
   const answer = (asked) =>
-    isPaperworkQuestion(asked.table) || isWorkshopQuestion(asked.table, asked.url.searchParams)
-      ? answerInvented(asked)
-      : answerFromReal(asked);
+    isInvented(asked.table, asked.url.searchParams) ? answerInvented(asked) : answerFromReal(asked);
 
   async function answerFromReal({ route, url, table, method }) {
     const complete = completeQuestion(table, url);

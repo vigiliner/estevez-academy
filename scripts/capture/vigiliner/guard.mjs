@@ -24,6 +24,7 @@ export const READ_RPCS = new Set([
   'calculate_bearing',
   'can_manage_access_profile',
   'can_manage_user_visible_units',
+  'fuel_load_suggestions', // STABLE, checked on 2026-12-28
   'fuel_loads_resolved',
   'get_fleet_daily_mileage',
   'get_fuel_card_controls',

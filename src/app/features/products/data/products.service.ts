@@ -10,6 +10,7 @@ import { ODOO_ASISTENCIA } from './content/odoo-asistencia';
 import { ODOO_EMPLEADOS } from './content/odoo-empleados';
 import { ODOO_RECLUTAMIENTO } from './content/odoo-reclutamiento';
 import { ODOO_TIEMPO_PERSONAL } from './content/odoo-tiempo-personal';
+import { VIGILINER_COMBUSTIBLE } from './content/vigiliner-combustible';
 import { VIGILINER_MONITOREO } from './content/vigiliner-monitoreo';
 import { VIGILINER_PROXIMOS } from './content/vigiliner-proximos';
 import { VIGILINER_TALLER } from './content/vigiliner-taller';
@@ -61,6 +62,7 @@ const PRODUCTS: Product[] = [
   VIGILINER_MONITOREO,
   VIGILINER_TALLER,
   VIGILINER_TRAMITES,
+  VIGILINER_COMBUSTIBLE,
   ...VIGILINER_PROXIMOS,
   ODOO_RECLUTAMIENTO,
   ODOO_EMPLEADOS,

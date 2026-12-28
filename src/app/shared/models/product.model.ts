@@ -126,7 +126,7 @@ export interface ManualStep extends EasyReading {
   /** true si el módulo cambió recientemente y las capturas todavía no reflejan el estado exacto. */
   readonly pendingScreenshots?: boolean;
   /** Simulador que acompaña al paso: el lector lo intenta ahí antes que en el sistema real. */
-  readonly practice?: 'fleet-map' | 'workshop' | 'policy';
+  readonly practice?: 'fleet-map' | 'workshop' | 'policy' | 'fuel';
 }
 
 export interface ManualRole {

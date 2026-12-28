@@ -23,6 +23,28 @@ const TRIP = 'unit=:id&from=2026-12-15T14:00:00.000Z&to=2026-12-15T20:00:00.000Z
 
 const draft = (id, url, more = {}) => ({ id, url, waitFor: 'main', ...more });
 
+/** A final picture: the useful area of the screen, without the menu. */
+const finalOf =
+  (module) =>
+  (id, out, url, more = {}) => ({
+    id,
+    out: `products/vigiliner/${module}/${out}`,
+    url,
+    waitFor: 'main',
+    clip: 'main',
+    ...more,
+  });
+const final = finalOf('monitoreo');
+const taller = finalOf('taller');
+const AN_ACTIVE_UNIT = { table: 'units', filter: 'deleted_at=is.null&gps_has_reported=is.true' };
+/** The unit of the story (EJ-101): the same one in every picture, with someone driving it. */
+const STORY_UNIT = {
+  table: 'units',
+  filter: 'deleted_at=is.null&gps_has_reported=is.true&condicion=eq.Assigned',
+  order: 'id.asc',
+  story: true,
+};
+
 /**
  * Exploration of the Super Administrator panel (drafts outside the repo, never in public/): the
  * screens of every module, to write the manuals with the exact names. Module by module.
@@ -107,35 +129,34 @@ export const EXPLORE = [
       find: { table: 'units', filter: 'deleted_at=is.null&gps_has_reported=is.true' },
     }),
   ),
+  // Combustible (its data is always the invented fuel of ./demo-combustible.mjs)
+  ...[
+    ['dashboard', '/app/combustible'],
+    ['cargas', '/app/combustible/cargas'],
+    ['consumo', '/app/combustible/consumo'],
+    ['tarjetas', '/app/combustible/tarjetas'],
+    ['controles', '/app/combustible/controles'],
+    ['estandares', '/app/combustible/estandares'],
+    ['kilometraje', '/app/combustible/kilometraje'],
+  ].map(([id, url]) =>
+    draft(`vg-ex-combustible-${id}`, url, { role: 'company_admin', find: STORY_UNIT }),
+  ),
+  ...['company_admin', 'monitor'].map((role) =>
+    draft(`vg-ex-combustible-unidad-${role}`, '/app/vehicles/:id?tab=combustible', {
+      role,
+      find: STORY_UNIT,
+    }),
+  ),
   // Gestión
   draft('vg-ex-empresas', '/super/companies'),
   draft('vg-ex-usuarios', '/super/users'),
   draft('vg-ex-perfiles', '/super/access-profiles'),
 ];
 
-/** A final picture: the useful area of the screen, without the menu. */
-const finalOf =
-  (module) =>
-  (id, out, url, more = {}) => ({
-    id,
-    out: `products/vigiliner/${module}/${out}`,
-    url,
-    waitFor: 'main',
-    clip: 'main',
-    ...more,
-  });
-const final = finalOf('monitoreo');
-const taller = finalOf('taller');
-const AN_ACTIVE_UNIT = { table: 'units', filter: 'deleted_at=is.null&gps_has_reported=is.true' };
-/** The unit of the paperwork story: the same one in every picture, with someone driving it. */
-const STORY_UNIT = {
-  table: 'units',
-  filter: 'deleted_at=is.null&gps_has_reported=is.true&condicion=eq.Assigned',
-  order: 'id.asc',
-  story: true,
-};
 const tramites = (id, out, url, more) =>
   finalOf('tramites')(id, out, url, { ...more, find: STORY_UNIT });
+const combustible = (id, out, url, more) =>
+  finalOf('combustible')(id, out, url, { ...more, find: STORY_UNIT });
 const ADMIN = { role: 'company_admin' };
 /** With the menu, because it is what tells one role from another. */
 const MONITOR = { role: 'monitor', clip: undefined };
@@ -246,5 +267,32 @@ export const SHOTS = [
     {
       ...MONITOR,
     },
+  ),
+  // Combustible · Admin de empresa
+  combustible('vg-com-admin-01', 'admin/01-dashboard', '/app/combustible', {
+    ...ADMIN,
+    ...tall(1800),
+  }),
+  combustible('vg-com-admin-02', 'admin/02-cargas', '/app/combustible/cargas', ADMIN),
+  combustible('vg-com-admin-03', 'admin/03-real-vs-esperado', '/app/combustible/consumo', ADMIN),
+  combustible('vg-com-admin-04', 'admin/04-tarjetas', '/app/combustible/tarjetas', ADMIN),
+  combustible('vg-com-admin-05', 'admin/05-controles', '/app/combustible/controles', ADMIN),
+  combustible('vg-com-admin-06', 'admin/06-estandares', '/app/combustible/estandares', {
+    ...ADMIN,
+    ...tall(1400),
+  }),
+  combustible('vg-com-admin-07', 'admin/07-kilometraje', '/app/combustible/kilometraje', ADMIN),
+  combustible(
+    'vg-com-admin-08',
+    'admin/08-lecturas-de-una-unidad',
+    '/app/vehicles/:id?tab=combustible',
+    ADMIN,
+  ),
+  // Combustible · Monitorista: only the readings of a unit, without buttons
+  combustible(
+    'vg-com-monitor-01',
+    'monitorista/01-lecturas-de-una-unidad',
+    '/app/vehicles/:id?tab=combustible',
+    MONITOR,
   ),
 ];

@@ -429,6 +429,25 @@ html {
     animation: policy-drop 480ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
   }
 
+  /* Fuel practice: the tank fills once, the level follows the slider, the hose breathes. */
+  .fuel-level {
+    animation: fuel-fill 1400ms cubic-bezier(0.3, 0, 0.2, 1) both;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  .fuel-mark {
+    transition: transform 160ms ease-out;
+  }
+
+  .fuel-hose {
+    animation: fuel-hose 900ms ease-in-out 10 alternate;
+  }
+
+  .fuel-pop {
+    animation: fuel-pop 420ms ease-out both;
+  }
+
   .animate-dropdown-in {
     animation: dropdown-in 150ms ease-out;
   }
@@ -562,6 +581,24 @@ html {
   from {
     opacity: 0;
     transform: translateY(-60px);
+  }
+}
+
+@keyframes fuel-fill {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes fuel-hose {
+  to {
+    stroke-width: 9;
+  }
+}
+
+@keyframes fuel-pop {
+  from {
+    opacity: 0;
   }
 }
 

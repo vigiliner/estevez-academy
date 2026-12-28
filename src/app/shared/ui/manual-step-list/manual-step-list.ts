@@ -6,6 +6,7 @@ import { slugify } from '../../utils/slugify';
 import { CopyLink } from '../copy-link/copy-link';
 import { DocContent } from '../doc-content/doc-content';
 import { FleetPractice } from '../fleet-practice/fleet-practice';
+import { FuelPractice } from '../fuel-practice/fuel-practice';
 import { PolicyPractice } from '../policy-practice/policy-practice';
 import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
 import { WorkshopPractice } from '../workshop-practice/workshop-practice';
@@ -20,6 +21,7 @@ import { WorkshopPractice } from '../workshop-practice/workshop-practice';
     FleetPractice,
     WorkshopPractice,
     PolicyPractice,
+    FuelPractice,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -66,6 +68,15 @@ import { WorkshopPractice } from '../workshop-practice/workshop-practice';
             } @placeholder {
               <div
                 class="mt-6 h-[40rem] rounded-2xl border border-[#12262a] bg-[#1b3337] print:hidden"
+              ></div>
+            }
+          }
+          @if (step.practice === 'fuel') {
+            @defer (on viewport; prefetch on idle) {
+              <app-fuel-practice />
+            } @placeholder {
+              <div
+                class="mt-6 h-[40rem] rounded-2xl border border-[#2a2232] bg-[#3d3447] print:hidden"
               ></div>
             }
           }
