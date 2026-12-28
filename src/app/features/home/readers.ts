@@ -2,7 +2,7 @@
 export interface Reader {
   readonly id: string;
   readonly label: string;
-  /** Three, so the page keeps its height when the reader changes. */
+  /** Three: they fit in one line, without moving. */
   readonly tasks: readonly {
     readonly label: string;
     /** `<product slug>-<guide id>`: a guide of a manual (`readers.spec.ts` checks it exists). */
@@ -15,7 +15,7 @@ export const READERS: readonly Reader[] = [
     id: 'empleado',
     label: 'Soy empleado',
     tasks: [
-      { label: 'Marcar mi entrada y mi salida', guideId: 'odoo-asistencia-marcar-asistencia' },
+      { label: 'Marcar mi entrada', guideId: 'odoo-asistencia-marcar-asistencia' },
       { label: 'Pedir vacaciones', guideId: 'odoo-tiempo-personal-pedir-vacaciones' },
       { label: 'Registrar una incapacidad', guideId: 'odoo-tiempo-personal-registrar-incapacidad' },
     ],
@@ -25,7 +25,7 @@ export const READERS: readonly Reader[] = [
     label: 'Manejo una unidad',
     tasks: [
       { label: 'Reportar una falla', guideId: 'vigiliner-taller-reportar-falla' },
-      { label: 'Marcar mi entrada y mi salida', guideId: 'odoo-asistencia-marcar-asistencia' },
+      { label: 'Marcar mi entrada', guideId: 'odoo-asistencia-marcar-asistencia' },
       { label: 'Pedir vacaciones', guideId: 'odoo-tiempo-personal-pedir-vacaciones' },
     ],
   },
@@ -34,7 +34,7 @@ export const READERS: readonly Reader[] = [
     label: 'Tengo gente a cargo',
     tasks: [
       { label: 'Aprobar una ausencia', guideId: 'odoo-tiempo-personal-aprobar-ausencia' },
-      { label: 'Pedir que contraten a alguien', guideId: 'odoo-reclutamiento-crear-requisicion' },
+      { label: 'Pedir más personal', guideId: 'odoo-reclutamiento-crear-requisicion' },
       { label: 'Aprobar una contratación', guideId: 'odoo-reclutamiento-aprobar-requisicion' },
     ],
   },
@@ -43,8 +43,8 @@ export const READERS: readonly Reader[] = [
     label: 'Vigilo la flota',
     tasks: [
       { label: 'Encontrar una unidad', guideId: 'vigiliner-monitoreo-encontrar-unidad' },
-      { label: 'No veo una unidad en el mapa', guideId: 'vigiliner-monitoreo-unidad-no-aparece' },
-      { label: 'Atender el reporte de una falla', guideId: 'vigiliner-taller-reporte-a-orden' },
+      { label: 'No veo una unidad', guideId: 'vigiliner-monitoreo-unidad-no-aparece' },
+      { label: 'Atender una falla', guideId: 'vigiliner-taller-reporte-a-orden' },
     ],
   },
   {
@@ -54,7 +54,7 @@ export const READERS: readonly Reader[] = [
       { label: 'Renovar una póliza', guideId: 'vigiliner-tramites-renovar-poliza' },
       { label: 'Programar mantenimientos', guideId: 'vigiliner-taller-plan-mantenimiento' },
       {
-        label: 'Revisar un gasto de combustible',
+        label: 'Revisar el combustible',
         guideId: 'vigiliner-combustible-revisar-exceso-combustible',
       },
     ],

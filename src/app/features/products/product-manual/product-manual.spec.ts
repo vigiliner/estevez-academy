@@ -172,6 +172,8 @@ describe('ProductManual', () => {
   it('leaves out what a standalone product does not have', () => {
     open(SUELTO.slug);
     expect(headings()).toEqual(['Administrador']);
+    // A single role: nothing to choose.
+    expect(host.querySelector('fieldset')).toBeNull();
     const sidebar = TestBed.inject(SidebarService);
     expect(sidebar.title()).toBe('Suelto');
     expect(sidebar.switcher()).toBeUndefined();

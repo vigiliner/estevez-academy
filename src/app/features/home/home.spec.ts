@@ -28,6 +28,7 @@ describe('Home', () => {
     const products: Partial<ProductsService> = {
       catalog: signal(catalog),
       guides: signal([]),
+      featuredGuides: signal([]),
       allProducts: signal([]),
     };
     TestBed.configureTestingModule({

@@ -157,8 +157,8 @@ export interface ManualGuide {
   readonly id: string;
   readonly title: string;
   /**
-   * Si existe, la guía es una tarea frecuente: el buscador la sugiere con este texto corto cuando
-   * la caja está vacía. Las tareas del inicio se eligen en `features/home/readers.ts`.
+   * Si existe, la guía es una tarea frecuente: sale con este texto corto en la cinta del inicio y en
+   * el buscador vacío. Las tareas de cada persona se eligen en `features/home/readers.ts`.
    */
   readonly featuredLabel?: string;
   /**

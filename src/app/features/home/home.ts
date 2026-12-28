@@ -35,6 +35,7 @@ export class Home {
   protected readonly catalog = this.view.catalog;
   protected readonly highlightedSlug = this.view.highlightedSlug;
   protected readonly guides = this.productsService.guides;
+  protected readonly featured = this.productsService.featuredGuides;
   protected readonly track = viewChild<ElementRef<HTMLElement>>('track');
   private readonly hero = viewChild<ElementRef<HTMLElement>>('hero');
 

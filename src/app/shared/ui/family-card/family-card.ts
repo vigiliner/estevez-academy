@@ -16,7 +16,7 @@ import { MODULE_ICON_PATHS, Product, ProductFamily } from '../../models/product.
     <a
       [attr.data-family]="family().slug"
       [routerLink]="['/productos', family().slug]"
-      class="group flex h-full flex-col rounded-xl border border-border bg-surface p-5 shadow-sm border-t-[3px] transition duration-200 hover:border-blue-300 hover:shadow-lg motion-safe:hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:border-blue-700"
+      class="group flex h-full flex-col rounded-xl border border-border bg-surface p-5 [@media(max-height:700px)]:p-4 shadow-sm border-t-[3px] transition duration-200 hover:border-blue-300 hover:shadow-lg motion-safe:hover:-translate-y-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 dark:hover:border-blue-700"
       [class.ring-2]="highlighted()"
       [class.ring-accent]="highlighted()"
       [class.border-accent]="highlighted()"
@@ -40,7 +40,10 @@ import { MODULE_ICON_PATHS, Product, ProductFamily } from '../../models/product.
       <span class="mt-3 text-lg font-semibold text-heading group-hover:text-accent">
         {{ family().name }}
       </span>
-      <span class="mt-1 line-clamp-3 pb-4 text-sm text-body">{{ family().shortDescription }}</span>
+      <span
+        class="mt-1 line-clamp-3 mb-4 [@media(max-height:700px)]:line-clamp-2 [@media(max-height:700px)]:mb-3 text-sm text-body"
+        >{{ family().shortDescription }}</span
+      >
       <!-- The footer is decorative (icons only): screen readers get the module names here. -->
       <span class="sr-only">{{ modulesText() }}</span>
 

@@ -8,27 +8,26 @@
   <app-hero-facets [animated]="true" [spotlight]="true" />
 
   <div
-    class="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 lg:grid-cols-[1fr_auto] [@media(max-height:760px)]:py-6 [@media(min-height:880px)]:lg:py-12"
+    class="relative mx-auto grid max-w-6xl items-center gap-8 px-4 py-8 max-sm:py-5 lg:grid-cols-[1fr_auto] [@media(max-height:760px)]:py-5 [@media(max-height:700px)]:py-2 [@media(min-height:880px)]:lg:py-12"
   >
     <div class="min-w-0 text-center lg:text-left">
-      <app-hero-greeting class="mb-3 [@media(max-height:760px)]:mb-2" />
+      <app-hero-greeting
+        class="mb-3 [@media(max-height:760px)]:mb-2 [@media(max-height:700px)]:lg:hidden"
+      />
       <h1
         id="hero-heading"
-        class="mx-auto max-w-3xl text-4xl leading-[1.12] font-semibold text-balance text-hero-heading lg:mx-0 [@media(min-height:880px)]:sm:text-5xl"
+        class="mx-auto max-w-3xl text-4xl leading-[1.12] font-semibold text-balance text-hero-heading max-sm:text-3xl lg:mx-0 [@media(max-height:700px)]:text-3xl [@media(max-height:600px)]:lg:max-w-none [@media(max-height:600px)]:lg:text-2xl [@media(min-height:880px)]:sm:text-5xl"
       >
         Aprende a usar las herramientas de Estevez.Jor, paso a paso.
       </h1>
       <p
-        class="mx-auto mt-3 max-w-2xl text-lg text-hero-body lg:mx-0 [@media(max-height:760px)]:mt-2 [@media(max-height:760px)]:text-base"
+        class="mx-auto mt-3 max-w-2xl text-lg text-hero-body lg:mx-0 [@media(max-height:760px)]:mt-2 [@media(max-height:760px)]:text-base [@media(max-height:640px)]:lg:hidden"
       >
-        Manuales por rol, guías y documentación de cada producto, en un solo lugar.
+        ¿Qué necesitas hacer? Toca una tarea y te llevamos paso a paso.
       </p>
 
-      @if (guides().length) {
-        <app-task-finder
-          class="mx-auto mt-5 max-w-3xl lg:mx-0 [@media(max-height:760px)]:mt-3"
-          [guides]="guides()"
-        />
+      @if (featured().length) {
+        <app-task-finder class="mt-3" [guides]="guides()" [featured]="featured()" />
       }
     </div>
 
@@ -37,7 +36,7 @@
 </section>
 
 <section
-  class="mx-auto max-w-6xl px-4 py-5 [@media(max-height:760px)]:py-4"
+  class="mx-auto max-w-6xl px-4 py-5 [@media(max-height:760px)]:py-4 [@media(max-height:700px)]:py-3"
   aria-labelledby="productos-heading"
 >
   <div class="flex items-center justify-between gap-4">
@@ -49,7 +48,7 @@
           (click)="scrollByCards(-1)"
           [disabled]="atStart()"
           aria-label="Producto anterior"
-          class="rounded-full border-2 border-faint bg-surface-alt p-2.5 text-body shadow-sm transition-colors duration-150 hover:border-accent hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-faint disabled:hover:bg-surface-alt disabled:hover:text-body focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          class="rounded-full border-2 border-faint bg-surface-alt p-2.5 [@media(max-height:700px)]:p-1.5 text-body shadow-sm transition-colors duration-150 hover:border-accent hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-faint disabled:hover:bg-surface-alt disabled:hover:text-body focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
         >
           <svg
             class="h-5 w-5"
@@ -67,7 +66,7 @@
           (click)="scrollByCards(1)"
           [disabled]="atEnd()"
           aria-label="Siguiente producto"
-          class="rounded-full border-2 border-faint bg-surface-alt p-2.5 text-body shadow-sm transition-colors duration-150 hover:border-accent hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-faint disabled:hover:bg-surface-alt disabled:hover:text-body focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          class="rounded-full border-2 border-faint bg-surface-alt p-2.5 [@media(max-height:700px)]:p-1.5 text-body shadow-sm transition-colors duration-150 hover:border-accent hover:bg-accent-muted hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-faint disabled:hover:bg-surface-alt disabled:hover:text-body focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
         >
           <svg
             class="h-5 w-5"

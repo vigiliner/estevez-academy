@@ -87,6 +87,9 @@ export class ProductManual implements GlossaryScope {
   protected readonly onlyRole = computed(() => {
     const role = this.myRole();
     const fragment = this.fragment();
+    if ((this.product()?.userManual.length ?? 0) < 2) {
+      return undefined;
+    }
     if (!role || !fragment || fragment === this.settledFragment()) {
       return role;
     }

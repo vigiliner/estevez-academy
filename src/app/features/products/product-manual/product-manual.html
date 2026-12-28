@@ -50,7 +50,7 @@
       Guía paso a paso de {{ product.name }} organizada por rol, con descripción y capturas de
       pantalla reales del sistema.
     </p>
-    @if (product.userManual.length) {
+    @if (product.userManual.length > 1) {
       <!-- "¿Cuál es tu rol?": the pick is marked across the whole manual (and carries over to other
            modules with a role of the same name). Pressing the chosen one again clears it. -->
       <fieldset class="mt-4 min-w-0 print:hidden" aria-labelledby="mi-rol-label">
