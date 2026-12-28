@@ -30,7 +30,7 @@ type Suggestion =
   | { readonly kind: 'guide'; readonly guide: FeaturedGuide };
 
 const KIND_LABELS: Record<SearchResultKind, string> = {
-  functional: 'Funcional',
+  functional: 'El módulo',
   technical: 'Técnica',
   manual: 'Manual',
 };

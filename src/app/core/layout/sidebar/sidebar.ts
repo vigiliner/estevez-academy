@@ -479,7 +479,7 @@ export class Sidebar {
   /**
    * The group the reader is in: the one holding the scroll-spy's active section or, before any
    * section is active, the first group whose links point at the current page (the manual's group
-   * on the manual page, "Documentación funcional" on the detail page).
+   * on the manual page, "Conoce el módulo" on the detail page).
    */
   protected readonly activeGroup = computed(() => {
     const groups = this.items().filter((item) => item.collapsible && item.children?.length);

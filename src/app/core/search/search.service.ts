@@ -139,10 +139,10 @@ function buildManualResults(product: Product, role: ManualRole): SearchResult[] 
 function buildProductIndex(product: Product): SearchResult[] {
   return [
     ...product.functionalDoc.map((section) =>
-      buildDocResult(product, section, 'functional', 'Documentación funcional'),
+      buildDocResult(product, section, 'functional', 'Conoce el módulo'),
     ),
     ...product.technicalDoc.map((section) =>
-      buildDocResult(product, section, 'technical', 'Documentación técnica'),
+      buildDocResult(product, section, 'technical', 'Información técnica'),
     ),
     ...product.userManual.flatMap((role) => buildManualResults(product, role)),
   ];

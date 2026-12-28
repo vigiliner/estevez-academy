@@ -12,8 +12,8 @@ import { productSectionKeys } from '../data/product-sidebar';
 
 /**
  * One module inside a family page. The module name is the card's main link, stretched over the
- * whole card (`after:absolute after:inset-0`), so clicking anywhere opens its documentation; the
- * "Manual" shortcut sits above that layer (`relative z-10`) as a second, separate link. Its
+ * whole card (`after:absolute after:inset-0`), so clicking anywhere opens its manual, which is what
+ * almost everyone needs; "Conócelo" sits above that layer (`relative z-10`) as a second link. Its
  * position in the journey is shown by the rail on the family page, not by the card itself.
  */
 @Component({
@@ -108,7 +108,7 @@ import { productSectionKeys } from '../data/product-sidebar';
       </ng-template>
       <ng-template #title>
         <a
-          [routerLink]="['/productos', product().slug]"
+          [routerLink]="mainLink()"
           class="group-hover:text-accent after:absolute after:inset-0 after:rounded-xl focus:outline-none focus-visible:after:ring-2 focus-visible:after:ring-blue-600"
         >
           {{ product().moduleName ?? product().name }}
@@ -135,7 +135,7 @@ import { productSectionKeys } from '../data/product-sidebar';
           class="inline-flex items-center gap-1 whitespace-nowrap text-accent"
           aria-hidden="true"
         >
-          Documentación
+          {{ product().userManual.length ? 'Ver manual' : 'Conócelo' }}
           <svg
             class="h-4 w-4 transition-transform duration-200 motion-safe:group-hover:translate-x-1"
             [class]="compact() ? 'xl:max-[1359px]:hidden' : ''"
@@ -153,9 +153,9 @@ import { productSectionKeys } from '../data/product-sidebar';
         </span>
         @if (product().userManual.length) {
           <a
-            [routerLink]="['/productos', product().slug, 'manual']"
+            [routerLink]="['/productos', product().slug]"
             class="relative z-10 inline-flex items-center gap-1.5 rounded-md px-1.5 py-0.5 whitespace-nowrap text-body hover:bg-surface-hover hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-            [attr.aria-label]="'Manual de usuario de ' + (product().moduleName ?? product().name)"
+            [attr.aria-label]="'Conócelo: ' + (product().moduleName ?? product().name)"
           >
             <svg
               class="h-4 w-4"
@@ -172,7 +172,7 @@ import { productSectionKeys } from '../data/product-sidebar';
                 d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25"
               />
             </svg>
-            Manual
+            Conócelo
           </a>
         }
       </div>
@@ -199,6 +199,10 @@ export class ModuleCard {
     return Math.round((keys.filter((key) => read.has(key)).length / keys.length) * 100);
   });
 
+  protected readonly mainLink = computed(() => {
+    const { slug, userManual } = this.product();
+    return userManual.length ? ['/productos', slug, 'manual'] : ['/productos', slug];
+  });
   protected readonly iconPath = computed(() => {
     const icon = this.product().moduleIcon;
     return icon ? MODULE_ICON_PATHS[icon] : '';

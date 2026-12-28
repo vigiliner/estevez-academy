@@ -2,6 +2,7 @@ import { Injectable, computed, signal } from '@angular/core';
 import {
   CatalogEntry,
   FeaturedGuide,
+  ManualGuide,
   MODULE_ICON_PATHS,
   Product,
   ProductFamily,
@@ -70,6 +71,20 @@ const PRODUCTS: Product[] = [
   ODOO_TIEMPO_PERSONAL,
 ];
 
+const linkTo =
+  (product: Product) =>
+  (guide: ManualGuide): FeaturedGuide => ({
+    id: `${product.slug}-${guide.id}`,
+    label: guide.featuredLabel ?? guide.title,
+    title: guide.title,
+    productLabel: product.moduleName ?? product.name,
+    routerLink: ['/productos', product.slug, 'manual'],
+    fragment: `guia-${guide.id}`,
+    iconPath: product.moduleIcon ? MODULE_ICON_PATHS[product.moduleIcon] : undefined,
+    iconUrl: product.moduleIcon ? undefined : product.iconUrl,
+    familySlug: product.familySlug,
+  });
+
 @Injectable({ providedIn: 'root' })
 export class ProductsService {
   private readonly products = signal<Product[]>(PRODUCTS);
@@ -106,29 +121,18 @@ export class ProductsService {
     return entries;
   });
 
+  /** Cada guía de cada manual, lista para enlazarse desde fuera de él. */
+  readonly guides = computed<FeaturedGuide[]>(() =>
+    this.products().flatMap((product) => (product.manualGuides ?? []).map(linkTo(product))),
+  );
+
   /**
-   * Tareas frecuentes para los accesos rápidos del inicio. Se intercalan por producto (una de
-   * cada uno, por turnos) para que ninguno acapare la cinta; cada una lleva el icono de su módulo.
+   * Tareas frecuentes para los accesos rápidos del buscador. Se intercalan por producto (una de
+   * cada uno, por turnos) para que ninguno acapare la lista; cada una lleva el icono de su módulo.
    */
   readonly featuredGuides = computed<FeaturedGuide[]>(() => {
     const perProduct = this.products().map((product) =>
-      (product.manualGuides ?? []).flatMap((guide): FeaturedGuide[] =>
-        guide.featuredLabel
-          ? [
-              {
-                id: `${product.slug}-${guide.id}`,
-                label: guide.featuredLabel,
-                title: guide.title,
-                productLabel: product.moduleName ?? product.name,
-                routerLink: ['/productos', product.slug, 'manual'],
-                fragment: `guia-${guide.id}`,
-                iconPath: product.moduleIcon ? MODULE_ICON_PATHS[product.moduleIcon] : undefined,
-                iconUrl: product.moduleIcon ? undefined : product.iconUrl,
-                familySlug: product.familySlug,
-              },
-            ]
-          : [],
-      ),
+      (product.manualGuides ?? []).filter((guide) => guide.featuredLabel).map(linkTo(product)),
     );
     const rounds = Math.max(0, ...perProduct.map((guides) => guides.length));
     return Array.from({ length: rounds }, (_, round) =>

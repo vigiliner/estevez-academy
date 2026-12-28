@@ -72,7 +72,9 @@
             reader path to the same page, so the node stays out of the tab order.
           -->
             <a
-              [routerLink]="['/productos', module.slug]"
+              [routerLink]="
+                ['/productos', module.slug].concat(module.userManual.length ? 'manual' : [])
+              "
               tabindex="-1"
               aria-hidden="true"
               [title]="'Ir a ' + (module.moduleName ?? module.name)"

@@ -157,10 +157,14 @@ export interface ManualGuide {
   readonly id: string;
   readonly title: string;
   /**
-   * Si existe, la guía es una tarea frecuente: aparece con este texto corto en los accesos
-   * rápidos del inicio (chips del hero y "Guías más usadas" del sidebar).
+   * Si existe, la guía es una tarea frecuente: el buscador la sugiere con este texto corto cuando
+   * la caja está vacía. Las tareas del inicio se eligen en `features/home/readers.ts`.
    */
   readonly featuredLabel?: string;
+  /**
+   * Para quién es: el nombre corto de un rol del manual, varios unidos con « y » o « / », o «Todos
+   * los roles». Con un rol elegido, el manual solo muestra las guías de ese rol.
+   */
   readonly role: string;
   readonly summary: string;
   readonly steps: readonly ManualGuideStep[];

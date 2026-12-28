@@ -45,6 +45,8 @@ Esta guía resume cómo se hizo **Tiempo personal**, que es el piloto aprobado. 
    - `callouts`: un `example` con personas ficticias, un `tip` y un `warning` con el mensaje de error exacto;
    - `businessRules`;
    - `tables`: una tabla de estados, con `tone` por fila, y otra comparativa.
+   - `role` de cada guía: el nombre corto de un rol de ese manual («Recursos Humanos»), varios unidos con « y » o « / », o «Todos los roles». De ahí sale qué guías ve cada quien; una prueba falla si el nombre no existe en el manual;
+   - si el módulo resuelve algo que la gente busca a diario, agregarlo a las tareas del inicio (`features/home/readers.ts`), dicho como lo diría esa persona.
 4. **Capturas finales.** Agregarlas a `SHOTS` (`shots.mjs`):
    - con `clip` al área útil: contenido, sección o diálogo, nunca el menú de administrador;
    - con `find` para que el ejemplo se busque dentro del navegador;

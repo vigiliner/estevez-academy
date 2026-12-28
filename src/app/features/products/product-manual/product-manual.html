@@ -55,11 +55,11 @@
            modules with a role of the same name). Pressing the chosen one again clears it. -->
       <fieldset class="mt-4 min-w-0 print:hidden" aria-labelledby="mi-rol-label">
         <p id="mi-rol-label" class="text-sm font-medium text-hero-body">
-          ¿Cuál es tu rol? <span class="font-normal">Te marcamos lo que te toca.</span>
+          ¿Cuál es tu rol? <span class="font-normal">Te mostramos solo lo que te toca.</span>
         </p>
         <div class="mt-2 flex flex-wrap items-center gap-1.5">
           @for (role of product.userManual; track role.id) {
-            @let chosen = myRole()?.id === role.id;
+            @let chosen = onlyRole()?.id === role.id;
             <button
               type="button"
               [attr.aria-pressed]="chosen"
@@ -86,6 +86,19 @@
               {{ role.name }}
             </button>
           }
+          <button
+            type="button"
+            [attr.aria-pressed]="!onlyRole()"
+            (click)="showAll()"
+            class="inline-flex items-center rounded-full border px-3 py-1 text-[13px] font-medium shadow-sm backdrop-blur transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 focus-visible:ring-offset-hero"
+            [class]="
+              onlyRole()
+                ? 'border-border bg-surface/80 text-heading hover:border-brand hover:text-accent'
+                : 'border-blue-600 bg-blue-600 text-white'
+            "
+          >
+            Ver todo
+          </button>
           @if (myRole(); as mine) {
             <a
               [routerLink]="[]"
@@ -118,9 +131,9 @@
     @if (product.userManual.length) {
       @if (product.manualOverview; as overview) {
         <section id="resumen" class="scroll-mt-6">
-          <h2 class="text-2xl font-bold text-heading">Matriz de capacidades</h2>
+          <h2 class="text-2xl font-bold text-heading">Qué puede hacer cada quien</h2>
           <p class="mt-2 text-body">
-            Qué puede hacer cada rol en {{ product.name }}, de un vistazo.
+            Lo que permite cada rol en {{ product.name }}, de un vistazo.
           </p>
           <app-capability-matrix [overview]="overview" [mine]="myColumn()" class="mt-5" />
         </section>
@@ -139,7 +152,7 @@
       }
 
       <div class="mt-16 space-y-16">
-        @for (role of product.userManual; track role.id) {
+        @for (role of roles(); track role.id) {
           <section
             [id]="'rol-' + role.id"
             [attr.aria-labelledby]="'rol-heading-' + role.id"
@@ -184,14 +197,14 @@
         }
       </div>
 
-      @if (product.manualGuides?.length) {
+      @if (guides().length) {
         <section class="mt-16">
           <h2 class="text-2xl font-bold text-heading">Guías paso a paso</h2>
           <p class="mt-2 text-body">
             Cómo registrar los elementos más comunes, con capturas de cada paso.
           </p>
           <div class="mt-8 space-y-16">
-            @for (guide of product.manualGuides; track guide.id) {
+            @for (guide of guides(); track guide.id) {
               <div [id]="'guia-' + guide.id" class="scroll-mt-6">
                 <div class="group/heading flex items-center gap-1">
                   <h3
@@ -233,6 +246,24 @@
             }
           </div>
         </section>
+      }
+
+      @if (onlyRole(); as mine) {
+        <div
+          class="mt-16 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface p-4 print:hidden"
+        >
+          <p class="text-sm text-body">
+            Estás viendo solo lo de <strong class="text-heading">{{ mine.name }}</strong
+            >.
+          </p>
+          <button
+            type="button"
+            (click)="showAll()"
+            class="rounded-lg border border-border px-3.5 py-2 text-sm font-medium text-heading transition-colors duration-150 hover:border-brand hover:text-accent focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
+          >
+            Ver el manual completo
+          </button>
+        </div>
       }
     } @else {
       <p class="mt-8 text-muted">El manual de usuario de este producto está en preparación.</p>

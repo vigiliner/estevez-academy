@@ -714,6 +714,32 @@ export const ODOO_ASISTENCIA: Product = {
   ],
   manualGuides: [
     {
+      id: 'marcar-asistencia',
+      featuredLabel: 'Marcar entrada y salida',
+      title: 'Marcar tu entrada y tu salida desde el celular',
+      role: 'Empleado',
+      summary: 'Cuatro pasos al llegar. Al salir, los mismos.',
+      steps: [
+        {
+          title: 'Abre el ERP en tu celular',
+          description: 'Toca el **botón de asistencia**, en la barra de arriba.',
+        },
+        {
+          title: 'Da permiso',
+          description: 'Si el navegador lo pide, permite la **ubicación** y la **cámara**.',
+        },
+        {
+          title: 'Toca el botón circular',
+          description: 'Mira de frente, con buena luz y sin gorra: la cámara busca tu rostro.',
+        },
+        {
+          title: 'Revisa que haya pasado',
+          description:
+            'La lista te dice qué se revisó. Si te rechaza por ubicación, comprueba que el GPS esté encendido.',
+        },
+      ],
+    },
+    {
       id: 'aprobar-asistencia',
       featuredLabel: 'Revisar asistencias',
       title: 'Aprobar o rechazar una asistencia pendiente',

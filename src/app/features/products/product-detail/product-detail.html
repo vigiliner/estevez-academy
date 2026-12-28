@@ -93,9 +93,7 @@
 
   <article class="py-10" [class]="docContainer">
     <section aria-labelledby="funcional-heading">
-      <h2 id="funcional-heading" class="text-xl font-semibold text-heading">
-        Documentación funcional
-      </h2>
+      <h2 id="funcional-heading" class="text-xl font-semibold text-heading">Conoce el módulo</h2>
       @if (product.functionalDoc.length) {
         <div class="mt-4 space-y-5">
           @for (section of product.functionalDoc; track section.title) {
@@ -117,7 +115,7 @@
     </section>
 
     <section class="mt-8" aria-labelledby="tecnico-heading">
-      <h2 id="tecnico-heading" class="text-xl font-semibold text-heading">Documentación técnica</h2>
+      <h2 id="tecnico-heading" class="text-xl font-semibold text-heading">Información técnica</h2>
       @if (product.technicalDoc.length) {
         <div class="mt-4 space-y-5">
           @for (section of product.technicalDoc; track section.title) {

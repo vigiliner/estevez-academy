@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { ActivatedRoute, provideRouter } from '@angular/router';
+import { BehaviorSubject } from 'rxjs';
 import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
 import type { Product, ProductFamily } from '../../../shared/models/product.model';
 import { ProductsService } from '../data/products.service';
@@ -99,6 +100,7 @@ describe('ProductManual', () => {
   let fixture: ComponentFixture<ProductManual>;
   let host: HTMLElement;
   let main: HTMLElement;
+  let fragment: BehaviorSubject<string | null>;
 
   function open(slug: string): void {
     fixture = TestBed.createComponent(ProductManual);
@@ -122,8 +124,13 @@ describe('ProductManual', () => {
 
   beforeEach(() => {
     localStorage.clear();
+    fragment = new BehaviorSubject<string | null>(null);
     TestBed.configureTestingModule({
-      providers: [provideRouter([]), { provide: ProductsService, useValue: PRODUCTS_SERVICE }],
+      providers: [
+        provideRouter([]),
+        { provide: ProductsService, useValue: PRODUCTS_SERVICE },
+        { provide: ActivatedRoute, useValue: { fragment } },
+      ],
     });
   });
 
@@ -138,7 +145,7 @@ describe('ProductManual', () => {
   it('shows the matrix, the common steps, each role and the guides, in that order', () => {
     open(PERMISOS.slug);
     expect(headings()).toEqual([
-      'Matriz de capacidades',
+      'Qué puede hacer cada quien',
       'Para todos los roles',
       'Empleado',
       'Recursos Humanos: permisos',
@@ -195,7 +202,7 @@ describe('ProductManual', () => {
     click(button('Empleado'));
     expect(button('Empleado').getAttribute('aria-pressed')).toBe('true');
     expect(roleSection('empleado').textContent).toContain('Tu rol');
-    expect(roleSection('rh').textContent).not.toContain('Tu rol');
+    expect(roleSection('rh')).toBeNull();
     expect(tags()).toEqual(['rol-empleado']);
     expect(host.querySelector('fieldset a')?.getAttribute('href')).toContain('#rol-empleado');
 
@@ -203,6 +210,42 @@ describe('ProductManual', () => {
     expect(button('Empleado').getAttribute('aria-pressed')).toBe('false');
     expect(host.querySelector('fieldset a')).toBeNull();
     expect(tags()).toEqual([]);
+  });
+
+  it('shows only what the chosen role needs, and the whole manual again on request', () => {
+    open(PERMISOS.slug);
+    expect(button('Ver todo').getAttribute('aria-pressed')).toBe('true');
+    click(button('Empleado'));
+    expect(headings()).toEqual(['Qué puede hacer cada quien', 'Para todos los roles', 'Empleado']);
+    expect(host.querySelector('#guia-alta')).toBeNull();
+    expect(host.textContent).toContain('Estás viendo solo lo de Empleado');
+
+    click(button('Ver el manual completo'));
+    expect(headings()).toContain('Invitado');
+    expect(host.querySelector('#guia-alta')).not.toBeNull();
+    expect(button('Ver el manual completo')).toBeUndefined();
+  });
+
+  it.each([
+    { link: 'rol-rh', whole: true },
+    { link: 'rol-rh-aprobar', whole: true },
+    { link: 'guia-alta', whole: true },
+    { link: 'rol-empleado-pedir', whole: false },
+    { link: 'comun-entrar-al-sistema', whole: false },
+  ])('a link to #$link shows the whole manual: $whole', ({ link, whole }) => {
+    fragment.next(link);
+    open(PERMISOS.slug);
+    click(button('Ver todo'));
+    fragment.next(null);
+    click(button('Empleado'));
+    fragment.next(link);
+    fixture.detectChanges();
+    expect(roleSection('rh') !== null).toBe(whole);
+    // Picking the role again wins over a link already followed.
+    if (whole) {
+      click(button('Empleado'));
+      expect(roleSection('rh')).toBeNull();
+    }
   });
 
   it('finds the matrix column of the role by its first word', () => {

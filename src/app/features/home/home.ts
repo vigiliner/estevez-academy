@@ -14,13 +14,13 @@ import { ProductsService } from '../products/data/products.service';
 import { HeroFacets } from '../../shared/ui/hero-facets/hero-facets';
 import { HeroGreeting } from './hero-greeting';
 import { LogoAssembly } from './logo-assembly';
-import { PopularMarquee } from './popular-marquee';
+import { TaskFinder } from './task-finder';
 
 const SCROLL_END_TOLERANCE_PX = 4;
 
 @Component({
   selector: 'app-home',
-  imports: [ProductCard, FamilyCard, HeroFacets, LogoAssembly, HeroGreeting, PopularMarquee],
+  imports: [ProductCard, FamilyCard, HeroFacets, LogoAssembly, HeroGreeting, TaskFinder],
   templateUrl: './home.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -34,7 +34,7 @@ export class Home {
 
   protected readonly catalog = this.view.catalog;
   protected readonly highlightedSlug = this.view.highlightedSlug;
-  protected readonly featuredGuides = this.productsService.featuredGuides;
+  protected readonly guides = this.productsService.guides;
   protected readonly track = viewChild<ElementRef<HTMLElement>>('track');
   private readonly hero = viewChild<ElementRef<HTMLElement>>('hero');
 

@@ -112,10 +112,10 @@ describe('ProductFamily', () => {
       return { fixture, host: fixture.nativeElement as HTMLElement };
     }
 
-    it('links to the documentation and to the manual', () => {
+    it('opens the manual first, with a second link to get to know the module', () => {
       const { host } = card(VENTAS);
       const links = [...host.querySelectorAll('a')].map((item) => item.getAttribute('href'));
-      expect(links).toEqual(['/productos/ventas', '/productos/ventas/manual']);
+      expect(links).toEqual(['/productos/ventas/manual', '/productos/ventas']);
       expect(host.textContent).toContain('2 roles y 2 guías');
       expect(host.textContent).not.toContain('Disponible');
     });

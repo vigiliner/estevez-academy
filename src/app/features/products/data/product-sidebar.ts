@@ -93,7 +93,7 @@ export function buildProductSidebarItems(product: Product): SidebarItem[] {
 
   if (product.functionalDoc.length) {
     items.push({
-      label: 'Documentación funcional',
+      label: 'Conoce el módulo',
       icon: 'book-open',
       collapsible: true,
       children: product.functionalDoc.map((section, index) => ({
@@ -107,7 +107,7 @@ export function buildProductSidebarItems(product: Product): SidebarItem[] {
 
   if (product.technicalDoc.length) {
     items.push({
-      label: 'Documentación técnica',
+      label: 'Información técnica',
       icon: 'code',
       collapsible: true,
       children: product.technicalDoc.map((section, index) => ({
@@ -123,7 +123,7 @@ export function buildProductSidebarItems(product: Product): SidebarItem[] {
     const manualLink = [...detailLink, 'manual'];
     const children: SidebarItem[] = [
       {
-        label: 'Matriz de capacidades',
+        label: 'Qué puede hacer cada quien',
         routerLink: manualLink,
         fragment: 'resumen',
         glyph: 'squares',

@@ -27,7 +27,7 @@ describe('Home', () => {
   function render(catalog: CatalogEntry[]): void {
     const products: Partial<ProductsService> = {
       catalog: signal(catalog),
-      featuredGuides: signal([]),
+      guides: signal([]),
       allProducts: signal([]),
     };
     TestBed.configureTestingModule({
@@ -52,7 +52,7 @@ describe('Home', () => {
     render([]);
     expect(host.textContent).toContain('Aún no hay productos documentados.');
     expect(button('Siguiente producto')).toBeNull();
-    expect(host.querySelector('app-popular-marquee')).toBeNull();
+    expect(host.querySelector('app-task-finder')).toBeNull();
   });
 
   it('enables the paging buttons according to the position of the carousel', () => {

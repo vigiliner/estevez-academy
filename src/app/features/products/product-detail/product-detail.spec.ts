@@ -142,7 +142,7 @@ describe('ProductDetail', () => {
     const image = () => host.querySelector('app-page-hero img');
     expect(image()?.getAttribute('src')).toContain('icono.png');
     expect(text()).toContain('Beta cerrada');
-    expect(text()).toContain('1 rol ');
+    expect(text()).toMatch(/1 rol(?!es)/);
     open('con-logo');
     expect(image()?.getAttribute('alt')).toBe('Suelto logo');
   });
