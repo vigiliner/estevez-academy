@@ -16,6 +16,28 @@ const TRUCK: Record<TruckPlace, string> = {
 @Component({
   selector: 'app-workshop-scene',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      --wall: #d3e6e4;
+      --panel: #b4d0ce;
+      --sky: #eefaff;
+      --trees: #9fd0ae;
+      --frame: #4f7074;
+      --beam: #fffbe6;
+      --floor: #dde6e5;
+      --edge: #a9b9b8;
+    }
+    :host-context(.dark) {
+      --wall: #264449;
+      --panel: #1d373b;
+      --sky: #41697a;
+      --trees: #2b5550;
+      --frame: #12262a;
+      --beam: #ffe9a8;
+      --floor: #50625f;
+      --edge: #394a49;
+    }
+  `,
   template: `
     <svg
       viewBox="0 0 960 380"
@@ -24,18 +46,18 @@ const TRUCK: Record<TruckPlace, string> = {
       aria-hidden="true"
     >
       <!-- Back wall, with the light of the two doors -->
-      <rect width="960" height="380" fill="#2f5358" />
-      <rect y="196" width="960" height="116" fill="#264449" />
+      <rect width="960" height="380" fill="var(--wall)" />
+      <rect y="196" width="960" height="116" fill="var(--panel)" />
       <rect y="192" width="960" height="5" fill="#f2b705" />
-      <g fill="#bfe3ea">
+      <g fill="var(--sky)">
         <rect y="70" width="112" height="242" />
         <rect x="848" y="70" width="112" height="242" />
       </g>
-      <g fill="#8dbb9f">
+      <g fill="var(--trees)">
         <path d="M0 262 Q 30 236 58 252 T 112 246 V 312 H 0 Z" />
         <path d="M848 250 Q 880 232 910 250 T 960 244 V 312 H 848 Z" />
       </g>
-      <g fill="#1b3337">
+      <g fill="var(--frame)">
         <rect y="52" width="118" height="20" />
         <rect x="842" y="52" width="118" height="20" />
         <rect x="110" y="70" width="8" height="242" />
@@ -44,19 +66,19 @@ const TRUCK: Record<TruckPlace, string> = {
       <!-- Lamps -->
       @for (x of [250, 470, 690]; track x) {
         <g>
-          <path [attr.d]="'M' + x + ' 0 V 26'" stroke="#1b3337" stroke-width="4" />
+          <path [attr.d]="'M' + x + ' 0 V 26'" stroke="var(--frame)" stroke-width="4" />
           <path
             [attr.d]="
               'M' + (x - 34) + ' 44 L' + (x - 14) + ' 24 H' + (x + 14) + ' L' + (x + 34) + ' 44 Z'
             "
-            fill="#1b3337"
+            fill="var(--frame)"
           />
           <path
             [attr.d]="
               'M' + (x - 30) + ' 44 H' + (x + 30) + ' L' + (x + 104) + ' 312 H' + (x - 104) + ' Z'
             "
-            fill="#ffe9a8"
-            [attr.opacity]="working() ? 0.16 : 0.07"
+            fill="var(--beam)"
+            [attr.opacity]="working() ? 0.26 : 0.12"
             class="shop-light"
           />
         </g>
@@ -103,8 +125,8 @@ const TRUCK: Record<TruckPlace, string> = {
         <circle cx="78" cy="96" r="8" fill="#12262a" />
       </g>
       <!-- Floor -->
-      <rect y="312" width="960" height="68" fill="#8b9a98" />
-      <rect y="312" width="960" height="6" fill="#6f7f7d" />
+      <rect y="312" width="960" height="68" fill="var(--floor)" />
+      <rect y="312" width="960" height="6" fill="var(--edge)" />
       <g fill="#f2b705">
         @for (x of stripes; track x) {
           <path [attr.d]="'M' + x + ' 356 l 16 -14 h 18 l -16 14 Z'" />

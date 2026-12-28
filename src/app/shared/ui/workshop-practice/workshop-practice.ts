@@ -29,6 +29,14 @@ import {
   WORKSHOPS,
   exitError,
 } from './workshop-day';
+import { PracticeStage } from '../practice-stage/practice-stage';
+import {
+  DIALOG_BOX,
+  MAIN_BUTTON,
+  PLAIN_BUTTON,
+  PracticeEnding,
+  TEXT_INPUT,
+} from '../practice-stage/practice-ui';
 import { Delivery, TruckPlace, WorkshopScene } from './workshop-scene';
 
 /** How long the supplier takes to bring the missing disc. */
@@ -41,9 +49,6 @@ interface LogEntry {
   readonly text: string;
 }
 
-const BUTTON =
-  'min-h-11 cursor-pointer rounded-lg px-4 py-2 text-left text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1d4ed8] focus-visible:ring-offset-2';
-
 let instances = 0;
 
 /**
@@ -52,16 +57,23 @@ let instances = 0;
  */
 @Component({
   selector: 'app-workshop-practice',
-  imports: [WorkshopScene],
+  imports: [PracticeStage, WorkshopScene],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './workshop-practice.html',
-  host: { class: 'mt-6 block print:hidden' },
+  host: { class: 'block' },
 })
 export class WorkshopPractice {
   protected readonly uid = `taller-${++instances}`;
-  protected readonly main = `${BUTTON} bg-[#1d4ed8] font-semibold text-white hover:bg-[#1e40af]`;
-  protected readonly plain = `${BUTTON} border border-[#5a7277] bg-white font-medium hover:bg-[#e3ecee]`;
+  protected readonly main = MAIN_BUTTON;
+  protected readonly plain = PLAIN_BUTTON;
+  protected readonly input = TEXT_INPUT;
+  protected readonly dialogBox = DIALOG_BOX;
   protected readonly missions = MISSIONS;
+  protected readonly ending: PracticeEnding = {
+    title: 'La EJ-101 volvió a la ruta',
+    clean: 'Cerraste la orden sin un solo tropiezo. Ya puedes llevar una de verdad.',
+    again: 'Repite el día e intenta hacerlo sin ninguno.',
+  };
   protected readonly priorities = PRIORITIES;
   protected readonly dates = DATES;
   protected readonly workshops = WORKSHOPS;
@@ -86,10 +98,9 @@ export class WorkshopPractice {
   protected readonly workshop = signal<string | null>(null);
   protected readonly odometer = signal('');
 
-  private readonly done = signal<ReadonlySet<MissionId>>(new Set());
-  protected readonly doneCount = computed(() => this.done().size);
+  protected readonly done = signal<readonly MissionId[]>([]);
   protected readonly mission = computed(
-    () => MISSIONS.find((mission) => !this.done().has(mission.id)) ?? null,
+    () => MISSIONS.find((mission) => !this.isDone(mission.id)) ?? null,
   );
   /** Decisions that would have cost time or safety on a real day. */
   protected readonly slips = signal(0);
@@ -143,8 +154,8 @@ export class WorkshopPractice {
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
-  protected isDone(id: MissionId): boolean {
-    return this.done().has(id);
+  private isDone(id: MissionId): boolean {
+    return this.done().includes(id);
   }
 
   protected act(id: ActionId): void {
@@ -265,7 +276,7 @@ export class WorkshopPractice {
     this.partsError.set(null);
     this.delivery.set('none');
     this.log.set([]);
-    this.done.set(new Set());
+    this.done.set([]);
     this.slips.set(0);
     this.priority.set('Media');
     this.outOfService.set(false);
@@ -329,12 +340,12 @@ export class WorkshopPractice {
   }
 
   private complete(id: MissionId): void {
-    this.done.update((all) => new Set([...all, id]));
+    this.done.update((all) => [...all, id]);
     this.notice.set(MISSIONS.find((mission) => mission.id === id)!.learnt);
   }
 
   private write(text: string): void {
-    const time = this.mission()?.time ?? '';
+    const time = this.mission()?.mark ?? '';
     this.log.update((all) => [...all, { time, text }]);
   }
 

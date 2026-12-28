@@ -19,7 +19,7 @@ describe('FuelPractice', () => {
     element?.textContent?.replaceAll(/\s+/g, ' ').trim() ?? '';
   const read = (selector: string) => clean(host.querySelector(selector));
   const click = (label: string) => {
-    const found = [...host.querySelectorAll<HTMLButtonElement>('button')].find((one) =>
+    const found = [...host.querySelectorAll<HTMLButtonElement>('dialog button')].find((one) =>
       clean(one).startsWith(label),
     );
     if (!found) throw new Error(`No hay botón «${label}»`);

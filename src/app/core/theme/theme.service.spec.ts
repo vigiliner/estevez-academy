@@ -5,7 +5,7 @@ describe('ThemeService', () => {
   const root = document.documentElement;
   const reveal = vi.fn((paint: () => void) => {
     paint();
-    return { ready: Promise.reject(new Error('skipped')) };
+    return { ready: Promise.reject(new Error('skipped')), finished: Promise.resolve() };
   });
 
   function start(prefersCalm: boolean): ThemeService {
@@ -36,11 +36,15 @@ describe('ThemeService', () => {
     expect(reveal).not.toHaveBeenCalled();
   });
 
-  it('reveals the new theme and turns the transitions back on', () => {
+  it('reveals the new theme and turns the transitions back on', async () => {
     const service = start(false);
     service.toggle();
     TestBed.tick();
     expect(reveal).toHaveBeenCalledTimes(1);
+    expect(root.dataset['reveal']).toBe('theme');
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(root.dataset['reveal']).toBeUndefined();
     expect(root.className).toBe('dark');
     expect(localStorage.getItem('estevez-academy-theme')).toBe('dark');
   });

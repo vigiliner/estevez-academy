@@ -1,6 +1,7 @@
 /**
- * The living city of the practice map, drawn on a canvas: an isometric night city where the units
- * drive, orders travel as a signal from the control tower, and the day breaks as the shift goes on.
+ * The living city of the practice map, drawn on a canvas: an isometric city where the units
+ * drive, orders travel as a signal from the control tower, and the day breaks as the shift goes on. With
+ * the light theme of the page it is already daytime.
  * It only draws what it is told: every rule of the practice lives in `FleetPractice`.
  */
 
@@ -111,6 +112,17 @@ const DAWN: typeof NIGHT = {
   window: '#fff1cf',
 };
 
+const DAY: typeof NIGHT = {
+  ground: '#c9d8ea',
+  road: '#f6f9fe',
+  line: '#a5b7d2',
+  top: '#ffffff',
+  left: '#a9bedd',
+  right: '#cbdaee',
+  park: '#9fd8b1',
+  window: '#6f97cc',
+};
+
 /** A number from 0 to 1 that depends only on the seed: the city is the same on every visit. */
 export function noise(seed: number): number {
   let hash = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
@@ -210,7 +222,14 @@ export class CityScene {
   private flight = 0;
   private palette: Palette = NIGHT;
 
+  /** The light theme of the page. */
+  private light = false;
+
   constructor(private readonly ctx: CanvasRenderingContext2D) {}
+
+  setLight(light: boolean): void {
+    this.light = light;
+  }
 
   resize(width: number, height: number, density: number): void {
     this.width = width;
@@ -270,7 +289,9 @@ export class CityScene {
     this.palette = Object.fromEntries(
       Object.entries(NIGHT).map(([name, color]) => [
         name,
-        mix(color, DAWN[name as keyof typeof DAWN], day),
+        this.light
+          ? DAY[name as keyof typeof DAY]
+          : mix(color, DAWN[name as keyof typeof DAWN], day),
       ]),
     ) as unknown as Palette;
     this.ctx.globalAlpha = 1;
@@ -282,6 +303,13 @@ export class CityScene {
     this.drawSignal();
     for (const unit of this.state.units) this.drawPin(unit);
     if (this.state.danger) this.drawDanger();
+  }
+
+  /** The color of an order on its way: it has to be seen over a bright street too. */
+  private get order(): { color: string; rgb: string } {
+    return this.light
+      ? { color: '#0369a1', rgb: '2 132 199' }
+      : { color: '#67e8f9', rgb: '34 211 238' };
   }
 
   // --- Where things are ------------------------------------------------------------------------
@@ -451,7 +479,7 @@ export class CityScene {
     }
     this.ctx.globalAlpha = solid;
     this.box(lot.x, lot.y, lot.size, lot.size, 0, lot.height);
-    this.ctx.globalAlpha = (0.85 - this.day * 0.55) * solid;
+    this.ctx.globalAlpha = (this.light ? 0.6 : 0.85 - this.day * 0.55) * solid;
     this.ctx.fillStyle = this.palette.window;
     this.ctx.beginPath();
     const floors = Math.floor(lot.height / 0.1);
@@ -517,7 +545,7 @@ export class CityScene {
     const from = this.screen(nose.x, nose.y);
     const to = this.screen(nose.x + place.dx * reach, nose.y + place.dy * reach);
     const beam = this.ctx.createLinearGradient(from.x, from.y, to.x, to.y);
-    beam.addColorStop(0, `rgb(255 240 200 / ${0.6 - this.day * 0.45})`);
+    beam.addColorStop(0, `rgb(255 240 200 / ${this.light ? 0 : 0.6 - this.day * 0.45})`);
     beam.addColorStop(1, 'rgb(255 240 200 / 0)');
     this.ctx.fillStyle = beam;
     this.ctx.beginPath();
@@ -531,16 +559,17 @@ export class CityScene {
     this.box(x - 0.035, y - 0.035, 0.07, 0.07, 0.5, TOWER_HEIGHT);
     const tip = this.screen(x, y, TOWER_HEIGHT);
     const breath = this.state.signal ? 1 : 0.5 + Math.sin(this.clock * 1.6) * 0.15;
-    this.glow(tip, this.scale * 0.32 * breath, '34 211 238', 0.7);
-    this.disc(tip, Math.max(2.5, this.scale * 0.035), '#a5f3fc');
+    this.glow(tip, this.scale * 0.32 * breath, this.order.rgb, 0.7);
+    this.disc(tip, Math.max(2.5, this.scale * 0.035), this.light ? '#0369a1' : '#a5f3fc');
   }
 
   /** Sunrise: warm light that enters from the top right corner. */
   private drawLight(): void {
     if (this.day < 0.01) return;
+    const warmth = (this.light ? 0.3 : 0.62) * this.day;
     const sun = this.ctx.createLinearGradient(this.width, 0, this.width * 0.3, this.height);
-    sun.addColorStop(0, `rgb(255 178 112 / ${0.62 * this.day})`);
-    sun.addColorStop(0.55, `rgb(255 140 120 / ${0.16 * this.day})`);
+    sun.addColorStop(0, `rgb(255 178 112 / ${warmth})`);
+    sun.addColorStop(0.55, `rgb(255 140 120 / ${warmth / 4})`);
     sun.addColorStop(1, 'rgb(255 140 120 / 0)');
     this.ctx.fillStyle = sun;
     this.ctx.fillRect(0, 0, this.width, this.height);
@@ -564,11 +593,11 @@ export class CityScene {
       const part = head - i * 0.016;
       if (part <= 0) break;
       this.ctx.globalAlpha = (1 - i / 26) * (this.flight < 1 ? 1 : 0.35);
-      this.disc(at(part), Math.max(0.8, 5 - i * 0.17), '#67e8f9');
+      this.disc(at(part), Math.max(0.8, 5 - i * 0.17), this.order.color);
     }
     this.ctx.globalAlpha = 1;
-    if (this.flight < 1) this.glow(at(head), 26, '34 211 238', 0.8);
-    else this.drawRings(to, signal.kind === 'alarm' ? '#fbbf24' : '#67e8f9');
+    if (this.flight < 1) this.glow(at(head), 26, this.order.rgb, 0.8);
+    else this.drawRings(to, signal.kind === 'alarm' ? '#fbbf24' : this.order.color);
   }
 
   /** Rings around a unit that has just received an order. */
@@ -598,7 +627,7 @@ export class CityScene {
     ctx.moveTo(base.x, base.y);
     ctx.lineTo(pin.x, pin.y);
     ctx.stroke();
-    if (chosen) this.glow(pin, 34, '34 211 238', 0.55);
+    if (chosen) this.glow(pin, 34, this.order.rgb, 0.55);
     this.disc(pin, chosen ? 14 : 11, '#0b1830');
     this.disc(pin, chosen ? 11.5 : 8.5, color);
     if (unit.locked) this.drawLock(pin);
@@ -607,11 +636,13 @@ export class CityScene {
     const text = unit.speed > 80 ? `${unit.id}  ${unit.speed} km/h` : unit.id;
     const half = ctx.measureText(text).width / 2 + 7;
     const top = pin.y - (chosen ? 40 : 34);
-    ctx.fillStyle = unit.speed > 80 ? '#991b1b' : 'rgb(11 24 48 / 0.92)';
+    const speeding = unit.speed > 80;
+    const plate = this.light ? '#ffffff' : 'rgb(11 24 48 / 0.92)';
+    ctx.fillStyle = speeding ? '#991b1b' : plate;
     ctx.beginPath();
     ctx.roundRect(pin.x - half, top, half * 2, 21, 6);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = this.light && !speeding ? '#0b1830' : '#ffffff';
     ctx.fillText(text, pin.x, top + 15);
   }
 

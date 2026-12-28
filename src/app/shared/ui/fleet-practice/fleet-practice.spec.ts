@@ -23,7 +23,7 @@ describe('FleetPractice', () => {
 
   const text = () => host.textContent?.replaceAll(/\s+/g, ' ') ?? '';
   const button = (label: string) => {
-    const found = [...host.querySelectorAll<HTMLButtonElement>('button')].find((one) =>
+    const found = [...host.querySelectorAll<HTMLButtonElement>('dialog button')].find((one) =>
       one.textContent?.replaceAll(/\s+/g, ' ').trim().startsWith(label),
     );
     if (!found) throw new Error(`No hay botón «${label}»`);

@@ -12,6 +12,35 @@ const yOf = (liters: number) => TANK.bottom - ((TANK.bottom - TANK.top) * liters
 @Component({
   selector: 'app-fuel-scene',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      --sky: #ffd9bd;
+      --haze: #f9b99c;
+      --far: #e2a79c;
+      --near: #c98d8f;
+      --ground: #8d7f88;
+      --edge: #6f626c;
+      --post: #b3a29d;
+      --beam: 0.35;
+    }
+    :host-context(.dark) {
+      --sky: #171d42;
+      --haze: #4a3566;
+      --far: #2f2b58;
+      --near: #211f45;
+      --ground: #34365f;
+      --edge: #4c4a7c;
+      --post: #cfc8dc;
+      --beam: 0.3;
+    }
+    .night,
+    :host-context(.dark) .day {
+      opacity: 0;
+    }
+    :host-context(.dark) .night {
+      opacity: 1;
+    }
+  `,
   template: `
     <svg
       viewBox="0 24 960 318"
@@ -19,17 +48,26 @@ const yOf = (liters: number) => TANK.bottom - ((TANK.bottom - TANK.top) * liters
       class="block h-full w-full"
       aria-hidden="true"
     >
-      <rect width="960" height="380" fill="#f7b58a" />
-      <rect width="960" height="150" fill="#e98f7d" opacity="0.55" />
-      <circle cx="250" cy="236" r="58" fill="#ffe3a3" />
-      <path d="M0 262 Q 120 196 262 246 T 520 232 T 760 244 T 960 222 V 312 H 0 Z" fill="#9c5f6c" />
-      <path d="M0 284 Q 210 244 430 276 T 960 262 V 312 H 0 Z" fill="#74465c" />
-      <rect y="298" width="960" height="84" fill="#3d3447" />
-      <rect y="298" width="960" height="5" fill="#2a2232" />
+      <rect width="960" height="380" fill="var(--sky)" />
+      <rect width="960" height="150" fill="var(--haze)" opacity="0.55" />
+      <g class="night" fill="#dfe6ff">
+        @for (x of stars; track x) {
+          <circle [attr.cx]="x" [attr.cy]="34 + ((x * 7) % 90)" [attr.r]="1.4 + (x % 3) * 0.6" />
+        }
+      </g>
+      <circle cx="250" cy="236" r="58" fill="#fff0c2" class="day" />
+      <circle cx="54" cy="96" r="24" fill="#f6efcf" class="night" />
+      <path
+        d="M0 262 Q 120 196 262 246 T 520 232 T 760 244 T 960 222 V 312 H 0 Z"
+        fill="var(--far)"
+      />
+      <path d="M0 284 Q 210 244 430 276 T 960 262 V 312 H 0 Z" fill="var(--near)" />
+      <rect y="298" width="960" height="84" fill="var(--ground)" />
+      <rect y="298" width="960" height="5" fill="var(--edge)" />
       <!-- Canopy with its lights -->
-      <rect x="150" y="100" width="14" height="200" fill="#e9e2dc" />
-      <rect x="612" y="100" width="14" height="200" fill="#e9e2dc" />
-      <path d="M 168 104 H 608 L 660 298 H 116 Z" fill="#fff3c9" opacity="0.2" />
+      <rect x="150" y="100" width="14" height="200" fill="var(--post)" />
+      <rect x="612" y="100" width="14" height="200" fill="var(--post)" />
+      <path d="M 168 104 H 608 L 660 298 H 116 Z" fill="#fff3c9" opacity="var(--beam)" />
       <rect x="104" y="58" width="568" height="46" rx="6" fill="#fffaf3" />
       <rect x="104" y="86" width="568" height="10" fill="#0f7a6c" />
       <text x="388" y="80" text-anchor="middle" font-size="20" font-weight="700" fill="#0b4f47">
@@ -164,6 +202,7 @@ export class FuelScene {
   /** The card has its limit: a second load right after is refused. */
   readonly locked = input.required<boolean>();
 
+  protected readonly stars = [30, 71, 118, 690, 214, 286, 352, 431, 508, 566, 640];
   protected readonly extra = EXCESS;
   protected readonly bottom = TANK.bottom;
   protected readonly loadedY = yOf(WEEK.liters);

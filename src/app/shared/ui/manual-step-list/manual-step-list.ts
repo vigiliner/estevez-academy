@@ -59,45 +59,35 @@ import { WorkshopPractice } from '../workshop-practice/workshop-practice';
             @defer (on viewport; prefetch on idle) {
               <app-fleet-practice />
             } @placeholder {
-              <div
-                class="mt-6 h-[40rem] rounded-2xl border border-[#1f3354] bg-[#0b1830] print:hidden"
-              ></div>
+              <div [class]="waiting"></div>
             }
           }
           @if (step.practice === 'workshop') {
             @defer (on viewport; prefetch on idle) {
               <app-workshop-practice />
             } @placeholder {
-              <div
-                class="mt-6 h-[40rem] rounded-2xl border border-[#12262a] bg-[#1b3337] print:hidden"
-              ></div>
+              <div [class]="waiting"></div>
             }
           }
           @if (step.practice === 'fuel') {
             @defer (on viewport; prefetch on idle) {
               <app-fuel-practice />
             } @placeholder {
-              <div
-                class="mt-6 h-[40rem] rounded-2xl border border-[#2a2232] bg-[#3d3447] print:hidden"
-              ></div>
+              <div [class]="waiting"></div>
             }
           }
           @if (step.practice === 'access') {
             @defer (on viewport; prefetch on idle) {
               <app-access-practice />
             } @placeholder {
-              <div
-                class="mt-6 h-[40rem] rounded-2xl border border-[#0c142c] bg-[#1d2c58] print:hidden"
-              ></div>
+              <div [class]="waiting"></div>
             }
           }
           @if (step.practice === 'policy') {
             @defer (on viewport; prefetch on idle) {
               <app-policy-practice />
             } @placeholder {
-              <div
-                class="mt-6 h-[40rem] rounded-2xl border border-[#1c1d33] bg-[#2a2c48] print:hidden"
-              ></div>
+              <div [class]="waiting"></div>
             }
           }
           <app-screenshot-block
@@ -119,6 +109,9 @@ export class ManualStepList {
   readonly windowTitle = input('');
   readonly opened = output<ScreenshotSelection>();
 
+  /** Keeps the place of the card of a practice until it arrives. */
+  protected readonly waiting =
+    'mt-6 h-80 rounded-2xl border border-border bg-surface sm:h-44 print:hidden';
   protected readonly searchService = inject(SearchService);
 
   protected anchorId(title: string): string | null {

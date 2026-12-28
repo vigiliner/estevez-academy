@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DOCUMENT,
   DestroyRef,
   ElementRef,
   afterNextRender,
@@ -40,13 +41,22 @@ export class PracticeMap {
 
   constructor() {
     const destroyed = inject(DestroyRef);
+    const page = inject(DOCUMENT).documentElement;
     afterNextRender(() => {
       const canvas = this.canvas().nativeElement;
       const context = canvas.getContext('2d');
       if (!context) return;
       this.scene = new CityScene(context);
+      const setLight = () => this.scene?.setLight(!page.classList.contains('dark'));
+      setLight();
       this.scene.update(this.state());
       this.scene.settle();
+      // From the page itself, so the city changes in the same instant as the rest of the colors.
+      const themed = new MutationObserver(() => {
+        setLight();
+        this.scene?.draw();
+      });
+      themed.observe(page, { attributeFilter: ['class'] });
       const resized = new ResizeObserver(() => this.fit());
       resized.observe(canvas);
       const seen = new IntersectionObserver((entries) => {
@@ -56,6 +66,7 @@ export class PracticeMap {
       });
       seen.observe(canvas);
       destroyed.onDestroy(() => {
+        themed.disconnect();
         resized.disconnect();
         seen.disconnect();
         cancelAnimationFrame(this.frame);

@@ -10,6 +10,14 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { PracticeStage } from '../practice-stage/practice-stage';
+import {
+  DANGER_BUTTON,
+  MAIN_BUTTON,
+  PLAIN_BUTTON,
+  PracticeEnding,
+  TEXT_INPUT,
+} from '../practice-stage/practice-ui';
 import { SceneSignal, SceneState } from './city-scene';
 import { PracticeMap } from './practice-map';
 import {
@@ -59,15 +67,32 @@ let instances = 0;
  */
 @Component({
   selector: 'app-fleet-practice',
-  imports: [PracticeMap],
+  imports: [PracticeStage, PracticeMap],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fleet-practice.html',
-  host: { class: 'mt-6 block print:hidden' },
+  host: { class: 'block' },
 })
 export class FleetPractice {
   /** Two roles show the same practice on one page: each keeps its own ids. */
   protected readonly uid = `practica-${++instances}`;
+  protected readonly main = MAIN_BUTTON;
+  protected readonly plain = PLAIN_BUTTON;
+  protected readonly stopper = DANGER_BUTTON;
+  protected readonly input = TEXT_INPUT;
+  /** The colors of the map, for the list of units. */
+  protected readonly dots = {
+    Activa: 'bg-emerald-500 dark:bg-emerald-400',
+    Inactiva: 'bg-amber-500 dark:bg-amber-400',
+    Bloqueada: 'bg-red-600 dark:bg-red-400',
+  };
   protected readonly missions = MISSIONS;
+  protected readonly ending: PracticeEnding = {
+    title: 'Amaneció y tu turno terminó',
+    clean:
+      'Resolviste los seis momentos sin poner a nadie en riesgo. Ya puedes sentarte frente al mapa real.',
+    again: 'Repite el turno e intenta hacerlo sin ninguno.',
+  };
+  protected readonly opened = signal(false);
   protected readonly labels = ACTION_LABELS;
   protected readonly answers = ANSWERS;
   protected readonly confirmWord = CONFIRM_WORD;
@@ -103,10 +128,9 @@ export class FleetPractice {
     this.history().some((command) => command.state === 'Enviando' || command.state === 'En ruta'),
   );
 
-  private readonly done = signal<ReadonlySet<MissionId>>(new Set());
-  protected readonly doneCount = computed(() => this.done().size);
+  protected readonly done = signal<readonly MissionId[]>([]);
   protected readonly mission = computed(
-    () => MISSIONS.find((mission) => !this.done().has(mission.id)) ?? null,
+    () => MISSIONS.find((mission) => !this.isDone(mission.id)) ?? null,
   );
   /** Decisions that would have caused trouble on a real shift. */
   protected readonly slips = signal(0);
@@ -120,7 +144,7 @@ export class FleetPractice {
     selected: this.selectedId(),
     signal: this.order(),
     danger: this.danger(),
-    day: this.doneCount() / MISSIONS.length,
+    day: this.done().length / MISSIONS.length,
   }));
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
@@ -137,8 +161,8 @@ export class FleetPractice {
     inject(DestroyRef).onDestroy(() => this.stopTimers());
   }
 
-  protected isDone(id: MissionId): boolean {
-    return this.done().has(id);
+  private isDone(id: MissionId): boolean {
+    return this.done().includes(id);
   }
 
   protected isMoving(unit: PracticeUnit): boolean {
@@ -155,10 +179,11 @@ export class FleetPractice {
   }
 
   protected commandColor(state: CommandState): string {
-    if (state === 'Confirmado') return 'bg-[#065f46] text-[#a7f3d0]';
+    if (state === 'Confirmado')
+      return 'bg-emerald-100 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100';
     return state === 'Sin confirmar'
-      ? 'bg-[#713f12] text-[#fde68a]'
-      : 'bg-[#164e63] text-[#a5f3fc]';
+      ? 'bg-amber-100 text-amber-900 dark:bg-amber-900 dark:text-amber-100'
+      : 'bg-sky-100 text-sky-900 dark:bg-sky-900 dark:text-sky-100';
   }
 
   protected toggleMotion(): void {
@@ -279,10 +304,11 @@ export class FleetPractice {
     this.units.set(PRACTICE_FLEET);
     this.commands.set([]);
     this.order.set(null);
-    this.done.set(new Set());
+    this.done.set([]);
     this.slips.set(0);
     this.showFleet();
     this.notice.set('Empieza un turno nuevo.');
+    this.focus('[data-detail]');
   }
 
   /** Vigiliner cannot see the photo, but whoever practices can: any other number is a misreading. */
@@ -356,7 +382,7 @@ export class FleetPractice {
   private complete(id: MissionId): void {
     const mission = this.mission();
     if (mission?.id !== id) return;
-    this.done.update((all) => new Set([...all, id]));
+    this.done.update((all) => [...all, id]);
     this.notice.set(mission.learnt);
     if (!this.mission()) this.focus('[data-end]');
   }

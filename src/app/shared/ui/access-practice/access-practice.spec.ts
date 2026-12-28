@@ -30,7 +30,7 @@ describe('AccessPractice', () => {
   const mark = (label: string) => press('label', label);
   const now = () => read('li[aria-current="step"]');
   const lamps = () =>
-    [...host.querySelectorAll('[data-lit]')].map((lamp) => lamp.getAttribute('data-lit'));
+    [...host.querySelectorAll('dialog [data-lit]')].map((lamp) => lamp.getAttribute('data-lit'));
 
   const toCheck = () => {
     click('Monitorista');

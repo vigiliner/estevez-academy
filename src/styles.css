@@ -332,20 +332,89 @@ html {
   transition: none !important;
 }
 
-::view-transition-old(root) {
+[data-reveal='theme']::view-transition-old(root) {
   animation: none;
 }
 
 /* The veil is taller than the window: solid, a soft edge a quarter of the window high, and clear. */
-::view-transition-new(root) {
+[data-reveal='theme']::view-transition-new(root) {
   animation: theme-dawn 1000ms cubic-bezier(0.45, 0, 0.3, 1) both;
   mix-blend-mode: normal;
   mask: linear-gradient(to top, #000 44.4%, transparent 55.6%) 0 0 / 100% 225% no-repeat;
 }
 
-.dark::view-transition-new(root) {
+.dark[data-reveal='theme']::view-transition-new(root) {
   animation-name: theme-nightfall;
   mask-image: linear-gradient(to bottom, #000 44.4%, transparent 55.6%);
+}
+
+/* A practice: its card in the manual grows into a window, and shrinks back when it is closed. */
+::view-transition-group(practice) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  overflow: clip;
+  border-radius: 1rem;
+  background: var(--color-surface);
+}
+
+::view-transition-old(practice),
+::view-transition-new(practice) {
+  height: 100%;
+  overflow: clip;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* What was there leaves at once, so the two texts are never read on top of each other. */
+::view-transition-old(practice) {
+  animation-duration: 110ms;
+}
+
+::view-transition-new(practice) {
+  animation-duration: 300ms;
+  animation-delay: 90ms;
+}
+
+.practice-window::backdrop {
+  background: rgb(3 7 18 / 0.6);
+  backdrop-filter: blur(3px);
+}
+
+/* The color of each practice: for buttons, and lighter in the dark theme for thin things. */
+app-fleet-practice {
+  --practice: #1d4ed8;
+  --practice-ring: #1d4ed8;
+}
+app-workshop-practice {
+  --practice: #1d4ed8;
+  --practice-ring: #1d4ed8;
+}
+app-policy-practice {
+  --practice: #5b3fd6;
+  --practice-ring: #5b3fd6;
+}
+app-fuel-practice {
+  --practice: #0b6a5e;
+  --practice-ring: #0b6a5e;
+}
+app-access-practice {
+  --practice: #2440a8;
+  --practice-ring: #2440a8;
+}
+.dark {
+  app-fleet-practice,
+  app-workshop-practice {
+    --practice-ring: #60a5fa;
+  }
+  app-policy-practice {
+    --practice-ring: #a99bf0;
+  }
+  app-fuel-practice {
+    --practice-ring: #4fd1b5;
+  }
+  app-access-practice {
+    --practice-ring: #93a8f5;
+  }
 }
 
 @keyframes theme-dawn {

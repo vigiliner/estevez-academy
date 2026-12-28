@@ -14,6 +14,7 @@ export class ThemeService {
   private readonly themeSignal = signal<Theme>(this.readInitialTheme());
   readonly theme = this.themeSignal.asReadonly();
   private painted = false;
+  private last: ViewTransition | null = null;
 
   constructor() {
     effect(() => {
@@ -41,9 +42,16 @@ export class ThemeService {
       this.paint(theme);
       return;
     }
+    const { dataset } = this.document.documentElement;
+    dataset['reveal'] = 'theme';
     const reveal = this.document.startViewTransition(() => this.paint(theme));
     // Rejected when another change arrives first or the tab is hidden: the theme is painted anyway.
     reveal.ready.catch(() => undefined);
+    this.last = reveal;
+    // Other changes of the page (a practice that opens) have their own look.
+    void reveal.finished.finally(() => {
+      if (this.last === reveal) delete dataset['reveal'];
+    });
   }
 
   /** Every color at once (see `.theme-changing` in `styles.css`). */

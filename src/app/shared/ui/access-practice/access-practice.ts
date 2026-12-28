@@ -14,7 +14,6 @@ import {
   Choice,
   MISSIONS,
   Mission,
-  MissionId,
   NEW_UNIT,
   Profile,
   START,
@@ -23,10 +22,14 @@ import {
   canSee,
   judge,
 } from './access-case';
+import { PracticeStage } from '../practice-stage/practice-stage';
+import {
+  MAIN_BUTTON,
+  OPTION_BOX,
+  PLAIN_BUTTON,
+  PracticeEnding,
+} from '../practice-stage/practice-ui';
 import { AccessScene, Account } from './access-scene';
-
-const BUTTON =
-  'min-h-11 cursor-pointer rounded-lg px-4 py-2 text-left text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2440a8] focus-visible:ring-offset-2';
 
 const PROFILES: readonly { readonly value: Profile; readonly label: string }[] = [
   { value: 'none', label: 'Sin restricción' },
@@ -46,24 +49,30 @@ let instances = 0;
  */
 @Component({
   selector: 'app-access-practice',
-  imports: [AccessScene],
+  imports: [PracticeStage, AccessScene],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './access-practice.html',
-  host: { class: 'mt-6 block print:hidden' },
+  host: { class: 'block' },
 })
 export class AccessPractice {
   protected readonly uid = `accesos-${++instances}`;
-  protected readonly main = `${BUTTON} bg-[#2440a8] font-semibold text-white hover:bg-[#1a3083]`;
-  protected readonly plain = `${BUTTON} border border-[#5d6a94] bg-white font-medium hover:bg-[#e8edff]`;
-  protected readonly option =
-    'flex min-h-11 cursor-pointer items-center gap-2 rounded-lg border border-[#5d6a94] bg-white px-3 text-sm transition-colors hover:bg-[#e8edff] has-checked:border-[#2440a8] has-checked:bg-[#e0e7ff] has-checked:font-semibold has-focus-visible:ring-2 has-focus-visible:ring-[#2440a8]';
+  protected readonly main = MAIN_BUTTON;
+  protected readonly plain = PLAIN_BUTTON;
+  protected readonly option = OPTION_BOX;
   protected readonly missions = MISSIONS;
+  protected readonly ending: PracticeEnding = {
+    title: 'Cada llave, en buenas manos',
+    clean: 'Lo lograste sin un solo tropiezo. Ya puedes dar accesos en la plataforma.',
+    again: 'Repite e intenta hacerlo sin ninguno.',
+  };
   protected readonly profiles = PROFILES;
   protected readonly scopes = SCOPES;
 
   protected readonly access = signal<Access>(START);
   private readonly solved = signal(0);
-  protected readonly doneCount = this.solved.asReadonly();
+  protected readonly done = computed(() =>
+    MISSIONS.slice(0, this.solved()).map((mission) => mission.id),
+  );
   protected readonly mission = computed<Mission | null>(() => MISSIONS[this.solved()] ?? null);
   protected readonly choices = computed<readonly Choice[]>(() => {
     const id = this.mission()?.id;
@@ -94,10 +103,6 @@ export class AccessPractice {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-
-  protected isDone(id: MissionId): boolean {
-    return MISSIONS.findIndex((mission) => mission.id === id) < this.solved();
-  }
 
   protected setProfile(profile: Profile): void {
     this.access.update((access) => ({ ...access, profile }));

@@ -6,7 +6,7 @@ export type MissionId = 'report' | 'approve' | 'start' | 'pause' | 'request' | '
 
 export interface Mission {
   readonly id: MissionId;
-  readonly time: string;
+  readonly mark: string;
   readonly title: string;
   readonly text: string;
   /** What the reader takes away, said when the moment is solved. */
@@ -16,42 +16,42 @@ export interface Mission {
 export const MISSIONS: readonly Mission[] = [
   {
     id: 'report',
-    time: '11:20',
+    mark: '11:20',
     title: 'Llega un reporte de frenos',
     text: 'El conductor lo mandó desde su celular. Léelo y decide qué hacer con él.',
     learnt: 'La orden ya existe y el reporte quedó como «Convertido en OT».',
   },
   {
     id: 'approve',
-    time: '11:35',
+    mark: '11:35',
     title: 'La orden espera un visto bueno',
     text: 'Toda orden nace pendiente de aprobación, aunque la crees tú. Sin ese paso nadie puede tocar la unidad.',
     learnt: 'Aprobada. En la bitácora quedó quién la aprobó y a qué hora.',
   },
   {
     id: 'start',
-    time: '11:50',
+    mark: '11:50',
     title: 'Dale fecha, taller y arranque',
     text: 'Prográmala y, cuando la unidad entre al taller, inicia el trabajo.',
     learnt: 'La unidad ya está arriba y su estatus cambió solo a «En mantenimiento».',
   },
   {
     id: 'pause',
-    time: '12:30',
+    mark: '12:30',
     title: 'Hacen falta dos discos',
     text: 'El mecánico pide dos discos de freno. Agrégalos del inventario y mira qué pasa.',
     learnt: 'En espera de refacciones: cualquiera que abra la orden sabe por qué está detenida.',
   },
   {
     id: 'request',
-    time: '12:45',
+    mark: '12:45',
     title: 'Pide la pieza que falta',
     text: 'Crea la requisición y llévala hasta que la pieza esté en el almacén.',
     learnt: 'Ya hay dos discos en existencia. El trabajo puede seguir.',
   },
   {
     id: 'close',
-    time: '16:10',
+    mark: '16:10',
     title: 'Termina y cierra la orden',
     text: 'Reanuda, agrega los discos, termina el trabajo y cierra. El tablero marca 48,241 km.',
     learnt: 'Orden cerrada: la unidad recuperó su estatus y su odómetro quedó al día.',

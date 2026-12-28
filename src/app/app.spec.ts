@@ -5,8 +5,11 @@ import { App } from './app';
 import { appConfig } from './app.config';
 import { SearchService } from './core/search/search.service';
 
-/** The whole app with its real routes and content: every kind of page opens and is complete. */
-describe('App', () => {
+/**
+ * The whole app with its real routes and content: every kind of page opens and is complete. Whole
+ * manuals take a few seconds when all the suites run at once, so it has more time than the rest.
+ */
+describe('App', { timeout: 20_000 }, () => {
   let fixture: ComponentFixture<App>;
   let host: HTMLElement;
   let scrolledTo: string[];

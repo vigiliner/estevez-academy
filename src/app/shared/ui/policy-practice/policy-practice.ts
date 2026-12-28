@@ -8,6 +8,13 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { PracticeStage } from '../practice-stage/practice-stage';
+import {
+  MAIN_BUTTON,
+  PLAIN_BUTTON,
+  PracticeEnding,
+  TEXT_INPUT,
+} from '../practice-stage/practice-ui';
 import { Cover, PolicyScene } from './policy-scene';
 import {
   ASK_CHOICES,
@@ -18,15 +25,11 @@ import {
   FormField,
   MISSIONS,
   Mission,
-  MissionId,
   OPEN_CHOICES,
   PAPER,
   formError,
   suggestExpiry,
 } from './policy-week';
-
-const BUTTON =
-  'min-h-11 cursor-pointer rounded-lg px-4 py-2 text-left text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3fd6] focus-visible:ring-offset-2';
 
 let instances = 0;
 
@@ -36,18 +39,22 @@ let instances = 0;
  */
 @Component({
   selector: 'app-policy-practice',
-  imports: [PolicyScene],
+  imports: [PracticeStage, PolicyScene],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './policy-practice.html',
-  host: { class: 'mt-6 block print:hidden' },
+  host: { class: 'block' },
 })
 export class PolicyPractice {
   protected readonly uid = `poliza-${++instances}`;
-  protected readonly main = `${BUTTON} bg-[#5b3fd6] font-semibold text-white hover:bg-[#4a31b8]`;
-  protected readonly plain = `${BUTTON} border border-[#6f6a90] bg-white font-medium hover:bg-[#eceaf7]`;
-  protected readonly input =
-    'mt-1 h-11 w-full rounded-lg border border-[#6f6a90] bg-white px-3 text-base focus:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3fd6]';
+  protected readonly main = MAIN_BUTTON;
+  protected readonly plain = PLAIN_BUTTON;
+  protected readonly input = TEXT_INPUT;
   protected readonly missions = MISSIONS;
+  protected readonly ending: PracticeEnding = {
+    title: 'La EJ-101 sigue cubierta',
+    clean: 'Lo lograste sin un solo tropiezo. Ya puedes registrar una renovación de verdad.',
+    again: 'Repite e intenta hacerlo sin ninguno.',
+  };
   protected readonly dueRows = DUE_ROWS;
   protected readonly askChoices = ASK_CHOICES;
   protected readonly openChoices = OPEN_CHOICES;
@@ -65,7 +72,9 @@ export class PolicyPractice {
   private expiryTouched = false;
 
   private readonly solved = signal(0);
-  protected readonly doneCount = this.solved.asReadonly();
+  protected readonly done = computed(() =>
+    MISSIONS.slice(0, this.solved()).map((mission) => mission.id),
+  );
   protected readonly mission = computed<Mission | null>(() => MISSIONS[this.solved()] ?? null);
   /** The reader waited too long: the days went by and the policy ended. */
   protected readonly lapsed = signal(false);
@@ -92,10 +101,6 @@ export class PolicyPractice {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-
-  protected isDone(id: MissionId): boolean {
-    return MISSIONS.findIndex((mission) => mission.id === id) < this.solved();
-  }
 
   protected chooseUnit(row: DueRow): void {
     if (row.why) this.slip(row.why);

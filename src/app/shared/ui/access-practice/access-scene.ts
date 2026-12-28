@@ -28,12 +28,49 @@ const GLASS: Record<UnitKind, string> = {
 };
 
 /**
- * The yard at night: what the account can see has its lamp on. It only draws; the words next to it
+ * The yard: what the account can see has its lamp on. It only draws; the words next to it
  * say the same.
  */
 @Component({
   selector: 'app-access-scene',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      --sky: #c9dcfb;
+      --horizon: #edf3fe;
+      --city: #a3b7e0;
+      --room: #f6f9ff;
+      --frame: #7488bf;
+      --off: #7f91bd;
+      --ground: #c6d3ee;
+      --off-glass: #a9b8dd;
+      --light: #ffcf3f;
+      --bulb: #e39a00;
+      --name: #2f3f6e;
+      --name-on: #5c3a00;
+    }
+    :host-context(.dark) {
+      --sky: #111b3a;
+      --horizon: #1d2c58;
+      --city: #0c142c;
+      --room: #2b3a6b;
+      --frame: #3b4d88;
+      --off: #0c142c;
+      --ground: #26335f;
+      --off-glass: #26335f;
+      --light: #ffe08a;
+      --bulb: #ffe08a;
+      --name: #b9c6f2;
+      --name-on: #ffe9b0;
+    }
+    .night,
+    :host-context(.dark) .day {
+      opacity: 0;
+    }
+    :host-context(.dark) .night {
+      opacity: 1;
+    }
+  `,
   template: `
     <svg
       viewBox="0 0 960 318"
@@ -41,21 +78,28 @@ const GLASS: Record<UnitKind, string> = {
       class="block h-full w-full"
       aria-hidden="true"
     >
-      <rect width="960" height="318" fill="#111b3a" />
-      <rect y="150" width="960" height="100" fill="#1d2c58" />
+      <rect width="960" height="318" fill="var(--sky)" />
+      <rect y="150" width="960" height="100" fill="var(--horizon)" />
       @for (star of stars; track star.x) {
-        <circle [attr.cx]="star.x" [attr.cy]="star.y" [attr.r]="star.r" fill="#cdd9ff" />
+        <circle
+          [attr.cx]="star.x"
+          [attr.cy]="star.y"
+          [attr.r]="star.r"
+          fill="#cdd9ff"
+          class="night"
+        />
       }
-      <path d="M 846 30 a 26 26 0 1 0 26 38 a 21 21 0 0 1 -26 -38" fill="#fff2c4" />
+      <path d="M 846 30 a 26 26 0 1 0 26 38 a 21 21 0 0 1 -26 -38" fill="#fff2c4" class="night" />
+      <circle cx="858" cy="60" r="28" fill="#ffd166" class="day" />
       <!-- The sleeping city -->
       <path
         d="M0 214 V160 H54 V132 H104 V176 H150 V146 H196 V214 Z M764 214 V150 H812 V178 H858 V128 H906 V164 H960 V214 Z"
-        fill="#0c142c"
+        fill="var(--city)"
       />
       <!-- The monitoring room, over the yard -->
-      <rect x="300" y="20" width="360" height="150" rx="6" fill="#2b3a6b" />
-      <rect x="292" y="12" width="376" height="14" rx="4" fill="#3b4d88" />
-      <rect x="320" y="42" width="200" height="92" rx="5" fill="#0c142c" />
+      <rect x="300" y="20" width="360" height="150" rx="6" fill="var(--room)" />
+      <rect x="292" y="12" width="376" height="14" rx="4" fill="var(--frame)" />
+      <rect x="320" y="42" width="200" height="92" rx="5" fill="var(--off)" />
       @if (account() === 'active') {
         <g class="access-lamp">
           <rect x="320" y="42" width="200" height="92" rx="5" fill="#ffd98a" />
@@ -85,21 +129,21 @@ const GLASS: Record<UnitKind, string> = {
         }
       </g>
       <!-- The yard -->
-      <rect y="214" width="960" height="104" fill="#26335f" />
-      <path d="M0 214 H960" stroke="#3b4d88" stroke-width="4" />
+      <rect y="214" width="960" height="104" fill="var(--ground)" />
+      <path d="M0 214 H960" stroke="var(--frame)" stroke-width="4" />
       @for (spot of spots(); track spot.name) {
         <g [attr.transform]="'translate(' + spot.x + ' 0)'">
-          <path d="M 0 214 V 160 H 0" stroke="#3b4d88" stroke-width="5" />
+          <path d="M 0 214 V 160 H 0" stroke="var(--frame)" stroke-width="5" />
           <g [class.access-arrive]="spot.isNew">
             @if (spot.lit) {
               <g class="access-lamp" [attr.data-lit]="spot.name">
-                <path d="M -11 164 H 11 L 54 290 H -54 Z" fill="#ffe08a" opacity="0.4" />
-                <ellipse cy="288" rx="54" ry="10" fill="#ffe08a" opacity="0.6" />
+                <path d="M -11 164 H 11 L 54 290 H -54 Z" fill="var(--light)" opacity="0.45" />
+                <ellipse cy="288" rx="54" ry="10" fill="var(--light)" opacity="0.65" />
               </g>
             }
             <g transform="translate(0 246)">
-              <path [attr.d]="spot.body" [attr.fill]="spot.lit ? spot.color : '#151f42'" />
-              <path [attr.d]="spot.glass" [attr.fill]="spot.lit ? '#e4f4fb' : '#0c142c'" />
+              <path [attr.d]="spot.body" [attr.fill]="spot.lit ? spot.color : 'var(--off)'" />
+              <path [attr.d]="spot.glass" [attr.fill]="spot.lit ? '#e4f4fb' : 'var(--off-glass)'" />
               @if (spot.wheels) {
                 <circle cx="-26" cy="35" r="10" fill="#0c142c" />
                 <circle cx="29" cy="35" r="10" fill="#0c142c" />
@@ -116,14 +160,14 @@ const GLASS: Record<UnitKind, string> = {
               text-anchor="middle"
               font-size="20"
               font-weight="700"
-              [attr.fill]="spot.lit ? '#ffe9b0' : '#b9c6f2'"
+              [attr.fill]="spot.lit ? 'var(--name-on)' : 'var(--name)'"
             >
               {{ spot.name }}
             </text>
           </g>
           <path
             d="M -13 164 L -7 154 H 7 L 13 164 Z"
-            [attr.fill]="spot.lit ? '#ffe08a' : '#3b4d88'"
+            [attr.fill]="spot.lit ? 'var(--bulb)' : 'var(--frame)'"
           />
         </g>
       }

@@ -13,6 +13,39 @@ function stormAt(daysLeft: number): number {
 @Component({
   selector: 'app-policy-scene',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  styles: `
+    :host {
+      --sky: #b5d5f6;
+      --horizon: #e3effb;
+      --far: #8fc0ae;
+      --near: #6aa391;
+      --road: #777b9b;
+      --edge: #585c7e;
+      --frame: #2a2c48;
+      --rain: #4f78b5;
+      --cloud: #5b608c;
+      --cloud-light: #7a80ad;
+    }
+    :host-context(.dark) {
+      --sky: #131938;
+      --horizon: #252e5c;
+      --far: #1f4350;
+      --near: #173440;
+      --road: #32365f;
+      --edge: #4d5387;
+      --frame: #8f96c4;
+      --rain: #c9d8ff;
+      --cloud: #464c80;
+      --cloud-light: #626aa6;
+    }
+    .night,
+    :host-context(.dark) .day {
+      opacity: 0;
+    }
+    :host-context(.dark) .night {
+      opacity: 1;
+    }
+  `,
   template: `
     <svg
       viewBox="0 24 960 318"
@@ -20,16 +53,22 @@ function stormAt(daysLeft: number): number {
       class="block h-full w-full"
       aria-hidden="true"
     >
-      <rect width="960" height="380" fill="#8fb4e3" />
-      <rect y="150" width="960" height="150" fill="#b9d2ef" />
-      <circle cx="112" cy="92" r="32" fill="#ffd166" />
+      <rect width="960" height="380" fill="var(--sky)" />
+      <rect y="150" width="960" height="150" fill="var(--horizon)" />
+      <g class="night" fill="#dfe6ff">
+        @for (x of stars; track x) {
+          <circle [attr.cx]="x" [attr.cy]="34 + ((x * 7) % 90)" [attr.r]="1.4 + (x % 3) * 0.6" />
+        }
+      </g>
+      <circle cx="112" cy="92" r="32" fill="#ffd166" class="day" />
+      <path d="M 118 62 a 32 32 0 1 0 28 46 a 27 27 0 0 1 -28 -46" fill="#f6efcf" class="night" />
       <rect width="960" height="380" fill="#23264a" class="policy-dusk" [attr.opacity]="dusk()" />
       <!-- Hills -->
-      <path d="M0 250 Q 150 176 310 240 T 620 226 T 960 236 V 312 H 0 Z" fill="#5f8f86" />
-      <path d="M0 280 Q 210 226 430 272 T 960 262 V 312 H 0 Z" fill="#477469" />
+      <path d="M0 250 Q 150 176 310 240 T 620 226 T 960 236 V 312 H 0 Z" fill="var(--far)" />
+      <path d="M0 280 Q 210 226 430 272 T 960 262 V 312 H 0 Z" fill="var(--near)" />
       <!-- Road -->
-      <rect y="296" width="960" height="84" fill="#3b3d5c" />
-      <rect y="296" width="960" height="5" fill="#2a2c48" />
+      <rect y="296" width="960" height="84" fill="var(--road)" />
+      <rect y="296" width="960" height="5" fill="var(--edge)" />
       <g class="policy-road" [class.policy-moving]="moving()">
         @for (x of dashes; track x) {
           <rect [attr.x]="x" y="318" width="52" height="6" rx="2" fill="#f4f2ff" />
@@ -37,8 +76,8 @@ function stormAt(daysLeft: number): number {
       </g>
       <!-- The yard: the EJ-103 waits here, under a roof, once somebody stops it -->
       <g>
-        <rect x="0" y="176" width="214" height="12" fill="#2a2c48" />
-        <rect x="196" y="186" width="9" height="112" fill="#2a2c48" />
+        <rect x="0" y="176" width="214" height="12" fill="var(--frame)" />
+        <rect x="196" y="186" width="9" height="112" fill="var(--frame)" />
         <g transform="translate(4 212) scale(0.56)">
           <rect y="0" width="180" height="118" rx="6" fill="#f4f7f8" />
           <rect y="74" width="180" height="14" fill="#8a86ad" />
@@ -89,7 +128,7 @@ function stormAt(daysLeft: number): number {
         @if (cover() !== 'none') {
           <g transform="translate(0 6)">
             <g class="policy-umbrella">
-              <path d="M 478 206 V 104" stroke="#2a2c48" stroke-width="7" />
+              <path d="M 478 206 V 104" stroke="var(--frame)" stroke-width="7" />
               <path
                 d="M 316 128 Q 330 38 478 32 Q 626 38 640 128 Q 613 108 586 128 Q 559 108 532 128 Q 505 108 478 128 Q 451 108 424 128 Q 397 108 370 128 Q 343 108 316 128 Z"
                 [attr.fill]="cover() === 'new' ? '#1f9d74' : '#ff7a5c'"
@@ -150,7 +189,7 @@ function stormAt(daysLeft: number): number {
       @if (cover() !== 'new') {
         <g class="policy-storm" [style.transform]="storm()">
           <g transform="translate(0 22)">
-            <g stroke="#dfe9ff" stroke-width="4" stroke-linecap="round" class="policy-rain">
+            <g stroke="var(--rain)" stroke-width="4" stroke-linecap="round" class="policy-rain">
               @for (x of drops; track x) {
                 <path [attr.d]="'M ' + x + ' ' + (126 + (x % 5) * 9) + ' l -12 34'" />
                 <path [attr.d]="'M ' + (x + 8) + ' ' + (206 + (x % 4) * 10) + ' l -12 34'" />
@@ -158,11 +197,11 @@ function stormAt(daysLeft: number): number {
             </g>
             <path
               d="M 420 116 Q 384 112 388 80 Q 394 50 430 54 Q 446 16 494 20 Q 540 22 552 54 Q 592 38 612 68 Q 650 70 648 98 Q 644 120 610 118 Z"
-              fill="#3a3d63"
+              fill="var(--cloud)"
             />
             <path
               d="M 440 116 Q 420 92 452 84 Q 470 58 508 70 Q 548 60 562 88 Q 600 84 606 116 Z"
-              fill="#50547f"
+              fill="var(--cloud-light)"
             />
             <path
               d="M 520 118 L 496 168 H 518 L 502 214 L 548 154 H 524 L 542 118 Z"
@@ -181,6 +220,7 @@ export class PolicyScene {
   /** The unit without insurance is already stopped in the yard. */
   readonly parked = input.required<boolean>();
 
+  protected readonly stars = [30, 71, 170, 214, 286, 352, 688, 745, 811, 866, 930];
   protected readonly dashes = Array.from({ length: 12 }, (_, i) => i * 96 - 96);
   protected readonly drops = Array.from({ length: 9 }, (_, i) => 412 + i * 25);
   protected readonly moving = computed(() => this.cover() !== 'none');

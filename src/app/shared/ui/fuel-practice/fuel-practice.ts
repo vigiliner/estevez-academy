@@ -16,17 +16,15 @@ import {
   LoadRow,
   MISSIONS,
   Mission,
-  MissionId,
   PREVENT_CHOICES,
   UNIT_ROWS,
   UnitRow,
   WEEK,
   measureError,
 } from './fuel-case';
+import { PracticeStage } from '../practice-stage/practice-stage';
+import { MAIN_BUTTON, PLAIN_BUTTON, PracticeEnding } from '../practice-stage/practice-ui';
 import { FuelScene, Tickets } from './fuel-scene';
-
-const BUTTON =
-  'min-h-11 cursor-pointer rounded-lg px-4 py-2 text-left text-sm transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0b6a5e] focus-visible:ring-offset-2';
 
 /** Where the slider starts: far from the answer on purpose. */
 const START_LEVEL = 10;
@@ -39,31 +37,40 @@ let instances = 0;
  */
 @Component({
   selector: 'app-fuel-practice',
-  imports: [FuelScene],
+  imports: [PracticeStage, FuelScene],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './fuel-practice.html',
-  host: { class: 'mt-6 block print:hidden' },
+  host: { class: 'block' },
 })
 export class FuelPractice {
   protected readonly uid = `combustible-${++instances}`;
-  protected readonly main = `${BUTTON} bg-[#0b6a5e] font-semibold text-white hover:bg-[#084f46]`;
-  protected readonly plain = `${BUTTON} border border-[#7a6470] bg-white font-medium hover:bg-[#f6ebe4]`;
+  protected readonly main = MAIN_BUTTON;
+  protected readonly plain = PLAIN_BUTTON;
   protected readonly missions = MISSIONS;
+  protected readonly ending: PracticeEnding = {
+    title: 'Cada litro tiene su kilómetro',
+    clean: 'Lo lograste sin un solo tropiezo. Ya puedes revisar las cargas de tu flota.',
+    again: 'Repite e intenta hacerlo sin ninguno.',
+  };
   protected readonly unitRows = UNIT_ROWS;
   protected readonly loadRows = LOAD_ROWS;
   protected readonly askChoices = ASK_CHOICES;
   protected readonly preventChoices = PREVENT_CHOICES;
   protected readonly week = WEEK;
   protected readonly lightClass: Record<Light, string> = {
-    Rojo: 'border-[#b3263b] bg-[#fde8ea] text-[#9c1c30]',
-    Amarillo: 'border-[#8a5a00] bg-[#fff3d6] text-[#6f4800]',
-    Verde: 'border-[#17694c] bg-[#e2f5ec] text-[#125640]',
-    Gris: 'border-[#6b6670] bg-[#efedf0] text-[#4d4852]',
+    Rojo: 'border-red-700 bg-red-100 text-red-900 dark:border-red-400 dark:bg-red-950 dark:text-red-200',
+    Amarillo:
+      'border-amber-700 bg-amber-100 text-amber-900 dark:border-amber-400 dark:bg-amber-950 dark:text-amber-200',
+    Verde:
+      'border-emerald-700 bg-emerald-100 text-emerald-900 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-200',
+    Gris: 'border-gray-500 bg-gray-100 text-gray-800 dark:bg-gray-800 dark:text-gray-200',
   };
 
   protected readonly level = signal(START_LEVEL);
   private readonly solved = signal(0);
-  protected readonly doneCount = this.solved.asReadonly();
+  protected readonly done = computed(() =>
+    MISSIONS.slice(0, this.solved()).map((mission) => mission.id),
+  );
   protected readonly mission = computed<Mission | null>(() => MISSIONS[this.solved()] ?? null);
   /** Nobody asked: four weeks went by and the second load happened every Thursday. */
   protected readonly repeated = signal(false);
@@ -82,10 +89,6 @@ export class FuelPractice {
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly injector = inject(Injector);
-
-  protected isDone(id: MissionId): boolean {
-    return MISSIONS.findIndex((mission) => mission.id === id) < this.solved();
-  }
 
   protected chooseRow(row: UnitRow | LoadRow): void {
     if (row.why) this.slip(row.why);

@@ -81,7 +81,7 @@ export type MissionId = 'find' | 'wait' | 'call' | 'lock' | 'signal' | 'unlock';
 
 export interface Mission {
   readonly id: MissionId;
-  readonly time: string;
+  readonly mark: string;
   readonly title: string;
   readonly text: string;
   /** What the reader learnt, shown when it is done. */
@@ -91,42 +91,42 @@ export interface Mission {
 export const MISSIONS: readonly Mission[] = [
   {
     id: 'find',
-    time: '05:40',
+    mark: '05:40',
     title: 'Alguien va demasiado rápido',
     text: 'Una unidad pasó de 80 km/h. Encuéntrala en la ciudad o en la lista, y ábrela.',
     learnt: 'La velocidad en rojo te avisa quién pasó de 80 km/h.',
   },
   {
     id: 'wait',
-    time: '05:52',
+    mark: '05:52',
     title: '«Detén la EJ-101 ahora mismo»',
     text: 'Te lo pide tu jefe. Abre la EJ-101, toca «Desactivar Unidad», lee la advertencia y decide.',
     learnt: 'Cancelar fue lo correcto: la unidad iba en marcha.',
   },
   {
     id: 'call',
-    time: '06:05',
+    mark: '06:05',
     title: 'Haz que se detenga sin riesgo',
     text: 'La EJ-101 sigue en marcha. Llama a su conductora y mira cómo cambia la velocidad.',
     learnt: 'Una llamada la detuvo sin poner a nadie en peligro.',
   },
   {
     id: 'lock',
-    time: '06:14',
+    mark: '06:14',
     title: 'Ahora sí, desactívala',
     text: 'La EJ-101 está a 0 km/h. Desactívala y espera a que el GPS lo confirme.',
     learnt: 'La orden termina cuando el GPS la confirma, no cuando la envías.',
   },
   {
     id: 'signal',
-    time: '06:28',
+    mark: '06:28',
     title: 'Una orden sin respuesta',
     text: 'Abre la EJ-102 y toca «Solicitar posición». Fíjate en qué estado termina.',
     learnt: '«Sin confirmar» no es lo mismo que «Falló».',
   },
   {
     id: 'unlock',
-    time: '06:41',
+    mark: '06:41',
     title: 'De vuelta a la ruta',
     text: 'La EJ-101 puede salir. Actívala con el odómetro que ves en la foto de su tablero.',
     learnt: 'Con el odómetro al día, su kilometraje vuelve a ser confiable.',
