@@ -310,90 +310,50 @@ html {
 }
 
 /*
- * Fleet cover: the same city by day (light theme) and by night (dark theme). The colors are
- * registered so that they can change little by little, like a sunset, when the theme does.
+ * Changing the theme (see ThemeService). Every color changes in the same instant: with their own
+ * transitions, backgrounds and texts would go at different paces and flicker. Things that move
+ * in the Vigiliner cover keep theirs. The new theme then opens in a circle from the button, so each
+ * text goes from one color to the other only once and can be read all the time.
  */
-@property --map-sky {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #e4f3fe;
-}
-@property --map-edge {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #b9d8ec;
-}
-@property --map-ink {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #0b3a6e;
-}
-@property --map-text {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #2f4d66;
-}
-@property --map-line {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #6f9dbf;
-}
-@property --map-far {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #c3dcee;
-}
-@property --map-near {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #9fc4df;
-}
-@property --map-ground {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #d3ead2;
-}
-@property --map-street {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #eef8ec;
-}
-@property --map-dot {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #1d6fd8;
-}
-@property --map-curb {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #ffffff;
-}
-@property --map-road {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #51647d;
-}
-@property --map-lane {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #cbd8e6;
-}
-@property --map-pin {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #ffffff;
-}
-@property --map-pin-hover {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #dcecf9;
-}
-@property --map-pin-edge {
-  syntax: '<color>';
-  inherits: true;
-  initial-value: #7fabcb;
+.theme-changing,
+.theme-changing
+  :not(
+    .fleet-unit,
+    .fleet-trail,
+    .fleet-light,
+    .fleet-sun,
+    .fleet-moon,
+    .fleet-window,
+    svg .fleet-day,
+    svg .fleet-night
+  ),
+.theme-changing ::before,
+.theme-changing ::after {
+  transition: none !important;
 }
 
+::view-transition-old(root) {
+  animation: none;
+}
+
+::view-transition-new(root) {
+  animation: theme-reveal 700ms cubic-bezier(0.4, 0, 0.2, 1) both;
+  mix-blend-mode: normal;
+}
+
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--theme-x, 50%) var(--theme-y, 0));
+  }
+  to {
+    clip-path: circle(150vmax at var(--theme-x, 50%) var(--theme-y, 0));
+  }
+}
+
+/*
+ * Fleet cover: the same city by day (light theme) and by night (dark theme). The colors
+ * change at once with the rest of the page; the sun, the moon and the windows take their time.
+ */
 .fleet-map {
   --map-sky: #e4f3fe;
   --map-edge: #b9d8ec;
@@ -572,26 +532,6 @@ html {
     animation: fleet-countdown var(--chapter) linear both;
   }
 
-  .fleet-map {
-    transition:
-      --map-sky 1400ms ease-in-out,
-      --map-edge 1400ms ease-in-out,
-      --map-ink 250ms 450ms ease-in-out,
-      --map-text 250ms 450ms ease-in-out,
-      --map-line 1400ms ease-in-out,
-      --map-far 1400ms ease-in-out,
-      --map-near 1400ms ease-in-out,
-      --map-ground 1400ms ease-in-out,
-      --map-street 1400ms ease-in-out,
-      --map-dot 1400ms ease-in-out,
-      --map-curb 1400ms ease-in-out,
-      --map-road 1400ms ease-in-out,
-      --map-lane 1400ms ease-in-out,
-      --map-pin 1400ms ease-in-out,
-      --map-pin-hover 1400ms ease-in-out,
-      --map-pin-edge 1400ms ease-in-out;
-  }
-
   .fleet-day,
   .fleet-night {
     transition: opacity 1400ms ease-in-out;
@@ -727,15 +667,6 @@ html {
 
   .animate-fade-in-up {
     animation: fade-in-up 500ms ease-out both;
-  }
-
-  /* Smooths the light/dark switch instead of an instant color snap. */
-  body,
-  body * {
-    transition:
-      background-color 200ms ease,
-      border-color 200ms ease,
-      color 200ms ease;
   }
 }
 

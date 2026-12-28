@@ -16,7 +16,7 @@ Plataforma SaaS de rastreo GPS de flotillas vehiculares, multi-tenant (multi-emp
 
 Los módulos, pantallas y roles actuales están en `docs/plan-vigiliner.md`. Un usuario o unidad puede asociarse a más de una empresa (multi-empresa / empresa operadora).
 
-Es una familia (`familySlug: 'vigiliner'`) con cinco módulos, todos escritos contra producción: `vigiliner-monitoreo` (piloto), `vigiliner-taller`, `vigiliner-tramites`, `vigiliner-combustible` y `vigiliner-administracion` (solo Super Administrador). Su portada animada es `product-family/fleet-story`: una sola pieza con el título, el mapa y las tarjetas, que en pantallas `xl` cabe sin scroll y pone cada parada sobre su tarjeta (`fleet-route.ts` calcula la carretera). Cada módulo cuenta un capítulo (`moduleStory`); al terminar el día sale otra unidad de otro color, y los textos cambian «EJ-101» por la unidad de turno. La ciudad (`fleet-city.ts`) sigue el tema: de día en claro, de noche en oscuro; sus colores son las variables `--map-*` de `styles.css`, registradas con `@property` para que el cambio sea gradual.
+Es una familia (`familySlug: 'vigiliner'`) con cinco módulos, todos escritos contra producción: `vigiliner-monitoreo` (piloto), `vigiliner-taller`, `vigiliner-tramites`, `vigiliner-combustible` y `vigiliner-administracion` (solo Super Administrador). Su portada animada es `product-family/fleet-story`: una sola pieza con el título, el mapa y las tarjetas, que en pantallas `xl` cabe sin scroll y pone cada parada sobre su tarjeta (`fleet-route.ts` calcula la carretera). Cada módulo cuenta un capítulo (`moduleStory`); al terminar el día sale otra unidad de otro color, y los textos cambian «EJ-101» por la unidad de turno. La ciudad (`fleet-city.ts`) sigue el tema: de día en claro, de noche en oscuro; sus colores son las variables `--map-*` de `styles.css`.
 
 ### Odoo ERP (Estevez.Jor)
 
@@ -109,7 +109,7 @@ Los archivos de `data/content/`, reunidos en `products.service.ts`, son la únic
 
 La plataforma tiene un toggle de tema claro/oscuro global (icono en el navbar, siempre visible). Implementación:
 
-- `core/theme/theme.service.ts` (`ThemeService`, `providedIn: 'root'`) es la única fuente de verdad del tema: signal `theme`, `toggle()`/`setTheme()`, persiste en `localStorage` y aplica la clase `dark` en `<html>` vía `effect()`.
+- `core/theme/theme.service.ts` (`ThemeService`, `providedIn: 'root'`) es la única fuente de verdad del tema: signal `theme`, `toggle()`/`setTheme()`, persiste en `localStorage` y aplica la clase `dark` en `<html>` vía `effect()`. Todos los colores cambian en el mismo instante (clase `theme-changing`, que apaga las transiciones) y el tema nuevo se abre en círculo desde el botón (View Transitions). No agregar transiciones de color generales (`body *`): hacen parpadear los textos al cambiar de tema.
 - `shared/ui/theme-toggle/theme-toggle.ts` es el botón reutilizable — solo llama a `themeService.toggle()`, no mantiene estado propio.
 - Los colores están centralizados como **CSS custom properties** en `src/styles.css` (bloque `@theme` + overrides en `.dark`), no como pares `clase dark:clase` repetidos por componente. Al escribir templates, usar las clases semánticas en vez de grises/azules crudos de Tailwind:
   - `bg-canvas` — fondo general de la app (fuera de tarjetas/paneles)
