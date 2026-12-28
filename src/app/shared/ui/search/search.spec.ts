@@ -131,6 +131,7 @@ describe('Search', () => {
     recent.dispatchEvent(down);
     expect(down.defaultPrevented).toBe(true);
     recent.click();
+    await fixture.whenStable();
     expect(input.value).toBe('vacaciones');
     // Only the first search navigated: a recent one is not opened by itself.
     expect(navigate).toHaveBeenCalledOnce();

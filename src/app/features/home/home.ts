@@ -3,21 +3,13 @@ import {
   Component,
   ElementRef,
   afterNextRender,
-  computed,
-  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { SidebarService } from '../../core/layout/sidebar/sidebar.service';
-import { SearchService } from '../../core/search/search.service';
 import { FamilyCard } from '../../shared/ui/family-card/family-card';
 import { ProductCard } from '../../shared/ui/product-card/product-card';
-import { normalizeText } from '../../shared/utils/normalize-text';
-import {
-  buildProductListSidebarItems,
-  findCatalogSlugForTerm,
-} from '../products/data/product-sidebar';
+import { injectCatalogView } from '../products/data/catalog-view';
 import { ProductsService } from '../products/data/products.service';
 import { HeroFacets } from '../../shared/ui/hero-facets/hero-facets';
 import { HeroGreeting } from './hero-greeting';
@@ -37,10 +29,11 @@ const SCROLL_END_TOLERANCE_PX = 4;
 })
 export class Home {
   private readonly productsService = inject(ProductsService);
-  private readonly sidebarService = inject(SidebarService);
-  private readonly searchService = inject(SearchService);
 
-  protected readonly catalog = this.productsService.catalog;
+  private readonly view = injectCatalogView({ inline: 'center', block: 'nearest' });
+
+  protected readonly catalog = this.view.catalog;
+  protected readonly highlightedSlug = this.view.highlightedSlug;
   protected readonly featuredGuides = this.productsService.featuredGuides;
   protected readonly track = viewChild<ElementRef<HTMLElement>>('track');
   private readonly hero = viewChild<ElementRef<HTMLElement>>('hero');
@@ -48,22 +41,7 @@ export class Home {
   protected readonly atStart = signal(true);
   protected readonly atEnd = signal(false);
 
-  protected readonly highlightedSlug = computed<string | null>(() => {
-    return findCatalogSlugForTerm(this.catalog(), normalizeText(this.searchService.activeTerm()));
-  });
-
   constructor() {
-    effect(() => {
-      this.sidebarService.setItems(buildProductListSidebarItems(this.catalog()), 'Productos');
-    });
-
-    effect(() => {
-      const slug = this.highlightedSlug();
-      if (slug) {
-        this.scrollProductIntoView(slug);
-      }
-    });
-
     afterNextRender(() => this.updateScrollState());
   }
 
@@ -103,13 +81,5 @@ export class Home {
     }
     this.atStart.set(el.scrollLeft <= SCROLL_END_TOLERANCE_PX);
     this.atEnd.set(el.scrollLeft + el.clientWidth >= el.scrollWidth - SCROLL_END_TOLERANCE_PX);
-  }
-
-  private scrollProductIntoView(slug: string): void {
-    queueMicrotask(() => {
-      document
-        .getElementById(`product-card-${slug}`)
-        ?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    });
   }
 }

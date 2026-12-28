@@ -1,19 +1,10 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import {
   Access,
   CHOICES,
   Choice,
   MISSIONS,
-  Mission,
+  MissionId,
   NEW_UNIT,
   Profile,
   START,
@@ -23,12 +14,8 @@ import {
   judge,
 } from './access-case';
 import { PracticeStage } from '../practice-stage/practice-stage';
-import {
-  MAIN_BUTTON,
-  OPTION_BOX,
-  PLAIN_BUTTON,
-  PracticeEnding,
-} from '../practice-stage/practice-ui';
+import { StepByStepStory } from '../practice-stage/practice-story';
+import { OPTION_BOX, PracticeEnding } from '../practice-stage/practice-ui';
 import { AccessScene, Account } from './access-scene';
 
 const PROFILES: readonly { readonly value: Profile; readonly label: string }[] = [
@@ -41,8 +28,6 @@ const SCOPES: readonly { readonly value: Scope; readonly label: string }[] = [
   { value: 'except', label: 'Todas excepto estas' },
 ];
 
-let instances = 0;
-
 /**
  * "Practica sin riesgo" of the administration: the access of one person, connected to nothing. What
  * the account can see lights up in a yard at night while the reader decides.
@@ -54,10 +39,7 @@ let instances = 0;
   templateUrl: './access-practice.html',
   host: { class: 'block' },
 })
-export class AccessPractice {
-  protected readonly uid = `accesos-${++instances}`;
-  protected readonly main = MAIN_BUTTON;
-  protected readonly plain = PLAIN_BUTTON;
+export class AccessPractice extends StepByStepStory<MissionId> {
   protected readonly option = OPTION_BOX;
   protected readonly missions = MISSIONS;
   protected readonly ending: PracticeEnding = {
@@ -69,21 +51,12 @@ export class AccessPractice {
   protected readonly scopes = SCOPES;
 
   protected readonly access = signal<Access>(START);
-  private readonly solved = signal(0);
-  protected readonly done = computed(() =>
-    MISSIONS.slice(0, this.solved()).map((mission) => mission.id),
-  );
-  protected readonly mission = computed<Mission | null>(() => MISSIONS[this.solved()] ?? null);
   protected readonly choices = computed<readonly Choice[]>(() => {
     const id = this.mission()?.id;
     return id && id !== 'see' ? CHOICES[id] : [];
   });
   /** Two weeks went by with a list that does not include the new truck. */
   protected readonly forgotten = signal(false);
-  /** Decisions that would have opened, or closed, the wrong door on a real day. */
-  protected readonly slips = signal(0);
-  /** What just happened: read aloud by screen readers. */
-  protected readonly notice = signal('');
 
   protected readonly arrived = computed(() => this.forgotten() || this.solved() >= 2);
   protected readonly account = computed<Account>(() => {
@@ -100,9 +73,6 @@ export class AccessPractice {
   protected readonly listed = computed(() =>
     YARD.filter((unit) => canSee({ ...this.access(), scope: 'all' }, unit)),
   );
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
 
   protected setProfile(profile: Profile): void {
     this.access.update((access) => ({ ...access, profile }));
@@ -152,22 +122,5 @@ export class AccessPractice {
     this.slips.set(0);
     this.notice.set('Vuelves al inicio, un día antes de que empiece Daniela.');
     this.focus('[data-sheet]');
-  }
-
-  private solve(): void {
-    this.notice.set(this.mission()?.learnt ?? '');
-    this.solved.update((count) => count + 1);
-    this.focus(this.mission() ? '[data-sheet]' : '[data-end]');
-  }
-
-  private slip(why: string): void {
-    this.slips.update((count) => count + 1);
-    this.notice.set(why);
-  }
-
-  private focus(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
   }
 }

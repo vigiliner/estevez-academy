@@ -25,6 +25,13 @@ export interface PracticeStep {
   readonly text: string;
 }
 
+/** A moment that teaches something. */
+export interface PracticeMission<Id extends string = string> extends PracticeStep {
+  readonly id: Id;
+  /** What the reader takes away, said when the moment is solved. */
+  readonly learnt: string;
+}
+
 /** How the story ends. */
 export interface PracticeEnding {
   readonly title: string;

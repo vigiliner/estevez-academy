@@ -2,9 +2,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   signal,
@@ -30,13 +27,8 @@ import {
   exitError,
 } from './workshop-day';
 import { PracticeStage } from '../practice-stage/practice-stage';
-import {
-  DIALOG_BOX,
-  MAIN_BUTTON,
-  PLAIN_BUTTON,
-  PracticeEnding,
-  TEXT_INPUT,
-} from '../practice-stage/practice-ui';
+import { PracticeStory } from '../practice-stage/practice-story';
+import { DIALOG_BOX, PracticeEnding, TEXT_INPUT } from '../practice-stage/practice-ui';
 import { Delivery, TruckPlace, WorkshopScene } from './workshop-scene';
 
 /** How long the supplier takes to bring the missing disc. */
@@ -49,8 +41,6 @@ interface LogEntry {
   readonly text: string;
 }
 
-let instances = 0;
-
 /**
  * "Practica sin riesgo" of the workshop: one real day of a work order, connected to nothing. The
  * reader carries the paper of the EJ-101 from the driver's report to the closed order.
@@ -62,10 +52,7 @@ let instances = 0;
   templateUrl: './workshop-practice.html',
   host: { class: 'block' },
 })
-export class WorkshopPractice {
-  protected readonly uid = `taller-${++instances}`;
-  protected readonly main = MAIN_BUTTON;
-  protected readonly plain = PLAIN_BUTTON;
+export class WorkshopPractice extends PracticeStory {
   protected readonly input = TEXT_INPUT;
   protected readonly dialogBox = DIALOG_BOX;
   protected readonly missions = MISSIONS;
@@ -102,10 +89,6 @@ export class WorkshopPractice {
   protected readonly mission = computed(
     () => MISSIONS.find((mission) => !this.isDone(mission.id)) ?? null,
   );
-  /** Decisions that would have cost time or safety on a real day. */
-  protected readonly slips = signal(0);
-  /** What just happened: read aloud by screen readers. */
-  protected readonly notice = signal('');
 
   protected readonly actions = computed<readonly Action[]>(() => {
     const status = this.order();
@@ -134,8 +117,6 @@ export class WorkshopPractice {
     return 'door';
   });
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
   private timer: ReturnType<typeof setTimeout> | undefined;
 
   private readonly moves: Partial<Record<ActionId, () => void>> = {
@@ -151,6 +132,7 @@ export class WorkshopPractice {
   };
 
   constructor() {
+    super();
     inject(DestroyRef).onDestroy(() => clearTimeout(this.timer));
   }
 
@@ -359,16 +341,5 @@ export class WorkshopPractice {
   private refuse(error: string): void {
     this.slips.update((count) => count + 1);
     this.dialogError.set(error);
-  }
-
-  private slip(why: string): void {
-    this.slips.update((count) => count + 1);
-    this.notice.set(why);
-  }
-
-  private focus(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
   }
 }

@@ -1,3 +1,5 @@
+import type { PracticeMission } from '../practice-stage/practice-ui';
+
 /**
  * The case the reader practices: giving Daniela, the new night monitor, exactly the access they
  * need, from the invitation to their last day. The names of roles, options and buttons are the ones
@@ -5,15 +7,7 @@
  */
 export type MissionId = 'invite' | 'see' | 'check' | 'pause' | 'close';
 
-export interface Mission {
-  readonly id: MissionId;
-  /** How the timeline names the moment. */
-  readonly mark: string;
-  readonly title: string;
-  readonly text: string;
-  /** What the reader takes away, said when the moment is solved. */
-  readonly learnt: string;
-}
+export type Mission = PracticeMission<MissionId>;
 
 export const MISSIONS: readonly Mission[] = [
   {

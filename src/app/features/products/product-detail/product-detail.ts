@@ -12,8 +12,6 @@ import { DOCUMENT, NgOptimizedImage } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { observeActiveSection } from '../../../core/layout/sidebar/section-scroll-spy';
 import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
-import { SearchService } from '../../../core/search/search.service';
-import { HighlightPipe } from '../../../shared/pipes/highlight.pipe';
 import {
   MODULE_ICON_PATHS,
   PRODUCT_STATUS_BADGE_CLASSES,
@@ -21,13 +19,10 @@ import {
   type ScreenshotSelection,
 } from '../../../shared/models/product.model';
 import { PageHero } from '../../../shared/ui/page-hero/page-hero';
+import { DocSectionCard } from './doc-section-card';
 import { JourneyPager } from './journey-pager';
-import { DocContent } from '../../../shared/ui/doc-content/doc-content';
-import { CopyLink } from '../../../shared/ui/copy-link/copy-link';
 import { ImageLightbox } from '../../../shared/ui/image-lightbox/image-lightbox';
 import { ProductNotFound } from '../../../shared/ui/product-not-found/product-not-found';
-import { ScreenshotBlock } from '../../../shared/ui/screenshot-block/screenshot-block';
-import { StatusList } from '../../../shared/ui/status-list/status-list';
 import { DOC_PAGE_CONTAINER } from '../../../shared/ui/doc-layout/doc-layout';
 import {
   buildModuleSwitcher,
@@ -42,15 +37,11 @@ import { ModuleCelebration } from '../module-celebration';
   imports: [
     RouterLink,
     NgOptimizedImage,
-    HighlightPipe,
     ImageLightbox,
-    ScreenshotBlock,
     ProductNotFound,
-    StatusList,
     PageHero,
+    DocSectionCard,
     JourneyPager,
-    DocContent,
-    CopyLink,
     ModuleCelebration,
   ],
   templateUrl: './product-detail.html',
@@ -60,7 +51,6 @@ export class ProductDetail {
   private readonly productsService = inject(ProductsService);
   private readonly sidebarService = inject(SidebarService);
   private readonly document = inject(DOCUMENT);
-  protected readonly searchService = inject(SearchService);
 
   readonly slug = input.required<string>();
 

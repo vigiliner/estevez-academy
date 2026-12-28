@@ -1,3 +1,5 @@
+import type { PracticeMission } from '../practice-stage/practice-ui';
+
 /**
  * The days the reader practices: the insurance policy of the EJ-101, from the first notice to the
  * renewed paper. The names of screens, buttons, statuses and errors are the ones of Vigiliner; the
@@ -5,15 +7,7 @@
  */
 export type MissionId = 'find' | 'ask' | 'open' | 'fill' | 'check';
 
-export interface Mission {
-  readonly id: MissionId;
-  /** How the timeline names the moment. */
-  readonly mark: string;
-  readonly title: string;
-  readonly text: string;
-  /** What the reader takes away, said when the moment is solved. */
-  readonly learnt: string;
-}
+export type Mission = PracticeMission<MissionId>;
 
 export const MISSIONS: readonly Mission[] = [
   {

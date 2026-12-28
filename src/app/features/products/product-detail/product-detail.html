@@ -99,40 +99,13 @@
       @if (product.functionalDoc.length) {
         <div class="mt-4 space-y-5">
           @for (section of product.functionalDoc; track section.title) {
-            <div
-              [id]="sectionId('func', section.title)"
-              class="group/heading relative scroll-mt-6 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6"
-            >
-              <app-copy-link
-                class="absolute top-4 right-4 sm:top-5 sm:right-5"
-                [fragment]="sectionId('func', section.title)"
-                [label]="section.title"
-              />
-              <h3 class="flex items-center gap-3 pr-8 text-base font-semibold text-heading">
-                <span
-                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-muted text-xs font-bold text-accent"
-                  aria-hidden="true"
-                >
-                  {{ $index + 1 }}
-                </span>
-                <span [innerHTML]="section.title | highlight: searchService.activeTerm()"></span>
-              </h3>
-              <app-doc-content
-                [summary]="section.summary"
-                [paragraphs]="section.paragraphs ?? []"
-                [items]="section.items ?? []"
-                [fields]="section.fields ?? []"
-                [fieldsLabel]="section.title"
-                [tables]="section.tables ?? []"
-                [callouts]="section.callouts ?? []"
-              />
-              <app-status-list [items]="section.statusItems" />
-              <app-screenshot-block
-                [screenshots]="section.screenshots"
-                [windowTitle]="screenshotTitle()"
-                (opened)="openLightbox($event)"
-              />
-            </div>
+            <app-doc-section-card
+              [anchor]="sectionId('func', section.title)"
+              [section]="section"
+              [number]="$index + 1"
+              [windowTitle]="screenshotTitle()"
+              (opened)="openLightbox($event)"
+            />
           }
         </div>
       } @else {
@@ -148,40 +121,13 @@
       @if (product.technicalDoc.length) {
         <div class="mt-4 space-y-5">
           @for (section of product.technicalDoc; track section.title) {
-            <div
-              [id]="sectionId('tec', section.title)"
-              class="group/heading relative scroll-mt-6 rounded-xl border border-border bg-surface p-5 shadow-sm sm:p-6"
-            >
-              <app-copy-link
-                class="absolute top-4 right-4 sm:top-5 sm:right-5"
-                [fragment]="sectionId('tec', section.title)"
-                [label]="section.title"
-              />
-              <h3 class="flex items-center gap-3 pr-8 text-base font-semibold text-heading">
-                <span
-                  class="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-accent-muted text-xs font-bold text-accent"
-                  aria-hidden="true"
-                >
-                  {{ $index + 1 }}
-                </span>
-                <span [innerHTML]="section.title | highlight: searchService.activeTerm()"></span>
-              </h3>
-              <app-doc-content
-                [summary]="section.summary"
-                [paragraphs]="section.paragraphs ?? []"
-                [items]="section.items ?? []"
-                [fields]="section.fields ?? []"
-                [fieldsLabel]="section.title"
-                [tables]="section.tables ?? []"
-                [callouts]="section.callouts ?? []"
-              />
-              <app-status-list [items]="section.statusItems" />
-              <app-screenshot-block
-                [screenshots]="section.screenshots"
-                [windowTitle]="screenshotTitle()"
-                (opened)="openLightbox($event)"
-              />
-            </div>
+            <app-doc-section-card
+              [anchor]="sectionId('tec', section.title)"
+              [section]="section"
+              [number]="$index + 1"
+              [windowTitle]="screenshotTitle()"
+              (opened)="openLightbox($event)"
+            />
           }
         </div>
       } @else {

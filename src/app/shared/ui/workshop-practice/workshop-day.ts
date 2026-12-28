@@ -1,17 +1,12 @@
+import type { PracticeMission } from '../practice-stage/practice-ui';
+
 /**
  * The day the reader practices: the brakes of the EJ-101, from the driver's report to the closed
  * order. The names of statuses, buttons and errors are the ones of Vigiliner; the rest is invented.
  */
 export type MissionId = 'report' | 'approve' | 'start' | 'pause' | 'request' | 'close';
 
-export interface Mission {
-  readonly id: MissionId;
-  readonly mark: string;
-  readonly title: string;
-  readonly text: string;
-  /** What the reader takes away, said when the moment is solved. */
-  readonly learnt: string;
-}
+export type Mission = PracticeMission<MissionId>;
 
 export const MISSIONS: readonly Mission[] = [
   {

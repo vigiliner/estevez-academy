@@ -1,3 +1,5 @@
+import type { PracticeMission } from '../practice-stage/practice-ui';
+
 /**
  * The case the reader practices: the EJ-101 loaded more fuel than its kilometers explain. From the
  * red light to the control that stops it from happening again. The names of screens, columns,
@@ -5,15 +7,7 @@
  */
 export type MissionId = 'find' | 'measure' | 'spot' | 'ask' | 'prevent';
 
-export interface Mission {
-  readonly id: MissionId;
-  /** How the timeline names the moment. */
-  readonly mark: string;
-  readonly title: string;
-  readonly text: string;
-  /** What the reader takes away, said when the moment is solved. */
-  readonly learnt: string;
-}
+export type Mission = PracticeMission<MissionId>;
 
 /** The week of the EJ-101. What it can justify is always kilometers ÷ minimum yield. */
 export const WEEK = { liters: 80, km: 416, min: 8, price: 24 } as const;

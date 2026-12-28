@@ -10,10 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { NgOptimizedImage } from '@angular/common';
-import { toSignal } from '@angular/core/rxjs-interop';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { debounceTime, distinctUntilChanged, startWith } from 'rxjs';
 import { SearchService } from '../../../core/search/search.service';
 import { ProductsService } from '../../../features/products/data/products.service';
 import type { FeaturedGuide } from '../../models/product.model';
@@ -21,6 +18,8 @@ import { SearchResult, SearchResultKind } from '../../models/search-result.model
 
 let nextSearchId = 0;
 const MIN_QUERY_LENGTH = 2;
+/** How long the reader has to stop typing before the search runs. */
+const TYPING_PAUSE_MS = 150;
 const RECENT_KEY = 'estevez-academy-recent-searches';
 const MAX_RECENT = 4;
 const MAX_SUGGESTED_GUIDES = 6;
@@ -44,7 +43,7 @@ const KIND_BADGE_CLASSES: Record<SearchResultKind, string> = {
 
 @Component({
   selector: 'app-search',
-  imports: [ReactiveFormsModule, NgOptimizedImage],
+  imports: [NgOptimizedImage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'relative block',
@@ -72,7 +71,7 @@ const KIND_BADGE_CLASSES: Record<SearchResultKind, string> = {
         #input
         [id]="inputId"
         type="text"
-        [formControl]="control"
+        [value]="text()"
         role="combobox"
         aria-autocomplete="list"
         [attr.aria-expanded]="panelOpen()"
@@ -86,7 +85,7 @@ const KIND_BADGE_CLASSES: Record<SearchResultKind, string> = {
         [class.pr-16]="showShortcutHint()"
         [class.pr-20]="showCounter()"
         (focus)="isOpen.set(true)"
-        (input)="isOpen.set(true)"
+        (input)="text.set(input.value); isOpen.set(true)"
         (keydown)="onKeydown($event)"
       />
       @if (showCounter()) {
@@ -257,7 +256,8 @@ export class Search {
       ? '⌘ K'
       : 'Ctrl K';
 
-  protected readonly control = new FormControl('', { nonNullable: true });
+  /** What the box says; `query` is what is searched, once the reader stops typing. */
+  protected readonly text = signal('');
   protected readonly isOpen = signal(false);
   protected readonly activeIndex = signal(-1);
 
@@ -267,14 +267,7 @@ export class Search {
   protected readonly kindLabels = KIND_LABELS;
   protected readonly kindBadgeClasses = KIND_BADGE_CLASSES;
 
-  protected readonly query = toSignal(
-    this.control.valueChanges.pipe(
-      startWith(this.control.value),
-      debounceTime(150),
-      distinctUntilChanged(),
-    ),
-    { initialValue: this.control.value },
-  );
+  protected readonly query = signal('');
 
   protected readonly results = computed<SearchResult[]>(() => {
     const term = this.query().trim();
@@ -334,6 +327,12 @@ export class Search {
   });
 
   constructor() {
+    effect((onCleanup) => {
+      const text = this.text();
+      const timer = setTimeout(() => this.query.set(text), TYPING_PAUSE_MS);
+      onCleanup(() => clearTimeout(timer));
+    });
+
     effect(() => {
       this.results();
       this.suggesting();
@@ -378,7 +377,7 @@ export class Search {
   /** A recent search fills the box again; a guide opens right away. */
   protected choose(suggestion: Suggestion): void {
     if (suggestion.kind === 'recent') {
-      this.control.setValue(suggestion.term);
+      this.text.set(suggestion.term);
       this.isOpen.set(true);
       this.inputRef().nativeElement.focus();
       return;

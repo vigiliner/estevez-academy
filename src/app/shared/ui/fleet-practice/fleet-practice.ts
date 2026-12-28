@@ -3,21 +3,13 @@ import {
   Component,
   DOCUMENT,
   DestroyRef,
-  ElementRef,
-  Injector,
-  afterNextRender,
   computed,
   inject,
   signal,
 } from '@angular/core';
 import { PracticeStage } from '../practice-stage/practice-stage';
-import {
-  DANGER_BUTTON,
-  MAIN_BUTTON,
-  PLAIN_BUTTON,
-  PracticeEnding,
-  TEXT_INPUT,
-} from '../practice-stage/practice-ui';
+import { PracticeStory } from '../practice-stage/practice-story';
+import { DANGER_BUTTON, PracticeEnding, TEXT_INPUT } from '../practice-stage/practice-ui';
 import { SceneSignal, SceneState } from './city-scene';
 import { PracticeMap } from './practice-map';
 import {
@@ -58,8 +50,6 @@ const SIGNAL_KIND: Record<RemoteAction, SceneSignal['kind']> = {
   position: 'ask',
 };
 
-let instances = 0;
-
 /**
  * "Practica sin riesgo": a first shift in front of the live map of Vigiliner, with an invented
  * fleet and connected to nothing. The reader meets the six moments of a real shift, and learns the
@@ -72,11 +62,7 @@ let instances = 0;
   templateUrl: './fleet-practice.html',
   host: { class: 'block' },
 })
-export class FleetPractice {
-  /** Two roles show the same practice on one page: each keeps its own ids. */
-  protected readonly uid = `practica-${++instances}`;
-  protected readonly main = MAIN_BUTTON;
-  protected readonly plain = PLAIN_BUTTON;
+export class FleetPractice extends PracticeStory {
   protected readonly stopper = DANGER_BUTTON;
   protected readonly input = TEXT_INPUT;
   /** The colors of the map, for the list of units. */
@@ -132,10 +118,6 @@ export class FleetPractice {
   protected readonly mission = computed(
     () => MISSIONS.find((mission) => !this.isDone(mission.id)) ?? null,
   );
-  /** Decisions that would have caused trouble on a real shift. */
-  protected readonly slips = signal(0);
-  /** What just happened: read aloud by screen readers. */
-  protected readonly notice = signal('');
 
   protected readonly moving = signal(true);
   private readonly order = signal<SceneSignal | null>(null);
@@ -147,14 +129,13 @@ export class FleetPractice {
     day: this.done().length / MISSIONS.length,
   }));
 
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
   private readonly timers = new Set<ReturnType<typeof setTimeout>>();
   private nextCommand = 1;
   /** The unit was activated without its odometer reading. */
   private skipped = false;
 
   constructor() {
+    super();
     const view = inject(DOCUMENT).defaultView;
     const prefersCalm = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? true;
     this.moving.set(!prefersCalm);
@@ -410,20 +391,6 @@ export class FleetPractice {
     this.typed.set('');
     this.odometer.set('');
     this.odometerMessage.set(null);
-  }
-
-  private focus(selector: string): void {
-    this.onRender(selector, (element) => element.focus());
-  }
-
-  private onRender(selector: string, run: (element: HTMLElement) => void): void {
-    afterNextRender(
-      () => {
-        const element = this.host.nativeElement.querySelector<HTMLElement>(selector);
-        if (element) run(element);
-      },
-      { injector: this.injector },
-    );
   }
 
   private after(ms: number, run: () => void): void {

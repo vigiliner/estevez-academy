@@ -1,20 +1,7 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import { PracticeStage } from '../practice-stage/practice-stage';
-import {
-  MAIN_BUTTON,
-  PLAIN_BUTTON,
-  PracticeEnding,
-  TEXT_INPUT,
-} from '../practice-stage/practice-ui';
+import { StepByStepStory } from '../practice-stage/practice-story';
+import { PracticeEnding, TEXT_INPUT } from '../practice-stage/practice-ui';
 import { Cover, PolicyScene } from './policy-scene';
 import {
   ASK_CHOICES,
@@ -24,14 +11,12 @@ import {
   DueRow,
   FormField,
   MISSIONS,
-  Mission,
+  MissionId,
   OPEN_CHOICES,
   PAPER,
   formError,
   suggestExpiry,
 } from './policy-week';
-
-let instances = 0;
 
 /**
  * "Practica sin riesgo" of the paperwork: keep the EJ-101 insured, connected to nothing. The
@@ -44,10 +29,7 @@ let instances = 0;
   templateUrl: './policy-practice.html',
   host: { class: 'block' },
 })
-export class PolicyPractice {
-  protected readonly uid = `poliza-${++instances}`;
-  protected readonly main = MAIN_BUTTON;
-  protected readonly plain = PLAIN_BUTTON;
+export class PolicyPractice extends StepByStepStory<MissionId> {
   protected readonly input = TEXT_INPUT;
   protected readonly missions = MISSIONS;
   protected readonly ending: PracticeEnding = {
@@ -71,17 +53,8 @@ export class PolicyPractice {
   /** While false, the end date follows the date it was done, as in Vigiliner. */
   private expiryTouched = false;
 
-  private readonly solved = signal(0);
-  protected readonly done = computed(() =>
-    MISSIONS.slice(0, this.solved()).map((mission) => mission.id),
-  );
-  protected readonly mission = computed<Mission | null>(() => MISSIONS[this.solved()] ?? null);
   /** The reader waited too long: the days went by and the policy ended. */
   protected readonly lapsed = signal(false);
-  /** Decisions that would have cost money or safety on a real day. */
-  protected readonly slips = signal(0);
-  /** What just happened: read aloud by screen readers. */
-  protected readonly notice = signal('');
 
   protected readonly renewed = computed(() => this.solved() >= 4);
   protected readonly parked = computed(() => this.solved() >= 1);
@@ -98,9 +71,6 @@ export class PolicyPractice {
     if (this.lapsed()) return '16 mar';
     return this.mission()?.mark ?? '8 mar';
   });
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
 
   protected chooseUnit(row: DueRow): void {
     if (row.why) this.slip(row.why);
@@ -168,22 +138,5 @@ export class PolicyPractice {
     this.errorText.set('');
     this.notice.set('Vuelves al 3 de marzo.');
     this.focus('[data-sheet]');
-  }
-
-  private solve(): void {
-    this.notice.set(this.mission()?.learnt ?? '');
-    this.solved.update((count) => count + 1);
-    this.focus(this.mission() ? '[data-sheet]' : '[data-end]');
-  }
-
-  private slip(why: string): void {
-    this.slips.update((count) => count + 1);
-    this.notice.set(why);
-  }
-
-  private focus(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
   }
 }

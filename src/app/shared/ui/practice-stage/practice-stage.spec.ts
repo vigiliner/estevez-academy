@@ -1,4 +1,4 @@
-import { Component, signal } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { PracticeStage } from './practice-stage';
 import { PracticeStep } from './practice-ui';
@@ -15,7 +15,7 @@ const STEPS: PracticeStep[] = [
     teaser="Algo va a pasar."
     note="Nada es real."
     [steps]="steps"
-    [step]="steps[done().length] ?? null"
+    [step]="step()"
     [done]="done()"
     [slips]="slips()"
     [notice]="notice()"
@@ -30,6 +30,7 @@ const STEPS: PracticeStep[] = [
 class Host {
   readonly steps = STEPS;
   readonly done = signal<string[]>([]);
+  readonly step = computed<PracticeStep | null>(() => STEPS[this.done().length] ?? null);
   readonly slips = signal(0);
   readonly notice = signal('');
 }

@@ -1,3 +1,5 @@
+import type { PracticeMission } from '../practice-stage/practice-ui';
+
 /** The invented shift of the practice map: its units, its people and its six moments. */
 
 export interface PracticeUnit {
@@ -79,14 +81,7 @@ export const ACTION_LABELS: Record<RemoteAction, string> = {
 
 export type MissionId = 'find' | 'wait' | 'call' | 'lock' | 'signal' | 'unlock';
 
-export interface Mission {
-  readonly id: MissionId;
-  readonly mark: string;
-  readonly title: string;
-  readonly text: string;
-  /** What the reader learnt, shown when it is done. */
-  readonly learnt: string;
-}
+export type Mission = PracticeMission<MissionId>;
 
 export const MISSIONS: readonly Mission[] = [
   {

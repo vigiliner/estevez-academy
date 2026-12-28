@@ -1,13 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  Injector,
-  afterNextRender,
-  computed,
-  inject,
-  signal,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, signal } from '@angular/core';
 import {
   ASK_CHOICES,
   Choice,
@@ -15,7 +6,7 @@ import {
   Light,
   LoadRow,
   MISSIONS,
-  Mission,
+  MissionId,
   PREVENT_CHOICES,
   UNIT_ROWS,
   UnitRow,
@@ -23,13 +14,12 @@ import {
   measureError,
 } from './fuel-case';
 import { PracticeStage } from '../practice-stage/practice-stage';
-import { MAIN_BUTTON, PLAIN_BUTTON, PracticeEnding } from '../practice-stage/practice-ui';
+import { StepByStepStory } from '../practice-stage/practice-story';
+import { PracticeEnding } from '../practice-stage/practice-ui';
 import { FuelScene, Tickets } from './fuel-scene';
 
 /** Where the slider starts: far from the answer on purpose. */
 const START_LEVEL = 10;
-
-let instances = 0;
 
 /**
  * "Practica sin riesgo" of the fuel: a load that does not add up, connected to nothing. The tank
@@ -42,10 +32,7 @@ let instances = 0;
   templateUrl: './fuel-practice.html',
   host: { class: 'block' },
 })
-export class FuelPractice {
-  protected readonly uid = `combustible-${++instances}`;
-  protected readonly main = MAIN_BUTTON;
-  protected readonly plain = PLAIN_BUTTON;
+export class FuelPractice extends StepByStepStory<MissionId> {
   protected readonly missions = MISSIONS;
   protected readonly ending: PracticeEnding = {
     title: 'Cada litro tiene su kilómetro',
@@ -67,17 +54,8 @@ export class FuelPractice {
   };
 
   protected readonly level = signal(START_LEVEL);
-  private readonly solved = signal(0);
-  protected readonly done = computed(() =>
-    MISSIONS.slice(0, this.solved()).map((mission) => mission.id),
-  );
-  protected readonly mission = computed<Mission | null>(() => MISSIONS[this.solved()] ?? null);
   /** Nobody asked: four weeks went by and the second load happened every Thursday. */
   protected readonly repeated = signal(false);
-  /** Decisions that would have cost money or trust on a real day. */
-  protected readonly slips = signal(0);
-  /** What just happened: read aloud by screen readers. */
-  protected readonly notice = signal('');
 
   protected readonly excess = computed(() => this.solved() === 2 || this.solved() === 3);
   protected readonly tickets = computed<Tickets>(() => {
@@ -86,9 +64,6 @@ export class FuelPractice {
     return this.solved() === 3 ? 'double' : 'solved';
   });
   protected readonly locked = computed(() => this.solved() >= 5);
-
-  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
-  private readonly injector = inject(Injector);
 
   protected chooseRow(row: UnitRow | LoadRow): void {
     if (row.why) this.slip(row.why);
@@ -126,22 +101,5 @@ export class FuelPractice {
     this.level.set(START_LEVEL);
     this.notice.set('Vuelves al inicio del lunes.');
     this.focus('[data-sheet]');
-  }
-
-  private solve(): void {
-    this.notice.set(this.mission()?.learnt ?? '');
-    this.solved.update((count) => count + 1);
-    this.focus(this.mission() ? '[data-sheet]' : '[data-end]');
-  }
-
-  private slip(why: string): void {
-    this.slips.update((count) => count + 1);
-    this.notice.set(why);
-  }
-
-  private focus(selector: string): void {
-    afterNextRender(() => this.host.nativeElement.querySelector<HTMLElement>(selector)?.focus(), {
-      injector: this.injector,
-    });
   }
 }
