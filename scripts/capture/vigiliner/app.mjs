@@ -120,7 +120,8 @@ export const vigilinerApp = {
 
   async beforeScreen(page, shot, session) {
     const { appOrigin, part, usersPart, keep, companyId, story } = session;
-    const demo = { appOrigin, part, usersPart, keep, companyId, role: shot.role, story };
+    const { role, platform } = shot;
+    const demo = { appOrigin, part, usersPart, keep, companyId, role, story, platform };
     session.demo = await installDemo(page, demo);
   },
 

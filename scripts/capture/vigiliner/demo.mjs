@@ -11,11 +11,14 @@
 //  - workshop: every table of Taller Mecánico, answered here (./demo-taller.mjs).
 //  - paperwork: every table of Trámites Vehiculares, answered here (./demo-tramites.mjs).
 //  - fuel: every table and report of Combustible, answered here (./demo-combustible.mjs).
+//  - platform: the GPS inventory of Administración, only where a capture asks for it
+//    (`shot.platform`, ./demo-administracion.mjs).
 //  - role: the screens as a company admin, monitor or viewer sees them (`shot.role`).
 //
 // The masking list (./collect.mjs) must read everything as it is: it is recognized by its Range
 // header, which the app never sends.
 import { FAKE_PEOPLE } from '../fake-data.mjs';
+import { buildPlatform, isPlatformQuestion, platformAnswer } from './demo-administracion.mjs';
 import { buildFuel, fuelAnswer, isFuelQuestion } from './demo-combustible.mjs';
 import { buildWorkshop, isWorkshopQuestion, workshopAnswer } from './demo-taller.mjs';
 import { buildPaperwork, isPaperworkQuestion, paperworkAnswer } from './demo-tramites.mjs';
@@ -271,8 +274,9 @@ function chooseRows({ table, query, rows, part, usersPart, keep }) {
     return rows.filter((row, i) => share(row.user_id ?? `${table}·${i}`) < usersPart);
   }
   if (!CUT.has(table)) return rows;
-  const unitOf = (row) => row?.unit_id ?? row?.id;
-  return rows.filter((row) => keep.has(unitOf(row)) || share(unitOf(row)) < part);
+  // The catalogs count units by one column, without their id: there each row goes by its place.
+  const unitOf = (row, i) => row?.unit_id ?? row?.id ?? `${table}·${i}`;
+  return rows.filter((row, i) => keep.has(unitOf(row, i)) || share(unitOf(row, i)) < part);
 }
 
 /** A report made by a database function: one row per unit, so it is reduced like the fleet. */
@@ -353,8 +357,9 @@ export function roleAnswer({ table, query, rows, role, companyId, me }) {
 }
 
 /**
- * Puts the layer on a page. `demo` = `{ appOrigin, part, usersPart, keep, companyId, role, story }`,
- * where `story` is the unit the invented paperwork is about.
+ * Puts the layer on a page. `demo` = `{ appOrigin, part, usersPart, keep, companyId, role, story, platform }`,
+ * where `story` is the unit the invented paperwork is about and `platform` asks for the invented
+ * GPS inventory.
  * Returns `{ freeze }`: from then on the screen receives nothing new, so no row with real data can
  * be drawn after the masking.
  */
@@ -422,6 +427,23 @@ export async function installDemo(page, demo) {
     return response.json();
   }
 
+  /** The name of the company of the captures: the masking changes it on screen. */
+  async function loadCompanyName(route, url) {
+    const companies = new URL('/rest/v1/companies', url.origin);
+    companies.search = `?select=name&id=eq.${demo.companyId}`;
+    const response = await route.fetch({
+      url: companies.href,
+      method: 'GET',
+      postData: '',
+      headers: { ...route.request().headers(), accept: 'application/json' },
+    });
+    if (!response.ok()) throw new Error('No se pudo leer la empresa de los datos ficticios');
+    const [company] = await response.json();
+    return company.name;
+  }
+
+  let platform;
+  let companyName;
   let workshop;
   let paperwork;
   let fuel;
@@ -432,6 +454,12 @@ export async function installDemo(page, demo) {
     const now = Date.now();
     shownUnits ??= loadUnits(route, url);
     const units = await shownUnits;
+    if (demo.platform && isPlatformQuestion(table, query)) {
+      const name = await (companyName ??= loadCompanyName(route, url));
+      const { story } = demo;
+      platform ??= buildPlatform({ units, companyId, companyName: name, now, story });
+      return platformAnswer({ table, query, platform });
+    }
     if (isPaperworkQuestion(table)) {
       const drivers = await (whoDrives ??= loadDrivers(route, url));
       paperwork ??= buildPaperwork({ units, drivers, companyId, now, story: demo.story });
@@ -463,7 +491,10 @@ export async function installDemo(page, demo) {
   }
 
   const isInvented = (table, query) =>
-    isPaperworkQuestion(table) || isFuelQuestion(table, query) || isWorkshopQuestion(table, query);
+    (demo.platform && isPlatformQuestion(table, query)) ||
+    isPaperworkQuestion(table) ||
+    isFuelQuestion(table, query) ||
+    isWorkshopQuestion(table, query);
   const answer = (asked) =>
     isInvented(asked.table, asked.url.searchParams) ? answerInvented(asked) : answerFromReal(asked);
 

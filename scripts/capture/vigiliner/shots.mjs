@@ -78,6 +78,7 @@ export const EXPLORE = [
   draft('vg-ex-rep-desconexiones', '/super/reports/desconexiones'),
   draft('vg-ex-condiciones', '/super/settings/unit-conditions'),
   draft('vg-ex-modelos-gps', '/super/settings/gps-models'),
+  draft('vg-ex-sms', '/super/sms'),
   draft('vg-ex-marcas', '/super/settings/vehicle-models'),
   // The company panel, role by role
   draft('vg-ex-admin-dashboard', '/app', { role: 'company_admin' }),
@@ -157,6 +158,15 @@ const tramites = (id, out, url, more) =>
   finalOf('tramites')(id, out, url, { ...more, find: STORY_UNIT });
 const combustible = (id, out, url, more) =>
   finalOf('combustible')(id, out, url, { ...more, find: STORY_UNIT });
+/** Administración: only the Super Administrador has it, with the invented GPS inventory. */
+const administracion = (id, out, url, more = {}) =>
+  finalOf('administracion')(id, `super/${out}`, url, {
+    ...more,
+    platform: true,
+    find: STORY_UNIT,
+  });
+const daysAgo = (days) => new Date(Date.now() - days * 86_400_000).toISOString();
+const COMMANDS = `unit=:id&from=${daysAgo(7)}&to=${daysAgo(0)}`;
 const ADMIN = { role: 'company_admin' };
 /** With the menu, because it is what tells one role from another. */
 const MONITOR = { role: 'monitor', clip: undefined };
@@ -295,4 +305,36 @@ export const SHOTS = [
     '/app/vehicles/:id?tab=combustible',
     MONITOR,
   ),
+  // Administración de la plataforma · Super Administrador
+  administracion('vg-adm-super-01', '01-empresas', '/super/companies', tall(700)),
+  administracion('vg-adm-super-02', '02-usuarios', '/super/users'),
+  administracion('vg-adm-super-03', '03-perfiles-de-acceso', '/super/access-profiles', SHORT),
+  administracion('vg-adm-super-04', '04-dispositivos-gps', '/super/gps'),
+  administracion('vg-adm-super-05', '05-telefonos', '/super/phones'),
+  administracion('vg-adm-super-06', '06-bitacora-gps', '/super/bitacora-gps'),
+  administracion('vg-adm-super-07', '07-entregas-programadas', '/super/bitacora-gps', {
+    ...SHORT,
+    actions: [{ click: '[role="tab"]:has-text("Programados")' }],
+  }),
+  administracion(
+    'vg-adm-super-08',
+    '08-historial-de-comandos',
+    `/super/reports/historial-de-comandos?${COMMANDS}`,
+  ),
+  administracion(
+    'vg-adm-super-09',
+    '09-sin-senal-ahora',
+    '/super/reports/desconexiones',
+    tall(780),
+  ),
+  administracion(
+    'vg-adm-super-10',
+    '10-historial-de-desconexiones',
+    '/super/reports/desconexiones',
+    {
+      actions: [{ click: '[role="tab"]:has-text("Historial")' }],
+      viewport: { width: 1700, height: 900 }, // every column fits
+    },
+  ),
+  administracion('vg-adm-super-11', '11-tipos-de-unidad', '/super/settings/unit-types'),
 ];

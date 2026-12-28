@@ -448,6 +448,14 @@ html {
     animation: fuel-pop 420ms ease-out both;
   }
 
+  .access-lamp {
+    animation: access-lamp 500ms ease-out both;
+  }
+
+  .access-arrive {
+    animation: access-arrive 1300ms cubic-bezier(0.2, 0, 0.2, 1) both;
+  }
+
   .animate-dropdown-in {
     animation: dropdown-in 150ms ease-out;
   }
@@ -599,6 +607,23 @@ html {
 @keyframes fuel-pop {
   from {
     opacity: 0;
+  }
+}
+
+@keyframes access-lamp {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  20%,
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes access-arrive {
+  from {
+    transform: translateX(320px);
   }
 }
 

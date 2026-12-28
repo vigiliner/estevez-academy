@@ -69,6 +69,8 @@ Producción cambió desde que se escribió el guard (el 2026-12-17). Revisado co
 6. **Consulta y los trámites:** su menú no tiene ningún camino a la ficha de una unidad, así que el manual dice que no entra a los trámites. ¿Es lo que se quiere?
 7. **Avisos de vencimiento:** en el código no hay ningún aviso automático cuando un trámite o una licencia está por vencer; hay que abrir Vencimientos. El manual lo dice así. ¿Está previsto agregarlo?
 8. **Periodo inicial de Combustible:** Real vs. esperado abre en «Hoy» y ahí mismo avisa que menos de 7 días no sirve para comparar. ¿Conviene que abra en «7 días»?
+9. **Empresa suspendida:** en el código, «Suspender» solo cambia una etiqueta: sus usuarios siguen entrando y sus unidades reportando. El manual lo advierte. ¿Debería cortar el acceso?
+10. **Comandos enviados desde otra cuenta:** con «Entrar como este usuario», el historial de comandos muestra al dueño de la cuenta y no a quien entró. ¿Se quiere mostrar a los dos?
 
 ## Hallazgos del 2026-12-22
 
@@ -129,4 +131,9 @@ Cada módulo sigue el mismo ciclo que Odoo: explorar → verificar contra el có
    - [x] Práctica de los litros que no cuadran (`shared/ui/fuel-practice`).
    - [x] Revisión con el usuario, imagen por imagen (2026-12-28).
 5. Administración de la plataforma.
+   - [x] Inventario ficticio para las capturas (empresas, GPS, líneas, entregas, comandos y desconexiones): `scripts/capture/vigiliner/demo-administracion.mjs`, solo con `platform: true`.
+   - [x] 11 capturas finales, sin bloqueos del guard que las afecten. SMS a GPS y «Entrar como este usuario» van sin imagen: solo se ven tras una acción.
+   - [x] Manual del Super Administrador contra el código de producción del 2026-12-28.
+   - [x] Práctica «las luces del patio» (`shared/ui/access-practice`).
+   - [x] Revisión con el usuario, imagen por imagen (2026-12-28).
 6. **QA final.** Build, pruebas, SonarQube, axe, desbordes y enlaces; se borran las imágenes viejas, se hace la revisión con el responsable de operación y se abre un solo PR.
