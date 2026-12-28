@@ -58,4 +58,13 @@ describe('renderRichText with a shared memory', () => {
     expect(first).toContain('glossary-term');
     expect(second).not.toContain('glossary-term');
   });
+
+  it('explains a word with the meaning it has in each product', async () => {
+    const { renderRichText } = await import('./rich-text.pipe');
+    const text = 'Crea la requisición.';
+    expect(renderRichText(text, '', { family: 'odoo-erp' })).toContain('contraten a alguien');
+    const workshop = renderRichText(text, '', { family: 'vigiliner' });
+    expect(workshop).toContain('El pedido de compra');
+    expect(workshop).not.toContain('contraten');
+  });
 });

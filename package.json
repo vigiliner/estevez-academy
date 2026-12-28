@@ -12,17 +12,16 @@
     "check:images": "node scripts/check-screenshots.mjs",
     "fix:image-sizes": "node scripts/fix-screenshot-sizes.mjs",
     "capture": "node scripts/capture/capture.mjs",
-    "test:capture": "node --test scripts/capture/*.test.mjs"
+    "test:capture": "node --test scripts/capture/*.test.mjs scripts/capture/vigiliner/*.test.mjs"
   },
   "private": true,
   "packageManager": "npm@10.9.2",
   "dependencies": {
-    "@angular/common": "^21.2.0",
-    "@angular/compiler": "^21.2.0",
-    "@angular/core": "^21.2.0",
-    "@angular/forms": "^21.2.0",
-    "@angular/platform-browser": "^21.2.0",
-    "@angular/router": "^21.2.0",
+    "@angular/common": "^21.2.28",
+    "@angular/compiler": "^21.2.28",
+    "@angular/core": "^21.2.28",
+    "@angular/platform-browser": "^21.2.28",
+    "@angular/router": "^21.2.28",
     "@fontsource-variable/figtree": "^5.3.0",
     "@fontsource-variable/sora": "^5.3.0",
     "rxjs": "~7.8.0",
@@ -31,7 +30,7 @@
   "devDependencies": {
     "@angular/build": "^21.2.7",
     "@angular/cli": "^21.2.7",
-    "@angular/compiler-cli": "^21.2.0",
+    "@angular/compiler-cli": "^21.2.28",
     "@sonar/scan": "^5.1.0",
     "@tailwindcss/postcss": "^4.1.12",
     "@vitest/coverage-v8": "^4.1.10",

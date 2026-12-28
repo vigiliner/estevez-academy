@@ -1,0 +1,319 @@
+<div
+  class="mx-auto max-w-6xl px-4 py-4"
+  [attr.data-family]="family().slug"
+  [style.--unit]="unit().color"
+  [style.--chapter]="chapterTime"
+>
+  <!-- Day in the light theme and night in the dark one: `.fleet-map` has the colors of both. -->
+  <section
+    class="fleet-map relative isolate overflow-hidden rounded-2xl border border-(--map-edge) bg-(--map-sky) text-(--map-ink) shadow-lg"
+    aria-labelledby="family-heading"
+  >
+    @for (stop of stops(); track stop.slug) {
+      <div
+        class="absolute inset-0 -z-10 transition-opacity duration-[1800ms]"
+        [class.opacity-0]="$index !== index()"
+        aria-hidden="true"
+      >
+        <div class="fleet-day absolute inset-0" [style.background-image]="stop.sky.day"></div>
+        <div class="fleet-night absolute inset-0" [style.background-image]="stop.sky.night"></div>
+      </div>
+    }
+
+    <div class="relative z-10 grid gap-4 p-4 pb-0 sm:p-5 sm:pb-0 lg:grid-cols-2 lg:gap-8">
+      <div>
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h1
+            id="family-heading"
+            class="font-display text-3xl font-semibold tracking-tight sm:text-4xl"
+          >
+            {{ family().name }}
+          </h1>
+          @if (family().tagline; as tagline) {
+            <span
+              class="rounded-full border border-(--map-line) px-2.5 py-0.5 text-xs text-(--map-text)"
+            >
+              {{ tagline }}
+            </span>
+          }
+        </div>
+        <p class="mt-1.5 max-w-lg text-sm leading-relaxed text-(--map-text)">
+          {{ family().shortDescription }}
+        </p>
+        <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+          @for (stat of stats(); track stat.label) {
+            <div class="flex flex-row-reverse gap-1">
+              <dt class="text-(--map-text)">{{ stat.label }}</dt>
+              <dd class="font-semibold tabular-nums">{{ stat.value }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+
+      <div class="flex items-start justify-between gap-3">
+        <!-- min-h: the chapters differ in length and the page must not jump between them. -->
+        <div
+          class="min-h-32 min-w-0 sm:min-h-24 lg:min-h-28"
+          [attr.aria-live]="playing() ? 'off' : 'polite'"
+        >
+          <h2 class="sr-only">{{ family().journeyTitle }}</h2>
+          <p class="sr-only">{{ family().journeyIntro }}</p>
+          @for (stop of [current()]; track stop.slug) {
+            <div class="fleet-chapter">
+              <p class="flex flex-wrap items-center gap-x-2 text-sm text-(--map-text)">
+                <span
+                  class="rounded-md bg-(--unit) px-1.5 text-xs leading-5 font-bold text-[#0b1830] transition-colors duration-700"
+                  >{{ unit().name }}</span
+                >
+                <span
+                  ><span class="font-semibold tabular-nums">{{ stop.time }}</span> ·
+                  {{ stop.name }}</span
+                >
+              </p>
+              <h3 class="mt-1 font-display text-lg leading-snug font-semibold">{{ stop.title }}</h3>
+              <p class="mt-0.5 text-sm leading-relaxed text-(--map-text)">{{ stop.text }}</p>
+            </div>
+          }
+        </div>
+        <button
+          type="button"
+          (click)="togglePlay()"
+          [attr.aria-label]="playing() ? 'Pausar la historia' : 'Reproducir la historia'"
+          [title]="playing() ? 'Pausar' : 'Reproducir'"
+          class="inline-flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-(--map-line) bg-(--map-pin) hover:bg-(--map-pin-hover) focus:outline-none focus-visible:ring-2 focus-visible:ring-(--map-ink)"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path [attr.d]="playing() ? 'M5 3h4v14H5zM11 3h4v14h-4z' : 'M5 3.2v13.6L16.5 10z'" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- The drawing overflows upwards: the moon, the clouds and the stars reach the texts. -->
+    <div class="relative mt-9 sm:mt-1">
+      <svg
+        class="block h-auto w-full overflow-visible"
+        [attr.viewBox]="viewBox"
+        fill="none"
+        aria-hidden="true"
+        [style.--traffic]="playing() ? 'running' : 'paused'"
+      >
+        <defs>
+          <linearGradient id="faros" gradientUnits="userSpaceOnUse" x1="30" x2="130" y1="0" y2="0">
+            <stop stop-color="#fff3bf" stop-opacity="0.65" />
+            <stop offset="1" stop-color="#fff3bf" stop-opacity="0" />
+          </linearGradient>
+        </defs>
+
+        <g class="fleet-night" fill="#ffffff">
+          @for (star of stars; track $index) {
+            <circle
+              class="fleet-star"
+              r="1.6"
+              [attr.cx]="star.x"
+              [attr.cy]="star.y"
+              [style.animation-delay]="star.wait"
+            />
+          }
+        </g>
+        <g class="fleet-light" [style.transform]="light()">
+          <g class="fleet-sun">
+            <circle r="40" fill="#ffd54a" fill-opacity="0.25" />
+            <circle r="29" fill="#ffd54a" fill-opacity="0.35" />
+            <circle r="19" fill="#ffc21f" />
+          </g>
+          <g class="fleet-moon">
+            <circle r="34" fill="#dbe8ff" fill-opacity="0.12" />
+            <circle r="17" fill="#e8eefb" />
+            <circle r="4" cx="-6" cy="-4" fill="#c5d2ea" />
+            <circle r="3" cx="5" cy="6" fill="#c5d2ea" />
+            <circle r="2" cx="6" cy="-7" fill="#c5d2ea" />
+          </g>
+        </g>
+        <g class="fleet-day" fill="#ffffff">
+          @for (cloud of clouds; track cloud.x) {
+            <g class="fleet-cloud" [style.--trip]="cloud.trip">
+              <path
+                fill-opacity="0.9"
+                [attr.transform]="
+                  'translate(' + cloud.x + ' ' + cloud.y + ') scale(' + cloud.size + ')'
+                "
+                d="M 10 26 a 10 10 0 0 1 2 -19.8 a 15 15 0 0 1 28 -2 a 12 12 0 0 1 20 6 a 8 8 0 0 1 0 15.8 Z"
+              />
+            </g>
+          }
+        </g>
+
+        <path [attr.d]="city.far" fill="var(--map-far)" />
+        <path [attr.d]="city.near" fill="var(--map-near)" />
+        <g fill="#ffffff" fill-opacity="0.55">
+          @for (lamp of city.windows; track $index) {
+            <rect width="4" height="4" [attr.x]="lamp.x" [attr.y]="lamp.y" />
+          }
+        </g>
+        <g fill="#ffd36b">
+          @for (lamp of city.windows; track $index) {
+            <rect
+              class="fleet-window"
+              width="4"
+              height="4"
+              [attr.x]="lamp.x"
+              [attr.y]="lamp.y"
+              [style.--wait]="lamp.wait"
+            />
+          }
+        </g>
+
+        <rect x="-10" width="1220" height="140" [attr.y]="horizon" fill="var(--map-ground)" />
+        <g stroke="var(--map-street)" stroke-width="3">
+          @for (street of streets; track street) {
+            <path [attr.d]="street" />
+          }
+        </g>
+        @for (vehicle of traffic; track $index) {
+          <circle
+            r="4"
+            class="fleet-traffic"
+            fill="var(--map-dot)"
+            [style.offset-path]="pathOf(vehicle.road)"
+            [style.offset-distance]="vehicle.at"
+            [style.--from]="vehicle.from"
+            [style.--to]="vehicle.to"
+            [style.--trip]="vehicle.trip"
+          />
+        }
+
+        <path [attr.d]="route().path" stroke="var(--map-curb)" stroke-width="26" />
+        <path [attr.d]="route().path" stroke="var(--map-road)" stroke-width="18" />
+        <path
+          [attr.d]="route().path"
+          stroke="var(--map-lane)"
+          stroke-width="1.5"
+          stroke-dasharray="12 12"
+        />
+        @for (vehicle of vehicles(); track vehicle.lap) {
+          <path
+            class="fleet-trail"
+            [class.opacity-0]="vehicle.leaving"
+            [attr.d]="route().path"
+            pathLength="100"
+            [attr.stroke]="vehicle.color"
+            stroke-width="5"
+            [style.--at]="vehicle.at"
+          />
+        }
+
+        <!-- From the stop down to its card. -->
+        @for (stop of [current()]; track stop.slug) {
+          <g class="fleet-beam max-xl:hidden">
+            <path
+              [attr.d]="
+                'M ' +
+                (stop.x - 7) +
+                ' ' +
+                stop.y +
+                ' h 14 L ' +
+                (stop.x + 46) +
+                ' ' +
+                routeHeight +
+                ' h -106 Z'
+              "
+              fill="var(--unit)"
+              fill-opacity="0.45"
+            />
+          </g>
+        }
+
+        @for (vehicle of vehicles(); track vehicle.lap) {
+          <g
+            class="fleet-unit"
+            [style.offset-path]="pathOf(route().path)"
+            [style.--at]="vehicle.at"
+          >
+            <g class="max-sm:scale-[2]">
+              <path d="M 30 -8 L 130 -34 V 34 L 30 8 Z" class="fleet-night" fill="url(#faros)" />
+              <rect
+                class="fleet-day"
+                x="-31"
+                y="-7"
+                width="64"
+                height="27"
+                rx="5"
+                fill="#0b1830"
+                fill-opacity="0.35"
+              />
+              <circle r="36" [attr.fill]="vehicle.color" fill-opacity="0.18" />
+              <rect x="-32" y="-13" width="42" height="26" rx="3" fill="#ffffff" />
+              <rect x="-32" y="-3" width="42" height="6" [attr.fill]="vehicle.color" />
+              <rect x="12" y="-12" width="20" height="24" rx="5" [attr.fill]="vehicle.color" />
+              <rect x="21" y="-9" width="6" height="18" rx="2" fill="#0b1830" />
+            </g>
+          </g>
+        }
+      </svg>
+
+      <ol aria-label="Paradas de la historia">
+        @for (stop of stops(); track stop.slug) {
+          <li
+            class="absolute -translate-x-1/2 -translate-y-full pb-3 sm:pb-5"
+            [style.left.%]="stop.left"
+            [style.top.%]="stop.top"
+          >
+            <button
+              type="button"
+              (click)="goTo($index)"
+              [attr.aria-current]="$index === index() ? 'step' : null"
+              [attr.aria-label]="stop.time + ' ' + stop.name"
+              class="relative flex h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-full border-2 border-(--map-pin-edge) px-2.5 text-sm font-semibold transition-[scale] duration-500 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--map-ink) sm:h-9 sm:px-3"
+              [class]="
+                $index === index()
+                  ? 'bg-(--unit) text-[#0b1830] motion-safe:scale-110'
+                  : 'bg-(--map-pin) text-(--map-ink) hover:bg-(--map-pin-hover)'
+              "
+            >
+              <svg
+                class="size-5 shrink-0"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+                aria-hidden="true"
+              >
+                <path stroke-linecap="round" stroke-linejoin="round" [attr.d]="stop.iconPath" />
+              </svg>
+              <span class="tabular-nums max-sm:hidden">{{ stop.time }}</span>
+            </button>
+          </li>
+        }
+      </ol>
+    </div>
+  </section>
+
+  <section aria-labelledby="modulos-heading">
+    <h2 id="modulos-heading" class="sr-only">Los módulos</h2>
+    <ul class="mt-3 grid gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-3 xl:mt-2 xl:grid-cols-5">
+      @for (stop of stops(); track stop.slug) {
+        <li
+          class="relative"
+          (mouseenter)="hold($index)"
+          (mouseleave)="release()"
+          (focusin)="hold($index)"
+          (focusout)="release()"
+        >
+          <app-module-card
+            [product]="stop.module"
+            [compact]="true"
+            class="fleet-card block h-full rounded-xl"
+            [class.fleet-card-lit]="$index === index()"
+          />
+          @if ($index === index() && counting()) {
+            <span
+              class="fleet-countdown absolute inset-x-3 top-0 h-1 origin-left rounded-full bg-(--unit)"
+              aria-hidden="true"
+            ></span>
+          }
+        </li>
+      }
+    </ul>
+  </section>
+</div>

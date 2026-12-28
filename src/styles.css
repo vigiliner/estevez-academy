@@ -11,8 +11,21 @@
   }
 }
 
+/*
+ * Colors of a product family (icon tiles, journey line): the element that shows a family's things
+ * carries `data-family="<slug>"` and its content uses `from-(--family-from) to-(--family-to)`.
+ */
 :root {
   color-scheme: light;
+  --family-from: #714b67;
+  --family-to: #017e84;
+  --family-soft: #b48aa8;
+}
+
+[data-family='vigiliner'] {
+  --family-from: #5b3fd6;
+  --family-to: #1d6fd8;
+  --family-soft: #a99bf0;
 }
 
 /*
@@ -21,6 +34,28 @@
  * the variables here is the only place theme colors are chosen — new components
  * automatically support dark mode by using these tokens.
  */
+/* A window with room for something that stays in view while the rest scrolls. */
+@custom-variant tall (@media (min-width: 40rem) and (min-height: 56rem));
+
+/* Shown until the real fonts arrive, at their same size: the text does not jump when they do. */
+@font-face {
+  font-family: 'Figtree Fallback';
+  src: local('Arial'), local('Roboto'), local('Liberation Sans');
+  size-adjust: 99%;
+  ascent-override: 95.9%;
+  descent-override: 25.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Sora Fallback';
+  src: local('Arial Bold'), local('Roboto Bold'), local('Liberation Sans Bold'), local('Arial');
+  font-weight: 100 800;
+  size-adjust: 105.8%;
+  ascent-override: 91.7%;
+  descent-override: 27.4%;
+  line-gap-override: 0%;
+}
+
 @theme {
   --color-canvas: #f9fafb; /* page background */
   --color-surface: #ffffff; /* cards, header, sidebar, dropdowns */
@@ -37,8 +72,8 @@
   --color-accent-muted: #eff6ff; /* active-item background tint */
 
   /* Typography: Sora (geometric, angular — echoes the triangle logo) for headings, Figtree for text. */
-  --font-sans: 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-display: 'Sora Variable', 'Figtree Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Figtree Variable', 'Figtree Fallback', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Sora Variable', 'Sora Fallback', ui-sans-serif, system-ui, sans-serif;
 
   /* Brand colors, taken from the Estevez.Jor logo (cyan, deep blue, silver) plus one warm accent. */
   --color-brand: #1b9ad6;
@@ -207,6 +242,39 @@ html {
   }
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fleet-countdown {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes fleet-star {
+  from {
+    opacity: 0.25;
+  }
+}
+
+@keyframes fleet-cloud {
+  to {
+    transform: translateX(120px);
+  }
+}
+
+@keyframes fleet-traffic {
+  from {
+    offset-distance: var(--from, 0%);
+  }
+  to {
+    offset-distance: var(--to, 100%);
+  }
+}
+
 @keyframes node-in {
   from {
     opacity: 0;
@@ -258,6 +326,195 @@ html {
 /* Home hero spotlight (see HeroFacets): only for a real pointer and when motion is welcome. */
 .hero-spotlight {
   display: none;
+}
+
+/*
+ * Changing the theme (see ThemeService). Every color changes in the same instant: with their own
+ * transitions, backgrounds and texts would go at different paces and flicker. Things that move
+ * in the Vigiliner cover keep theirs. The night then comes down over the page like a veil, and
+ * the day comes up from the horizon: each text goes from one color to the other only once.
+ */
+.theme-changing,
+.theme-changing
+  :not(
+    .fleet-unit,
+    .fleet-trail,
+    .fleet-light,
+    .fleet-sun,
+    .fleet-moon,
+    .fleet-window,
+    svg .fleet-day,
+    svg .fleet-night
+  ),
+.theme-changing ::before,
+.theme-changing ::after {
+  transition: none !important;
+}
+
+/*
+ * The change of theme opens in triangles (`theme-mosaic.ts` writes the keyframes). They are cut out of the old page,
+ * which lets the blue below show through, and filled with the new one.
+ */
+[data-reveal='theme']::view-transition-group(root) {
+  background: linear-gradient(135deg, #5cc4f0, var(--color-brand) 45%, var(--color-brand-deep));
+}
+[data-reveal='theme']::view-transition-old(root) {
+  animation: theme-before 750ms linear both;
+  mix-blend-mode: normal;
+}
+[data-reveal='theme']::view-transition-new(root) {
+  animation: theme-after 750ms linear both;
+  mix-blend-mode: normal;
+}
+
+/* A practice: its card in the manual grows into a window, and shrinks back when it is closed. */
+::view-transition-group(practice) {
+  animation-duration: 480ms;
+  animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1);
+  overflow: clip;
+  border-radius: 1rem;
+  background: var(--color-surface);
+}
+
+::view-transition-old(practice),
+::view-transition-new(practice) {
+  height: 100%;
+  overflow: clip;
+  object-fit: cover;
+  object-position: top;
+}
+
+/* What was there leaves at once, so the two texts are never read on top of each other. */
+::view-transition-old(practice) {
+  animation-duration: 110ms;
+}
+
+::view-transition-new(practice) {
+  animation-duration: 300ms;
+  animation-delay: 90ms;
+}
+
+.practice-window::backdrop {
+  background: rgb(3 7 18 / 0.6);
+  backdrop-filter: blur(3px);
+}
+
+/* The color of each practice: for buttons, and lighter in the dark theme for thin things. */
+app-fleet-practice {
+  --practice: #1d4ed8;
+  --practice-ring: #1d4ed8;
+}
+app-workshop-practice {
+  --practice: #1d4ed8;
+  --practice-ring: #1d4ed8;
+}
+app-policy-practice {
+  --practice: #5b3fd6;
+  --practice-ring: #5b3fd6;
+}
+app-fuel-practice {
+  --practice: #0b6a5e;
+  --practice-ring: #0b6a5e;
+}
+app-access-practice {
+  --practice: #2440a8;
+  --practice-ring: #2440a8;
+}
+.dark {
+  app-fleet-practice,
+  app-workshop-practice {
+    --practice-ring: #60a5fa;
+  }
+  app-policy-practice {
+    --practice-ring: #a99bf0;
+  }
+  app-fuel-practice {
+    --practice-ring: #4fd1b5;
+  }
+  app-access-practice {
+    --practice-ring: #93a8f5;
+  }
+}
+
+/*
+ * Fleet cover: the same city by day (light theme) and by night (dark theme). The colors
+ * change at once with the rest of the page; the sun, the moon and the windows take their time.
+ */
+.fleet-map {
+  --map-sky: #e4f3fe;
+  --map-edge: #b9d8ec;
+  --map-ink: #0b3a6e;
+  --map-text: #2f4d66;
+  --map-line: #6f9dbf;
+  --map-far: #c3dcee;
+  --map-near: #9fc4df;
+  --map-ground: #d3ead2;
+  --map-street: #eef8ec;
+  --map-dot: #1d6fd8;
+  --map-curb: #ffffff;
+  --map-road: #51647d;
+  --map-lane: #cbd8e6;
+  --map-pin: #ffffff;
+  --map-pin-hover: #dcecf9;
+  --map-pin-edge: #7fabcb;
+}
+
+.fleet-night,
+.fleet-moon,
+.fleet-window {
+  opacity: 0;
+}
+
+@media screen {
+  .dark .fleet-map {
+    --map-sky: #0b1830;
+    --map-edge: #1f3354;
+    --map-ink: #ffffff;
+    --map-text: #d5e0f0;
+    --map-line: #5b7bb0;
+    --map-far: #13284a;
+    --map-near: #1b355e;
+    --map-ground: #0a1428;
+    --map-street: #1b3557;
+    --map-dot: #5ea2ff;
+    --map-curb: #0b1830;
+    --map-road: #27436d;
+    --map-lane: #5b7bb0;
+    --map-pin: #334b73;
+    --map-pin-hover: #46639a;
+    --map-pin-edge: #0b1830;
+  }
+
+  .dark :is(.fleet-night, .fleet-moon, .fleet-window) {
+    opacity: 1;
+  }
+
+  .dark :is(.fleet-day, .fleet-sun) {
+    opacity: 0;
+  }
+
+  /* The one that is not in the sky waits behind the buildings. */
+  .dark .fleet-sun,
+  :root:not(.dark) .fleet-moon {
+    transform: translateY(70px);
+  }
+}
+
+/* Fleet cover: `--at` is how far along the road the unit is, in % of its length. */
+.fleet-unit {
+  offset-distance: calc(var(--at) * 1%);
+}
+
+.fleet-trail {
+  stroke-dasharray: 100;
+  stroke-dashoffset: calc(100 - var(--at));
+}
+
+.fleet-card-lit article {
+  border-color: var(--unit);
+  box-shadow:
+    0 0 0 1px var(--unit),
+    0 10px 30px -8px color-mix(in srgb, var(--unit) 65%, transparent);
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
@@ -326,21 +583,176 @@ html {
     animation: marker-in 420ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
 
+  /* Fleet cover: the unit drives along the road and the road lights up behind it. */
+  .fleet-unit {
+    transition: offset-distance 2200ms cubic-bezier(0.45, 0.05, 0.35, 1);
+  }
+
+  .fleet-trail {
+    transition:
+      stroke-dashoffset 2200ms cubic-bezier(0.45, 0.05, 0.35, 1),
+      opacity 900ms ease-out;
+  }
+
+  /* A new unit comes in from the edge of the map. */
+  @starting-style {
+    .fleet-unit {
+      offset-distance: 0%;
+    }
+
+    .fleet-trail {
+      stroke-dashoffset: 100;
+    }
+  }
+
+  /* Once the unit arrives, its light reaches the card of that module. */
+  .fleet-beam {
+    animation: fade-in 700ms 1500ms ease-out both;
+  }
+
+  .fleet-card article {
+    transition-duration: 500ms;
+  }
+
+  .fleet-countdown {
+    animation: fleet-countdown var(--chapter) linear both;
+  }
+
+  .fleet-day,
+  .fleet-night {
+    transition: opacity 1400ms ease-in-out;
+  }
+
+  .fleet-sun,
+  .fleet-moon {
+    transition:
+      transform 1400ms 250ms cubic-bezier(0.45, 0.05, 0.35, 1),
+      opacity 900ms 250ms ease-in-out;
+  }
+
+  .fleet-light {
+    transition: transform 2200ms cubic-bezier(0.45, 0.05, 0.35, 1);
+  }
+
+  /* The windows light up one by one, and all go out with the morning. */
+  .fleet-window {
+    transition: opacity 400ms ease-out;
+  }
+
+  .dark .fleet-window {
+    transition-delay: calc(500ms + var(--wait));
+  }
+
+  .fleet-star {
+    animation: fleet-star 2800ms ease-in-out infinite alternate var(--traffic, paused);
+  }
+
+  .fleet-cloud {
+    animation: fleet-cloud var(--trip) ease-in-out infinite alternate var(--traffic, paused);
+  }
+
+  /* The rest of the fleet moves only while the story is playing. */
+  .fleet-traffic {
+    animation: fleet-traffic var(--trip, 24s) linear infinite var(--traffic, paused);
+  }
+
+  /* Practice map: the camera glides to the chosen unit, which answers with a short signal. */
+  .fleet-chapter {
+    animation: fade-in-up 420ms ease-out both;
+  }
+
+  /* Workshop practice: each move answers something the reader just did. */
+  .shop-move,
+  .shop-delivery {
+    transition: transform 1400ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+
+  .shop-delivery {
+    animation: shop-delivery-in 1200ms ease-out both;
+    transition-duration: 1800ms;
+  }
+
+  .shop-disc,
+  .shop-light {
+    transition: all 900ms ease;
+  }
+
+  .shop-arm {
+    animation: shop-arm 420ms ease-in-out 8 alternate;
+    transform-origin: 30px 38px;
+  }
+
+  .shop-stamp {
+    animation: shop-stamp 380ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+  }
+
+  /* Policy practice: the road runs while the unit is insured, and the storm follows the days. */
+  .policy-moving {
+    animation: policy-road 1100ms linear 14;
+  }
+
+  .policy-wheel {
+    animation: policy-wheel 900ms linear 17;
+  }
+
+  .policy-bounce {
+    animation: policy-bounce 640ms ease-in-out 24 alternate;
+  }
+
+  .policy-storm {
+    transition: transform 1800ms cubic-bezier(0.45, 0, 0.2, 1);
+  }
+
+  .policy-dusk {
+    transition: opacity 1800ms ease;
+  }
+
+  .policy-rain {
+    animation: policy-rain 520ms linear 30;
+  }
+
+  .policy-umbrella {
+    animation: policy-open 620ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+    transform-origin: 478px 206px;
+  }
+
+  .policy-drop {
+    animation: policy-drop 480ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  /* Fuel practice: the tank fills once, the level follows the slider, the hose breathes. */
+  .fuel-level {
+    animation: fuel-fill 1400ms cubic-bezier(0.3, 0, 0.2, 1) both;
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+  }
+
+  .fuel-mark {
+    transition: transform 160ms ease-out;
+  }
+
+  .fuel-hose {
+    animation: fuel-hose 900ms ease-in-out 10 alternate;
+  }
+
+  .fuel-pop {
+    animation: fuel-pop 420ms ease-out both;
+  }
+
+  .access-lamp {
+    animation: access-lamp 500ms ease-out both;
+  }
+
+  .access-arrive {
+    animation: access-arrive 1300ms cubic-bezier(0.2, 0, 0.2, 1) both;
+  }
+
   .animate-dropdown-in {
     animation: dropdown-in 150ms ease-out;
   }
 
   .animate-fade-in-up {
     animation: fade-in-up 500ms ease-out both;
-  }
-
-  /* Smooths the light/dark switch instead of an instant color snap. */
-  body,
-  body * {
-    transition:
-      background-color 200ms ease,
-      border-color 200ms ease,
-      color 200ms ease;
   }
 }
 
@@ -403,6 +815,109 @@ html {
   .glossary-term:hover .glossary-tip,
   .glossary-term:focus-visible .glossary-tip {
     animation: glossary-tip-in 150ms ease-out;
+  }
+}
+
+/* The rubber stamp of the work order: always a little crooked, like a real one. */
+.shop-stamp {
+  transform: rotate(-4deg);
+}
+
+@keyframes shop-stamp {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(2);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+  }
+}
+
+@keyframes policy-road {
+  to {
+    transform: translateX(-96px);
+  }
+}
+
+@keyframes policy-wheel {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes policy-bounce {
+  to {
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes policy-rain {
+  from {
+    transform: translate(3px, -9px);
+  }
+  to {
+    transform: translate(-3px, 9px);
+  }
+}
+
+@keyframes policy-open {
+  from {
+    transform: scale(0.15, 0.7);
+  }
+}
+
+@keyframes policy-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-60px);
+  }
+}
+
+@keyframes fuel-fill {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes fuel-hose {
+  to {
+    stroke-width: 9;
+  }
+}
+
+@keyframes fuel-pop {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes access-lamp {
+  0%,
+  35% {
+    opacity: 0;
+  }
+  20%,
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes access-arrive {
+  from {
+    transform: translateX(320px);
+  }
+}
+
+@keyframes shop-arm {
+  to {
+    transform: rotate(-24deg);
+  }
+}
+
+@keyframes shop-delivery-in {
+  from {
+    opacity: 0;
   }
 }
 

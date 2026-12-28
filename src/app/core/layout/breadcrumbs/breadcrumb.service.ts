@@ -53,8 +53,18 @@ export class BreadcrumbService {
       if (child && group.children?.length) {
         const [firstChild] = group.children;
         return [
-          { label: group.label, routerLink: firstChild.routerLink, fragment: firstChild.fragment },
-          { label: child.label, routerLink: child.routerLink, fragment: child.fragment },
+          {
+            label: group.label,
+            routerLink: firstChild.routerLink,
+            fragment: firstChild.fragment,
+            section: true,
+          },
+          {
+            label: child.label,
+            routerLink: child.routerLink,
+            fragment: child.fragment,
+            section: true,
+          },
         ];
       }
     }

@@ -76,7 +76,7 @@ export const ODOO_RECLUTAMIENTO: Product = {
     'Cómo pedir, aprobar y cubrir una vacante, y llevar a cada postulante hasta su contratación en el ERP Odoo de Estevez.Jor.',
   status: 'disponible',
   statusLabel: 'Manual disponible',
-  logoUrl: 'products/odoo-erp.png',
+  logoUrl: 'products/odoo-erp.webp',
   logoWidth: 648,
   logoHeight: 228,
   functionalDoc: [

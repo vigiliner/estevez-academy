@@ -45,6 +45,8 @@ Esta guía resume cómo se hizo **Tiempo personal**, que es el piloto aprobado. 
    - `callouts`: un `example` con personas ficticias, un `tip` y un `warning` con el mensaje de error exacto;
    - `businessRules`;
    - `tables`: una tabla de estados, con `tone` por fila, y otra comparativa.
+   - `role` de cada guía: el nombre corto de un rol de ese manual («Recursos Humanos»), varios unidos con « y » o « / », o «Todos los roles». De ahí sale qué guías ve cada quien; una prueba falla si el nombre no existe en el manual;
+   - si el módulo resuelve algo que la gente busca a diario, agregarlo a las tareas del inicio (`features/home/readers.ts`), dicho como lo diría esa persona.
 4. **Capturas finales.** Agregarlas a `SHOTS` (`shots.mjs`):
    - con `clip` al área útil: contenido, sección o diálogo, nunca el menú de administrador;
    - con `find` para que el ejemplo se busque dentro del navegador;
@@ -54,6 +56,17 @@ Esta guía resume cómo se hizo **Tiempo personal**, que es el piloto aprobado. 
    - Marcadores con **área** `{ x, y, w, h, label }`: el centro y el tamaño en % de la imagen, medidos sobre la imagen real. Así el recuadro enmarca el botón o texto y el número va pequeño en la esquina, por fuera.
 6. **Imágenes que faltan.** Se marcan con `pendingScreenshots: true` y se muestran como un aviso compacto, "Captura en preparación". Se toman en Laboratorio o con un usuario de pruebas, nunca con acciones en producción.
 7. **Limpieza.** Borrar las JPG viejas que ya no use ningún manual. Una captura por pantalla: no repetir la misma pantalla en PC y en celular.
+
+### Vigiliner
+
+Mismos pasos y mismas reglas, con `--app vigiliner` y la variable `VIGILINER_URL` (detalle en `plan-vigiliner.md`):
+
+- **Hallazgos:** leer el código y las specs del repo `new-vigiliner`, rama `origin/main`. No hay MCP.
+- **Pantallas:** van en `scripts/capture/vigiliner/shots.mjs`.
+  - `find` usa `{ table, filter }`: un filtro de Supabase, por ejemplo `deleted_at=is.null`.
+  - `storage` fija vistas guardadas en el navegador, para no hacer clic en interruptores.
+  - `blur: MAP` desenfoca el mapa.
+- **Guard:** `READ_RPCS` en `scripts/capture/vigiliner/guard.mjs` lista las únicas funciones POST permitidas. Antes de agregar una, comprobar en las migraciones que es STABLE o IMMUTABLE.
 
 ## 3. Calidad visual (ya resuelta en los componentes compartidos)
 

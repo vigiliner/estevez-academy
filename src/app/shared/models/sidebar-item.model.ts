@@ -34,5 +34,7 @@ export interface SidebarSwitcherItem {
 /** Row of sibling modules (e.g. the four Odoo modules) to jump between them in one click. */
 export interface SidebarSwitcher {
   readonly label: string;
+  /** Family of the modules: gives the tiles its colors. */
+  readonly familySlug?: string;
   readonly items: readonly SidebarSwitcherItem[];
 }

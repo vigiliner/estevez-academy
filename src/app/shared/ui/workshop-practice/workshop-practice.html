@@ -1,0 +1,275 @@
+<app-practice-stage
+  title="Los frenos de la EJ-101"
+  teaser="Llega un reporte de frenos y el taller es tuyo: lleva la orden hasta que la unidad vuelva a la ruta."
+  note="El taller y la unidad son inventados. Nada de esto llega a Vigiliner."
+  [steps]="missions"
+  [step]="mission()"
+  [done]="done()"
+  [slips]="slips()"
+  [notice]="notice()"
+  [ending]="ending"
+  (restarted)="restart()"
+>
+  <app-workshop-scene
+    preview
+    class="block h-full"
+    [place]="place()"
+    [stock]="stock()"
+    [delivery]="delivery()"
+    [working]="order() === 'En proceso'"
+    [time]="mission()?.mark ?? '16:45'"
+  />
+  <app-workshop-scene
+    scene
+    class="block"
+    [place]="place()"
+    [stock]="stock()"
+    [delivery]="delivery()"
+    [working]="order() === 'En proceso'"
+    [time]="mission()?.mark ?? '16:45'"
+  />
+
+  <div panel data-sheet tabindex="-1" class="focus:outline-none">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <p class="font-display text-lg font-semibold">
+          {{ order() ? 'Orden de trabajo OT-2026-0048' : 'Reporte de falla RP-2026-0060' }}
+        </p>
+        <p class="text-sm text-muted">
+          Unidad EJ-101, estatus «<span data-unit>{{ unitStatus() }}</span
+          >»
+        </p>
+      </div>
+      @for (stamp of [order() ?? report()]; track stamp) {
+        <p
+          data-status
+          class="shop-stamp rounded border-[3px] px-2.5 py-1 text-sm font-bold"
+          [class]="
+            stamp === 'Cerrada' || stamp === 'Terminada'
+              ? 'border-emerald-700 text-emerald-800 dark:border-emerald-400 dark:text-emerald-300'
+              : 'border-blue-700 text-blue-700 dark:border-blue-400 dark:text-blue-300'
+          "
+        >
+          {{ stamp }}
+        </p>
+      }
+    </div>
+
+    <p class="mt-3 max-w-prose border-l-4 border-orange-600 pl-3 text-sm leading-relaxed">
+      «Rechina al frenar y el pedal se va hasta abajo.»
+      <span class="block text-muted">Falla de frenos, a los 48,236 km</span>
+    </p>
+
+    @if (dialog(); as open) {
+      <fieldset
+        data-dialog
+        tabindex="-1"
+        [class]="dialogBox + ' mt-4'"
+        [attr.aria-labelledby]="uid + '-titulo'"
+        (keydown.escape)="closeDialog()"
+      >
+        @switch (open) {
+          @case ('convert') {
+            <p [id]="uid + '-titulo'" class="font-semibold">
+              Convertir RP-2026-0060 en orden de trabajo
+            </p>
+            <fieldset class="mt-3 min-w-0">
+              <legend class="text-sm font-medium">Prioridad</legend>
+              <div class="mt-1 flex flex-wrap gap-x-5">
+                @for (option of priorities; track option) {
+                  <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                    <input
+                      type="radio"
+                      class="size-4 accent-(--practice-ring)"
+                      [name]="uid + '-prioridad'"
+                      [checked]="priority() === option"
+                      (change)="priority.set(option)"
+                    />{{ option }}
+                  </label>
+                }
+              </div>
+            </fieldset>
+            <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+              <input
+                #out
+                data-out
+                type="checkbox"
+                class="size-4 accent-(--practice-ring)"
+                [checked]="outOfService()"
+                (change)="outOfService.set(out.checked)"
+              />Unidad fuera de servicio
+            </label>
+          }
+          @case ('schedule') {
+            <p [id]="uid + '-titulo'" class="font-semibold">Programar</p>
+            <fieldset class="mt-3 min-w-0">
+              <legend class="text-sm font-medium">Fecha y hora</legend>
+              @for (option of dates; track option) {
+                <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    class="size-4 accent-(--practice-ring)"
+                    [name]="uid + '-fecha'"
+                    [checked]="date() === option"
+                    (change)="date.set(option)"
+                  />{{ option }}
+                </label>
+              }
+            </fieldset>
+            <fieldset class="mt-2 min-w-0">
+              <legend class="text-sm font-medium">Taller</legend>
+              @for (option of workshops; track option) {
+                <label class="flex min-h-11 cursor-pointer items-center gap-2 text-sm">
+                  <input
+                    type="radio"
+                    class="size-4 accent-(--practice-ring)"
+                    [name]="uid + '-taller'"
+                    [checked]="workshop() === option"
+                    (change)="workshop.set(option)"
+                  />{{ option }}
+                </label>
+              }
+            </fieldset>
+          }
+          @case ('finish') {
+            <p [id]="uid + '-titulo'" class="font-semibold">Terminar</p>
+            <label class="mt-3 block text-sm font-medium" [attr.for]="uid + '-km'"
+              >Odómetro de salida (km)</label
+            >
+            <input
+              #km
+              data-odometer
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              [id]="uid + '-km'"
+              [value]="odometer()"
+              [attr.aria-invalid]="!!dialogError()"
+              [attr.aria-describedby]="dialogError() ? uid + '-error' : null"
+              (input)="odometer.set(km.value)"
+              (keydown.enter)="finishOrder()"
+              [class]="input"
+            />
+          }
+        }
+        <p
+          [id]="uid + '-error'"
+          data-error
+          role="alert"
+          class="mt-2 max-w-prose text-sm font-medium text-red-700 dark:text-red-300"
+        >
+          {{ dialogError() }}
+        </p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" (click)="closeDialog()" [class]="plain">Volver</button>
+          @switch (open) {
+            @case ('convert') {
+              <button type="button" (click)="createOrder()" [class]="main">Crear orden</button>
+            }
+            @case ('schedule') {
+              <button type="button" (click)="scheduleOrder()" [class]="main">Confirmar</button>
+            }
+            @case ('finish') {
+              <button type="button" (click)="finishOrder()" [class]="main">Confirmar</button>
+            }
+          }
+        </div>
+      </fieldset>
+    } @else {
+      <div data-actions class="mt-4 flex flex-wrap gap-2">
+        @for (action of actions(); track action.id) {
+          <button type="button" (click)="act(action.id)" [class]="action.main ? main : plain">
+            {{ action.label }}
+          </button>
+        }
+      </div>
+
+      @if (operating()) {
+        <div class="mt-4 border-t border-border pt-4">
+          <p class="font-semibold">Refacciones</p>
+          <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
+            <p>
+              Disco de freno, {{ needed }} pza
+              <span class="block text-muted">
+                @if (fitted()) {
+                  Agregados a la orden
+                } @else {
+                  En el inventario hay {{ stock() }}
+                }
+              </span>
+            </p>
+            @if (!fitted()) {
+              <button type="button" (click)="addDiscs()" [class]="plain">
+                Agregar {{ needed }} discos
+              </button>
+            }
+          </div>
+          @if (partsError(); as error) {
+            <p role="alert" class="mt-1 text-sm font-medium text-red-700 dark:text-red-300">
+              {{ error }}
+            </p>
+          }
+        </div>
+        <div data-request tabindex="-1" class="mt-4 border-t border-border pt-4 focus:outline-none">
+          <p class="font-semibold">Requisiciones de compra</p>
+          <div class="mt-1 flex flex-wrap items-center justify-between gap-2 text-sm">
+            @if (request(); as status) {
+              <p>
+                RQ-2026-0021, 1 disco de freno
+                <span class="block font-semibold text-accent" data-request-status>{{
+                  status
+                }}</span>
+              </p>
+              @if (requestStep(); as step) {
+                <button type="button" (click)="moveRequest()" [class]="plain">
+                  {{ step.label }}
+                </button>
+              }
+            } @else {
+              <p class="text-muted">Sin requisiciones.</p>
+              <button type="button" (click)="createRequest()" [class]="plain">
+                Nueva requisición
+              </button>
+            }
+          </div>
+          @if (askingStock()) {
+            <fieldset
+              data-question
+              tabindex="-1"
+              class="animate-fade-in-up mt-3 min-w-0 scroll-mb-28 rounded-lg border-2 border-amber-600 bg-amber-50 p-4 dark:border-amber-500 dark:bg-amber-950 focus:outline-none"
+            >
+              <legend class="sr-only">¿Cuántos discos marca ahora el inventario?</legend>
+              <p class="font-semibold" aria-hidden="true">
+                ¿Cuántos discos marca ahora el inventario?
+              </p>
+              <div class="mt-3 grid gap-2">
+                @for (option of stockAnswers; track option.text) {
+                  <button type="button" (click)="answerStock(option)" [class]="plain">
+                    {{ option.text }}
+                  </button>
+                }
+              </div>
+            </fieldset>
+          }
+        </div>
+      }
+    }
+    @if (log().length) {
+      <details class="mt-5 border-t border-border pt-2 text-sm">
+        <summary
+          class="flex min-h-11 cursor-pointer items-center font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-(--practice-ring)"
+        >
+          Bitácora ({{ log().length }})
+        </summary>
+        <ol class="grid gap-1 text-body">
+          @for (entry of log(); track $index) {
+            <li class="flex gap-3">
+              <span class="text-muted tabular-nums">{{ entry.time }}</span
+              >{{ entry.text }}
+            </li>
+          }
+        </ol>
+      </details>
+    }
+  </div>
+</app-practice-stage>

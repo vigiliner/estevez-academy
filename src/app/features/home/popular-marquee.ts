@@ -4,11 +4,13 @@ import {
   DestroyRef,
   ElementRef,
   afterNextRender,
+  afterRenderEffect,
   computed,
   effect,
   inject,
   input,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { NgOptimizedImage, NgTemplateOutlet } from '@angular/common';
@@ -17,12 +19,16 @@ import type { FeaturedGuide } from '../../shared/models/product.model';
 
 /** Auto-scroll speed, in pixels per second: slow enough to read a chip as it passes. */
 const SPEED_PX_PER_S = 34;
+/** Room between chips (the `gap-3` / `pr-3` of the lists), in pixels. */
+const GAP_PX = 12;
 /** After a swipe on a phone, the ribbon waits this long before moving again. */
 const TOUCH_RESUME_MS = 2500;
 
 /**
- * "Populares" in the home hero: one line of guide chips that drifts slowly and never ends,
- * however many guides there are (each new module adds some).
+ * The tasks in the home hero: one line of chips that drifts slowly and never ends, however many
+ * there are (each new module adds some). The one crossing the middle grows and lights up in the
+ * colors of its product, so the eye always has one task to read. That is a scroll-driven CSS
+ * animation: it costs no script, and a browser without it shows the same ribbon, unlit.
  *
  * It moves by scrolling (not a CSS transform), so it can also be swiped on a phone and the
  * browser brings a keyboard-focused chip into view by itself. The chips are drawn twice and the
@@ -31,14 +37,14 @@ const TOUCH_RESUME_MS = 2500;
  *
  * It stops while the pointer is over it, while a chip has keyboard focus, after a touch, when it
  * is off screen, and with a pause button that only keyboard users see (WCAG 2.2.2). With reduced motion it does not move at
- * all: the chips are shown wrapped, all at once.
+ * all: it is a line to scroll by hand.
  */
 @Component({
   selector: 'app-popular-marquee',
   imports: [RouterLink, NgTemplateOutlet, NgOptimizedImage],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
-    class: 'flex items-center gap-2',
+    class: 'flex items-center',
     '(mouseenter)': 'hovered.set(true)',
     '(mouseleave)': 'hovered.set(false)',
     '(focusin)': 'focused.set(true)',
@@ -58,16 +64,51 @@ const TOUCH_RESUME_MS = 2500;
     .ribbon::-webkit-scrollbar {
       display: none;
     }
+    @supports (animation-timeline: view()) {
+      .ribbon li {
+        position: relative;
+        view-timeline: --chip inline;
+        animation: lens linear both;
+        animation-timeline: --chip;
+      }
+      .ribbon li::before {
+        content: '';
+        position: absolute;
+        inset: -3px;
+        border-radius: 999px;
+        background: linear-gradient(90deg, var(--family-from), var(--family-to));
+        filter: blur(5px);
+        opacity: 0;
+        animation: glow linear both;
+        animation-timeline: --chip;
+      }
+    }
+    @keyframes lens {
+      0%,
+      100% {
+        transform: scale(0.8);
+      }
+      50% {
+        transform: scale(1.08);
+      }
+    }
+    @keyframes glow {
+      0%,
+      34%,
+      66%,
+      100% {
+        opacity: 0;
+      }
+      50% {
+        opacity: 0.85;
+      }
+    }
   `,
   template: `
-    <span class="shrink-0 text-sm text-hero-body max-sm:sr-only [@media(max-height:760px)]:sr-only"
-      >Populares:</span
-    >
-
     @if (moving()) {
       <div
         #ribbon
-        class="ribbon min-w-0 flex-1 overflow-x-auto overscroll-x-contain py-1.5"
+        class="ribbon min-w-0 flex-1 overflow-x-auto overscroll-x-contain py-2.5"
         (scroll)="onUserScroll()"
         (pointerdown)="onPointerDown($event)"
         (pointerup)="onPointerUp()"
@@ -76,13 +117,13 @@ const TOUCH_RESUME_MS = 2500;
         <div class="flex w-max">
           @for (copy of copies; track copy) {
             <ul
-              class="flex shrink-0 gap-2 pr-2"
-              [attr.aria-label]="copy === 0 ? 'Guías populares' : null"
+              class="flex shrink-0 gap-3 pr-3"
+              [attr.aria-label]="copy === 0 ? 'Tareas frecuentes' : null"
               [attr.aria-hidden]="copy === 0 ? null : 'true'"
               [attr.data-copy]="copy"
             >
               @for (guide of guides(); track guide.id) {
-                <li class="shrink-0">
+                <li class="shrink-0" [attr.data-family]="guide.familySlug">
                   <ng-container
                     [ngTemplateOutlet]="chip"
                     [ngTemplateOutletContext]="{ $implicit: guide, hidden: copy !== 0 }"
@@ -105,14 +146,14 @@ const TOUCH_RESUME_MS = 2500;
         {{ paused() ? 'Reanudar las guías' : 'Pausar las guías' }}
       </button>
     } @else {
-      <!-- Few guides (they fit) or reduced motion: a plain list, all visible. -->
+      <!-- Few tasks (they fit) or reduced motion: they stay still. -->
       <ul
         #ribbon
-        class="flex min-w-0 flex-1 flex-wrap justify-center gap-2 py-1.5 lg:justify-start"
-        aria-label="Guías populares"
+        class="flex min-w-0 flex-1 gap-3 overflow-x-auto py-2.5 [scrollbar-width:none]"
+        aria-label="Tareas frecuentes"
       >
         @for (guide of guides(); track guide.id) {
-          <li>
+          <li class="animate-fade-in-up shrink-0" [style.animation-delay.ms]="$index * 70">
             <ng-container
               [ngTemplateOutlet]="chip"
               [ngTemplateOutletContext]="{ $implicit: guide, hidden: false }"
@@ -128,13 +169,13 @@ const TOUCH_RESUME_MS = 2500;
         [fragment]="guide.fragment"
         [title]="guide.title + ' — ' + guide.productLabel"
         [attr.tabindex]="hidden ? -1 : null"
-        class="group inline-flex items-center gap-1.5 rounded-full border border-border bg-surface/80 px-3 py-1 text-[13px] font-medium whitespace-nowrap text-heading shadow-sm backdrop-blur transition-[color,border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-brand hover:text-accent hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 motion-reduce:hover:translate-y-0"
+        class="group relative inline-flex items-center gap-2 rounded-full border border-border bg-surface py-1 pr-3.5 pl-1.5 text-sm font-medium whitespace-nowrap text-heading shadow-sm transition-[color,border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-brand hover:text-accent hover:shadow-md focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 motion-reduce:hover:translate-y-0"
       >
         <!-- The icon of the module the guide belongs to, in the Odoo colors like its card on the family
              page (Vigiliner: its own logo). -->
         @if (guide.iconUrl) {
           <span
-            class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-white p-0.5 ring-1 ring-black/5 transition-transform duration-200 group-hover:scale-115 motion-reduce:group-hover:scale-100 dark:ring-white/10"
+            class="flex size-7 shrink-0 items-center justify-center rounded-full bg-white p-1 ring-1 ring-black/5 transition-transform duration-200 group-hover:scale-115 motion-reduce:group-hover:scale-100 dark:ring-white/10"
           >
             <img
               [ngSrc]="guide.iconUrl"
@@ -146,10 +187,11 @@ const TOUCH_RESUME_MS = 2500;
           </span>
         } @else if (guide.iconPath) {
           <span
-            class="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-[#714B67] to-[#017E84] text-white shadow-sm transition-transform duration-200 group-hover:scale-115 motion-reduce:group-hover:scale-100"
+            [attr.data-family]="guide.familySlug"
+            class="flex size-7 shrink-0 items-center justify-center rounded-full bg-linear-to-br from-(--family-from) to-(--family-to) text-white shadow-sm transition-transform duration-200 group-hover:scale-115 motion-reduce:group-hover:scale-100"
           >
             <svg
-              class="h-3 w-3"
+              class="size-4"
               viewBox="0 0 24 24"
               fill="none"
               stroke="currentColor"
@@ -161,13 +203,17 @@ const TOUCH_RESUME_MS = 2500;
           </span>
         }
         {{ guide.label }}
-        <span class="text-xs font-normal text-muted">· {{ guide.productLabel }}</span>
+        @if (detailed()) {
+          <span class="text-xs font-normal text-muted">· {{ guide.productLabel }}</span>
+        }
       </a>
     </ng-template>
   `,
 })
 export class PopularMarquee {
   readonly guides = input.required<readonly FeaturedGuide[]>();
+  /** Each chip also says its module. */
+  readonly detailed = input(true);
 
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly ribbon = viewChild<ElementRef<HTMLElement>>('ribbon');
@@ -178,9 +224,14 @@ export class PopularMarquee {
   protected readonly focused = signal(false);
   private readonly touching = signal(false);
   private readonly visible = signal(true);
-  private readonly reducedMotion = signal(false);
-  /** The chips are wider than the space they have (otherwise nothing needs to move). */
-  private readonly overflowing = signal(false);
+  private readonly reducedMotion = signal(
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  /**
+   * The chips are wider than the space they have (otherwise nothing needs to move). They almost
+   * always are: starting as a ribbon keeps the page from jumping once they are measured.
+   */
+  private readonly overflowing = signal(true);
 
   /** Drawn as a moving ribbon (two copies) or as a plain list. */
   protected readonly moving = computed(() => this.overflowing() && !this.reducedMotion());
@@ -205,7 +256,6 @@ export class PopularMarquee {
 
     afterNextRender(() => {
       const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
-      this.reducedMotion.set(motion.matches);
       const onMotion = (event: MediaQueryListEvent): void => this.reducedMotion.set(event.matches);
       motion.addEventListener('change', onMotion);
 
@@ -223,6 +273,11 @@ export class PopularMarquee {
         this.stop();
         clearTimeout(this.touchTimer);
       });
+    });
+
+    afterRenderEffect(() => {
+      this.guides();
+      untracked(() => this.measure());
     });
 
     effect(() => {
@@ -270,16 +325,9 @@ export class PopularMarquee {
     }
   }
 
-  /** Whether one copy of the chips is wider than the room next to the "Populares" label. */
+  /** Whether one copy of the chips is wider than the room it has. */
   private measure(): void {
-    const host = this.host.nativeElement;
-    const label = host.firstElementChild as HTMLElement | null;
-    const labelWidth = label && label.offsetWidth > 1 ? label.offsetWidth + 8 : 0;
-    const room = host.clientWidth - labelWidth;
-    const needed = this.chipsWidth();
-    if (needed > 0) {
-      this.overflowing.set(needed > room);
-    }
+    this.overflowing.set(this.chipsWidth() > this.host.nativeElement.clientWidth);
   }
 
   /** Natural width of one row of chips, measured the same way in both layouts. */
@@ -289,8 +337,7 @@ export class PopularMarquee {
       return 0;
     }
     const items = Array.from(list.children) as HTMLElement[];
-    const gap = 8;
-    return items.reduce((sum, item) => sum + item.offsetWidth + gap, 0);
+    return items.reduce((sum, item) => sum + item.offsetWidth + GAP_PX, 0);
   }
 
   /** Width of one copy (chips + trailing gap): where the scroll wraps around. */

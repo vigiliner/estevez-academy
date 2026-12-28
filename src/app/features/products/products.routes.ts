@@ -12,6 +12,8 @@ export const PRODUCTS_ROUTES: Routes = [
     loadComponent: () => import('./product-list/product-list').then((m) => m.ProductList),
     data: { breadcrumb: 'Productos' },
   },
+  // Vigiliner was one product with one manual until it became a family: old links keep working.
+  { path: 'vigiliner/manual', redirectTo: 'vigiliner-monitoreo/manual' },
   {
     path: ':slug',
     canMatch: [isFamilySlug],

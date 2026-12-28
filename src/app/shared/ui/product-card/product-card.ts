@@ -82,7 +82,7 @@ import {
             class="inline-flex items-center gap-1 font-medium whitespace-nowrap text-accent"
             aria-hidden="true"
           >
-            Ver documentación
+            Conocer más
             <svg
               class="h-4 w-4 transition-transform duration-200 motion-safe:group-hover:translate-x-1"
               viewBox="0 0 24 24"
@@ -124,6 +124,6 @@ export class ProductCard {
     if (guides) {
       parts.push(`${guides} ${guides === 1 ? 'guía' : 'guías'}`);
     }
-    return parts.length ? parts.join(' y ') : 'Documentación funcional y técnica';
+    return parts.length ? parts.join(' y ') : 'Conoce el producto';
   });
 }

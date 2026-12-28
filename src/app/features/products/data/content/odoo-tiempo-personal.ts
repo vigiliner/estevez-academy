@@ -50,7 +50,7 @@ export const ODOO_TIEMPO_PERSONAL: Product = {
     'Cómo pedir, aprobar y consultar vacaciones, permisos e incapacidades en el ERP Odoo de Estevez.Jor.',
   status: 'disponible',
   statusLabel: 'Manual disponible',
-  logoUrl: 'products/odoo-erp.png',
+  logoUrl: 'products/odoo-erp.webp',
   logoWidth: 648,
   logoHeight: 228,
   functionalDoc: [

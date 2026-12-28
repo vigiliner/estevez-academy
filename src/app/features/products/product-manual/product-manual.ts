@@ -4,13 +4,16 @@ import {
   afterRenderEffect,
   computed,
   effect,
+  forwardRef,
   inject,
   input,
   signal,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { RouterLink } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { observeActiveSection } from '../../../core/layout/sidebar/section-scroll-spy';
+import { GlossaryScope } from '../../../shared/content/glossary-scope';
 import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
 import { SearchService } from '../../../core/search/search.service';
 import { HighlightPipe } from '../../../shared/pipes/highlight.pipe';
@@ -30,6 +33,7 @@ import { buildModuleSwitcher, buildProductSidebarItems } from '../data/product-s
 import type { SidebarItem } from '../../../shared/models/sidebar-item.model';
 import { MyRoleService } from '../data/my-role.service';
 import { ProductsService } from '../data/products.service';
+import { isGuideFor } from '../data/role-guides';
 import { ModuleCelebration } from '../module-celebration';
 
 @Component({
@@ -49,8 +53,9 @@ import { ModuleCelebration } from '../module-celebration';
   ],
   templateUrl: './product-manual.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [{ provide: GlossaryScope, useExisting: forwardRef(() => ProductManual) }],
 })
-export class ProductManual {
+export class ProductManual implements GlossaryScope {
   private readonly productsService = inject(ProductsService);
   private readonly sidebarService = inject(SidebarService);
   private readonly myRoleService = inject(MyRoleService);
@@ -60,6 +65,7 @@ export class ProductManual {
   readonly slug = input.required<string>();
 
   protected readonly product = computed(() => this.productsService.findBySlug(this.slug()));
+  readonly glossaryFamily = computed(() => this.product()?.familySlug);
 
   protected readonly lightboxSelection = signal<ScreenshotSelection | null>(null);
 
@@ -67,6 +73,38 @@ export class ProductManual {
   protected readonly myRole = computed(() => {
     const product = this.product();
     return product ? this.myRoleService.roleOf(product) : undefined;
+  });
+
+  /** Where the link that opened the page (or the last one followed inside it) points to. */
+  private readonly fragment = toSignal(inject(ActivatedRoute).fragment, { initialValue: null });
+  /** The link the reader had already followed when they picked a role: it no longer counts. */
+  private readonly settledFragment = signal<string | null>(null);
+
+  /**
+   * The only role shown, or none when the whole manual is. A link to something of another role
+   * (a search result, one sent by a colleague) opens the whole manual: it must never lead nowhere.
+   */
+  protected readonly onlyRole = computed(() => {
+    const role = this.myRole();
+    const fragment = this.fragment();
+    if ((this.product()?.userManual.length ?? 0) < 2) {
+      return undefined;
+    }
+    if (!role || !fragment || fragment === this.settledFragment()) {
+      return role;
+    }
+    return this.isElsewhere(fragment, role) ? undefined : role;
+  });
+  protected readonly roles = computed(() => {
+    const only = this.onlyRole();
+    return only ? [only] : (this.product()?.userManual ?? []);
+  });
+  protected readonly guides = computed(() => {
+    const only = this.onlyRole();
+    const { manualGuides = [], userManual = [] } = this.product() ?? {};
+    return only
+      ? manualGuides.filter((guide) => isGuideFor(guide, only, userManual))
+      : manualGuides;
   });
 
   /**
@@ -106,8 +144,8 @@ export class ProductManual {
     const commonIds = (product.manualCommonSteps ?? []).map(
       (step) => `comun-${slugify(step.title)}`,
     );
-    const roleIds = product.userManual.map((role) => `rol-${role.id}`);
-    const guideIds = (product.manualGuides ?? []).map((guide) => `guia-${guide.id}`);
+    const roleIds = this.roles().map((role) => `rol-${role.id}`);
+    const guideIds = this.guides().map((guide) => `guia-${guide.id}`);
     return ['resumen', ...commonIds, ...roleIds, ...guideIds];
   });
 
@@ -117,7 +155,16 @@ export class ProductManual {
       const family = product?.familySlug;
       const myRoleFragment = this.myRole() ? `rol-${this.myRole()!.id}` : null;
       this.sidebarService.setItems(
-        product ? markMyRole(buildProductSidebarItems(product), myRoleFragment) : [],
+        product
+          ? markMyRole(
+              buildProductSidebarItems({
+                ...product,
+                userManual: this.roles(),
+                manualGuides: this.guides(),
+              }),
+              myRoleFragment,
+            )
+          : [],
         product?.name,
         product && family
           ? buildModuleSwitcher(product, this.productsService.modulesOf(family), 'manual')
@@ -157,8 +204,27 @@ export class ProductManual {
     window.print();
   }
 
+  protected showAll(): void {
+    this.chooseRole(null);
+  }
+
+  /** The link leads to another role, or to a guide that is not for this one. */
+  private isElsewhere(fragment: string, role: ManualRole): boolean {
+    const { manualGuides = [], userManual = [] } = this.product() ?? {};
+    const guide = manualGuides.find(({ id }) => fragment === `guia-${id}`);
+    if (guide) {
+      return !isGuideFor(guide, role, userManual);
+    }
+    // The longest match, so that "rol-jefe-de-taller" is not taken for "rol-jefe".
+    const owner = userManual
+      .filter(({ id }) => fragment === `rol-${id}` || fragment.startsWith(`rol-${id}-`))
+      .reduce<ManualRole | null>((a, b) => (a && a.id.length > b.id.length ? a : b), null);
+    return owner !== null && owner.id !== role.id;
+  }
+
   protected chooseRole(role: ManualRole | null): void {
     const product = this.product();
+    this.settledFragment.set(this.fragment());
     if (product) {
       this.myRoleService.choose(product, role);
     }

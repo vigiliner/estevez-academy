@@ -5,11 +5,26 @@ import { HighlightPipe } from '../../pipes/highlight.pipe';
 import { slugify } from '../../utils/slugify';
 import { CopyLink } from '../copy-link/copy-link';
 import { DocContent } from '../doc-content/doc-content';
+import { FleetPractice } from '../fleet-practice/fleet-practice';
+import { AccessPractice } from '../access-practice/access-practice';
+import { FuelPractice } from '../fuel-practice/fuel-practice';
+import { PolicyPractice } from '../policy-practice/policy-practice';
 import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
+import { WorkshopPractice } from '../workshop-practice/workshop-practice';
 
 @Component({
   selector: 'app-manual-step-list',
-  imports: [HighlightPipe, ScreenshotBlock, DocContent, CopyLink],
+  imports: [
+    AccessPractice,
+    HighlightPipe,
+    ScreenshotBlock,
+    DocContent,
+    CopyLink,
+    FleetPractice,
+    WorkshopPractice,
+    PolicyPractice,
+    FuelPractice,
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <ol class="mt-8 space-y-10 border-l border-border pl-6">
@@ -39,6 +54,42 @@ import { ScreenshotBlock } from '../screenshot-block/screenshot-block';
             [callouts]="step.callouts ?? []"
             [rules]="step.businessRules ?? []"
           />
+          @if (step.practice === 'fleet-map') {
+            <!-- Its own download, only when the reader gets near it; the box keeps its place. -->
+            @defer (on viewport; prefetch on idle) {
+              <app-fleet-practice />
+            } @placeholder {
+              <div [class]="waiting"></div>
+            }
+          }
+          @if (step.practice === 'workshop') {
+            @defer (on viewport; prefetch on idle) {
+              <app-workshop-practice />
+            } @placeholder {
+              <div [class]="waiting"></div>
+            }
+          }
+          @if (step.practice === 'fuel') {
+            @defer (on viewport; prefetch on idle) {
+              <app-fuel-practice />
+            } @placeholder {
+              <div [class]="waiting"></div>
+            }
+          }
+          @if (step.practice === 'access') {
+            @defer (on viewport; prefetch on idle) {
+              <app-access-practice />
+            } @placeholder {
+              <div [class]="waiting"></div>
+            }
+          }
+          @if (step.practice === 'policy') {
+            @defer (on viewport; prefetch on idle) {
+              <app-policy-practice />
+            } @placeholder {
+              <div [class]="waiting"></div>
+            }
+          }
           <app-screenshot-block
             [screenshots]="step.screenshots"
             [windowTitle]="windowTitle()"
@@ -58,6 +109,9 @@ export class ManualStepList {
   readonly windowTitle = input('');
   readonly opened = output<ScreenshotSelection>();
 
+  /** Keeps the place of the card of a practice until it arrives. */
+  protected readonly waiting =
+    'mt-6 h-80 rounded-2xl border border-border bg-surface sm:h-44 print:hidden';
   protected readonly searchService = inject(SearchService);
 
   protected anchorId(title: string): string | null {

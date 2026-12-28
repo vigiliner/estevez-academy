@@ -1,8 +1,8 @@
 /**
- * Words a newcomer may not know, explained once for the whole Academy. Wherever one appears in
- * doc or manual text it gets a dotted underline and shows its definition on hover/focus (see
- * `RichTextPipe`). Add a term here and every page picks it up; keep definitions to one plain
- * sentence, as if explaining it to someone on their first day.
+ * Words a newcomer may not know. Wherever one appears in doc or manual text it gets a dotted
+ * underline and shows its definition on hover/focus (see `renderRichText`). Add a term here and
+ * every page of that product picks it up; keep definitions to one plain sentence, as if explaining
+ * it to someone on their first day.
  */
 export interface GlossaryEntry {
   readonly term: string;
@@ -11,7 +11,51 @@ export interface GlossaryEntry {
   readonly definition: string;
 }
 
-export const GLOSSARY: readonly GlossaryEntry[] = [
+/** Vigiliner has its own: «requisición» there is buying a part, not hiring someone. */
+const VIGILINER_GLOSSARY: readonly GlossaryEntry[] = [
+  {
+    term: 'ECO',
+    aliases: ['Número económico'],
+    definition: 'El número económico: con el que la empresa identifica a cada unidad.',
+  },
+  {
+    term: 'Odómetro',
+    aliases: ['Odómetros'],
+    definition: 'El contador del tablero que dice cuántos kilómetros ha recorrido la unidad.',
+  },
+  {
+    term: 'Geocerca',
+    aliases: ['Geocercas'],
+    definition: 'Una zona dibujada en el mapa, como el patio, una obra o un cliente.',
+  },
+  {
+    term: 'ERP',
+    definition: 'El sistema donde la empresa administra a sus empleados.',
+  },
+  {
+    term: 'IMEI',
+    definition: 'El número de serie de un equipo GPS. No hay dos iguales.',
+  },
+  {
+    term: 'ICCID',
+    definition: 'El número largo impreso en una tarjeta SIM. No hay dos iguales.',
+  },
+  {
+    term: 'SIM',
+    definition: 'La tarjeta que le da línea al GPS, como la de un celular.',
+  },
+  {
+    term: 'Requisición',
+    aliases: ['Requisiciones'],
+    definition: 'El pedido de compra de lo que falta para terminar una reparación.',
+  },
+  {
+    term: 'CSV',
+    definition: 'Un archivo con una lista, que se abre en Excel.',
+  },
+];
+
+const ODOO_GLOSSARY: readonly GlossaryEntry[] = [
   {
     term: 'Requisición',
     aliases: ['Requisiciones', 'Requisición de Personal'],
@@ -156,3 +200,7 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
       'Los datos y documentos de una persona que RH guarda en su ficha: INE, CURP, comprobantes y demás.',
   },
 ];
+
+export const GLOSSARIES = { 'odoo-erp': ODOO_GLOSSARY, vigiliner: VIGILINER_GLOSSARY } as const;
+
+export type GlossaryFamily = keyof typeof GLOSSARIES;

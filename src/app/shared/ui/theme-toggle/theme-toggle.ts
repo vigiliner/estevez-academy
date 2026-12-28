@@ -6,8 +6,9 @@ import { ThemeService } from '../../../core/theme/theme.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
+      #button
       type="button"
-      (click)="themeService.toggle()"
+      (click)="themeService.toggle(button)"
       class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-muted transition-colors duration-150 hover:bg-surface-hover hover:text-heading focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
       [attr.aria-label]="label()"
       [attr.aria-pressed]="isDark()"

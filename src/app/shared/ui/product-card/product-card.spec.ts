@@ -57,4 +57,25 @@ describe('ProductCard', () => {
     expect(host.querySelector('img')).toBeFalsy();
     expect(host.querySelector('svg')).toBeTruthy();
   });
+
+  it('shows the logo and stands out when it is the one searched', () => {
+    const fixture = TestBed.createComponent(ProductCard);
+    const product = buildProduct({
+      logoUrl: 'demo.png',
+      logoWidth: 100,
+      logoHeight: 40,
+      brandColor: '#1b9ad6',
+    });
+    fixture.componentRef.setInput('product', product);
+    fixture.detectChanges();
+
+    const link: HTMLElement = fixture.nativeElement.querySelector('a');
+    expect(link.querySelector('img')?.getAttribute('src')).toContain('demo.png');
+    expect(link.style.borderTopColor).not.toBe('');
+    expect(link.classList).not.toContain('ring-2');
+    fixture.componentRef.setInput('highlighted', true);
+    fixture.detectChanges();
+    expect(link.classList).toContain('ring-2');
+    expect(link.style.borderTopColor).toBe('');
+  });
 });

@@ -1,11 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, inject } from '@angular/core';
-import { SidebarService } from '../../../core/layout/sidebar/sidebar.service';
-import { SearchService } from '../../../core/search/search.service';
+import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { FamilyCard } from '../../../shared/ui/family-card/family-card';
 import { ProductCard } from '../../../shared/ui/product-card/product-card';
-import { normalizeText } from '../../../shared/utils/normalize-text';
-import { buildProductListSidebarItems, findCatalogSlugForTerm } from '../data/product-sidebar';
-import { ProductsService } from '../data/products.service';
+import { injectCatalogView } from '../data/catalog-view';
 
 @Component({
   selector: 'app-product-list',
@@ -14,34 +10,7 @@ import { ProductsService } from '../data/products.service';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProductList {
-  private readonly productsService = inject(ProductsService);
-  private readonly sidebarService = inject(SidebarService);
-  private readonly searchService = inject(SearchService);
-
-  protected readonly catalog = this.productsService.catalog;
-
-  protected readonly highlightedSlug = computed<string | null>(() => {
-    return findCatalogSlugForTerm(this.catalog(), normalizeText(this.searchService.activeTerm()));
-  });
-
-  constructor() {
-    effect(() => {
-      this.sidebarService.setItems(buildProductListSidebarItems(this.catalog()), 'Productos');
-    });
-
-    effect(() => {
-      const slug = this.highlightedSlug();
-      if (slug) {
-        this.scrollProductIntoView(slug);
-      }
-    });
-  }
-
-  private scrollProductIntoView(slug: string): void {
-    queueMicrotask(() => {
-      document
-        .getElementById(`product-card-${slug}`)
-        ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }
+  private readonly view = injectCatalogView({ block: 'center' });
+  protected readonly catalog = this.view.catalog;
+  protected readonly highlightedSlug = this.view.highlightedSlug;
 }

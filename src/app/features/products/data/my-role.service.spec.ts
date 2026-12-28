@@ -44,4 +44,27 @@ describe('MyRoleService', () => {
     expect(roles.roleOf(asistencia)).toBeUndefined();
     expect(roles.roleOf(tiempo)?.name).toBe('Empleado');
   });
+
+  it('remembers the pick on the next visit, and starts clean if it was saved broken', () => {
+    const tiempo = product('odoo-tiempo-personal');
+    roles.choose(tiempo, tiempo.userManual[0]);
+    TestBed.resetTestingModule();
+    expect(TestBed.inject(MyRoleService).roleOf(tiempo)).toBe(tiempo.userManual[0]);
+
+    for (const broken of ['{roto', '{"byProduct":1,"lastName":2}']) {
+      localStorage.setItem('estevez-academy-my-role', broken);
+      TestBed.resetTestingModule();
+      expect(TestBed.inject(MyRoleService).roleOf(tiempo)).toBeUndefined();
+    }
+  });
+
+  it('keeps the pick for this visit when the browser does not let it save', () => {
+    const tiempo = product('odoo-tiempo-personal');
+    const save = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('lleno');
+    });
+    roles.choose(tiempo, tiempo.userManual[0]);
+    expect(roles.roleOf(tiempo)).toBe(tiempo.userManual[0]);
+    save.mockRestore();
+  });
 });

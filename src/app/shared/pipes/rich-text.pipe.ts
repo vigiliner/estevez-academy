@@ -1,5 +1,5 @@
 import { Pipe, PipeTransform } from '@angular/core';
-import { GLOSSARY, GlossaryEntry } from '../content/glossary';
+import { GLOSSARIES, GlossaryEntry, GlossaryFamily } from '../content/glossary';
 import { escapeHtml, highlightEscaped } from './highlight.pipe';
 
 /** A list item reads as "term: explanation" when the part before the colon is this short. */
@@ -29,11 +29,20 @@ function buildMatcher(entries: readonly GlossaryEntry[]): GlossaryMatcher {
   };
 }
 
-const MATCHER = buildMatcher(GLOSSARY);
+const MATCHERS: Record<GlossaryFamily, GlossaryMatcher> = {
+  'odoo-erp': buildMatcher(GLOSSARIES['odoo-erp']),
+  vigiliner: buildMatcher(GLOSSARIES.vigiliner),
+};
+
+function matcherOf(family: string | undefined): GlossaryMatcher {
+  return family === 'vigiliner' ? MATCHERS.vigiliner : MATCHERS['odoo-erp'];
+}
 
 export interface RichTextOptions {
   /** Bold the "term:" prefix of a list item. */
   readonly lead?: boolean;
+  /** Whose words to explain: the same word can mean something else in another product. */
+  readonly family?: string;
   /**
    * Glossary words already explained in the same block. Share one set across a section's texts so
    * each word gets its definition once per section, not once per paragraph or list item.
@@ -53,8 +62,9 @@ export function renderRichText(
 ): string {
   const text = value ?? '';
   const seen = options.seen ?? new Set<GlossaryEntry>();
+  const matcher = matcherOf(options.family);
   const render = (part: string) =>
-    renderBold(part, (plain) => renderGlossary(plain, searchTerm, seen));
+    renderBold(part, (plain) => renderGlossary(plain, searchTerm, seen, matcher));
   const lead = options.lead ? splitLead(text) : null;
   return lead
     ? `<strong class="font-semibold text-heading">${render(lead.term)}</strong>: ${render(lead.rest)}`
@@ -80,11 +90,12 @@ function renderGlossary(
   text: string,
   searchTerm: string | null | undefined,
   seen: Set<GlossaryEntry>,
+  matcher: GlossaryMatcher,
 ): string {
   let html = '';
   let last = 0;
-  for (const match of text.matchAll(MATCHER.pattern)) {
-    const entry = MATCHER.byWord.get(match[0].toLocaleLowerCase('es'));
+  for (const match of text.matchAll(matcher.pattern)) {
+    const entry = matcher.byWord.get(match[0].toLocaleLowerCase('es'));
     if (!entry || seen.has(entry)) {
       continue;
     }

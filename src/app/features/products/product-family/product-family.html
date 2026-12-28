@@ -1,97 +1,103 @@
 @if (family(); as family) {
-  <app-page-hero [wide]="true">
-    <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-      <div>
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <h1
-            id="family-heading"
-            class="text-3xl font-semibold tracking-tight text-hero-heading sm:text-4xl"
-          >
-            {{ family.name }}
-          </h1>
-          @if (family.tagline) {
-            <span
-              class="inline-flex items-center rounded-full border border-border bg-surface/70 px-3 py-1 text-xs font-medium text-body backdrop-blur"
+  @if (family.cover === 'fleet') {
+    <app-fleet-story [family]="family" [modules]="modules()" [stats]="stats()" />
+  } @else {
+    <app-page-hero [wide]="true">
+      <div class="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <h1
+              id="family-heading"
+              class="text-3xl font-semibold tracking-tight text-hero-heading sm:text-4xl"
             >
-              {{ family.tagline }}
-            </span>
-          }
-        </div>
-        <p class="mt-2 max-w-2xl text-base leading-relaxed text-hero-body">
-          {{ family.shortDescription }}
-        </p>
-      </div>
-
-      <dl class="grid shrink-0 grid-cols-3 gap-2 sm:flex sm:gap-3">
-        @for (stat of stats(); track stat.label) {
-          <div
-            class="flex flex-col-reverse rounded-xl border border-border bg-surface/70 px-3 py-2 shadow-sm backdrop-blur sm:px-4"
-          >
-            <dt class="text-xs text-muted">{{ stat.label }}</dt>
-            <dd class="font-display text-xl font-semibold text-heading">{{ stat.value }}</dd>
+              {{ family.name }}
+            </h1>
+            @if (family.tagline) {
+              <span
+                class="inline-flex items-center rounded-full border border-border bg-surface/70 px-3 py-1 text-xs font-medium text-body backdrop-blur"
+              >
+                {{ family.tagline }}
+              </span>
+            }
           </div>
-        }
-      </dl>
-    </div>
-  </app-page-hero>
+          <p class="mt-2 max-w-2xl text-base leading-relaxed text-hero-body">
+            {{ family.shortDescription }}
+          </p>
+        </div>
 
-  <section
-    class="mx-auto max-w-6xl px-4 py-5 [@media(max-height:820px)]:py-4"
-    aria-labelledby="recorrido-heading"
-  >
-    <h2 id="recorrido-heading" class="text-xl font-semibold text-heading">
-      El recorrido del colaborador
-    </h2>
-    <p class="mt-1 text-sm text-body">
-      Cada módulo cubre una etapa, desde que la persona se postula hasta su día a día, y tiene su
-      propia documentación y un manual por rol.
-    </p>
+        <dl class="grid shrink-0 grid-cols-3 gap-2 sm:flex sm:gap-3">
+          @for (stat of stats(); track stat.label) {
+            <div
+              class="flex flex-col-reverse rounded-xl border border-border bg-surface/70 px-3 py-2 shadow-sm backdrop-blur sm:px-4"
+            >
+              <dt class="text-xs text-muted">{{ stat.label }}</dt>
+              <dd class="font-display text-xl font-semibold text-heading">{{ stat.value }}</dd>
+            </div>
+          }
+        </dl>
+      </div>
+    </app-page-hero>
 
-    <ol class="mt-5 grid gap-5 xl:auto-cols-fr xl:grid-flow-col [@media(max-height:820px)]:mt-4">
-      @for (module of modules(); track module.slug) {
-        <!--
+    <section
+      [attr.data-family]="family.slug"
+      class="mx-auto max-w-6xl px-4 py-5 [@media(max-height:820px)]:py-4"
+      aria-labelledby="recorrido-heading"
+    >
+      <h2 id="recorrido-heading" class="text-xl font-semibold text-heading">
+        {{ family.journeyTitle ?? 'Los módulos' }}
+      </h2>
+      @if (family.journeyIntro) {
+        <p class="mt-1 text-sm text-body">{{ family.journeyIntro }}</p>
+      }
+
+      <ol class="mt-5 grid gap-5 xl:auto-cols-fr xl:grid-flow-col [@media(max-height:820px)]:mt-4">
+        @for (module of modules(); track module.slug) {
+          <!--
           group/stage links node, stage label and card: hovering the card lights its node, and
           hovering the node lights the card ([&:has(>a:hover)_article]).
         -->
-        <li
-          class="group/stage relative grid grid-cols-[2.5rem_1fr] gap-x-4 xl:grid-cols-1 xl:grid-rows-[auto_1fr] [&:has(>a:hover)_article]:border-blue-300 [&:has(>a:hover)_article]:shadow-lg dark:[&:has(>a:hover)_article]:border-blue-700"
-        >
-          @if (!$last) {
-            <!-- Segment from this node to the next: vertical below xl, horizontal from xl. -->
-            <span
-              aria-hidden="true"
-              class="animate-draw-line absolute top-10 -bottom-5 left-5 w-0.5 -translate-x-1/2 origin-top bg-linear-to-b from-[#714B67] to-[#017E84] [--draw-from-y:0] xl:top-5 xl:bottom-auto xl:left-10 xl:h-0.5 xl:w-[calc(100%-1.25rem)] xl:translate-x-0 xl:-translate-y-1/2 xl:origin-left xl:bg-linear-to-r xl:[--draw-from-x:0] xl:[--draw-from-y:1]"
-              [style.animation-delay.ms]="$index * 280 + 200"
-            ></span>
-          }
-          <!--
+          <li
+            class="group/stage relative grid grid-cols-[2.5rem_1fr] gap-x-4 xl:grid-cols-1 xl:grid-rows-[auto_1fr] [&:has(>a:hover)_article]:border-blue-300 [&:has(>a:hover)_article]:shadow-lg dark:[&:has(>a:hover)_article]:border-blue-700"
+          >
+            @if (!$last) {
+              <!-- Segment from this node to the next: vertical below xl, horizontal from xl. -->
+              <span
+                aria-hidden="true"
+                class="animate-draw-line absolute top-10 -bottom-5 left-5 w-0.5 -translate-x-1/2 origin-top bg-linear-to-b from-(--family-from) to-(--family-to) [--draw-from-y:0] xl:top-5 xl:bottom-auto xl:left-10 xl:h-0.5 xl:w-[calc(100%-1.25rem)] xl:translate-x-0 xl:-translate-y-1/2 xl:origin-left xl:bg-linear-to-r xl:[--draw-from-x:0] xl:[--draw-from-y:1]"
+                [style.animation-delay.ms]="$index * 280 + 200"
+              ></span>
+            }
+            <!--
             Mouse shortcut to the module: the card's own title link is the keyboard and screen
             reader path to the same page, so the node stays out of the tab order.
           -->
-          <a
-            [routerLink]="['/productos', module.slug]"
-            tabindex="-1"
-            aria-hidden="true"
-            [title]="'Ir a ' + (module.moduleName ?? module.name)"
-            class="animate-node-in relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-[#714B67] to-[#017E84] text-sm font-bold text-white tabular-nums shadow-sm ring-4 ring-canvas transition-[scale,box-shadow] duration-200 group-hover/stage:shadow-lg group-hover/stage:shadow-brand/40 motion-safe:group-hover/stage:scale-115"
-            [style.animation-delay.ms]="$index * 280"
-          >
-            {{ $index + 1 }}
-          </a>
-          <div class="flex min-w-0 flex-col">
-            <!-- Below xl: under the node. From xl: on the rail itself, right after its node (the
-                 canvas behind it hides that piece of line), so the row of nodes doubles as labels. -->
-            <p
-              class="pt-2.5 text-sm font-medium text-muted transition-colors duration-200 group-hover/stage:text-accent xl:absolute xl:top-5 xl:left-10 xl:-translate-y-1/2 xl:bg-canvas xl:pr-2 xl:pl-2.5 xl:pt-0"
+            <a
+              [routerLink]="
+                ['/productos', module.slug].concat(module.userManual.length ? 'manual' : [])
+              "
+              tabindex="-1"
+              aria-hidden="true"
+              [title]="'Ir a ' + (module.moduleName ?? module.name)"
+              class="animate-node-in relative z-10 flex h-10 w-10 items-center justify-center rounded-full bg-linear-to-br from-(--family-from) to-(--family-to) text-sm font-bold text-white tabular-nums shadow-sm ring-4 ring-canvas transition-[scale,box-shadow] duration-200 group-hover/stage:shadow-lg group-hover/stage:shadow-brand/40 motion-safe:group-hover/stage:scale-115"
+              [style.animation-delay.ms]="$index * 280"
             >
-              <span class="sr-only">Etapa {{ $index + 1 }}: </span>{{ module.moduleStage }}
-            </p>
-            <app-module-card [product]="module" class="mt-2 block flex-1 xl:mt-4" />
-          </div>
-        </li>
-      }
-    </ol>
-  </section>
+              {{ $index + 1 }}
+            </a>
+            <div class="flex min-w-0 flex-col">
+              <!-- Below xl: under the node. From xl: on the rail itself, right after its node (the
+                 canvas behind it hides that piece of line), so the row of nodes doubles as labels. -->
+              <p
+                class="pt-2.5 text-sm font-medium text-muted transition-colors duration-200 group-hover/stage:text-accent xl:absolute xl:top-5 xl:left-10 xl:-translate-y-1/2 xl:bg-canvas xl:pr-2 xl:pl-2.5 xl:pt-0"
+              >
+                <span class="sr-only">Etapa {{ $index + 1 }}: </span>{{ module.moduleStage }}
+              </p>
+              <app-module-card [product]="module" class="mt-2 block flex-1 xl:mt-4" />
+            </div>
+          </li>
+        }
+      </ol>
+    </section>
+  }
 } @else {
   <app-product-not-found />
 }

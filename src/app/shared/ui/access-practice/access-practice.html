@@ -1,0 +1,118 @@
+<app-practice-stage
+  title="Las luces del patio"
+  teaser="Daniela empieza mañana. Se enciende solo lo que su cuenta puede ver: dale las llaves correctas."
+  note="Las personas y las unidades son inventadas. Nada de esto llega a Vigiliner."
+  [steps]="missions"
+  [step]="mission()"
+  [done]="done()"
+  [slips]="slips()"
+  [notice]="notice()"
+  [ending]="ending"
+  (restarted)="restart()"
+>
+  <app-access-scene
+    preview
+    class="block h-full"
+    [lit]="lit()"
+    [arrived]="arrived()"
+    [account]="account()"
+  />
+  <app-access-scene scene class="block" [lit]="lit()" [arrived]="arrived()" [account]="account()" />
+
+  <div panel data-sheet tabindex="-1" class="focus:outline-none">
+    @if (forgotten()) {
+      <div class="animate-fade-in-up">
+        <p class="font-display text-lg font-semibold text-red-700 dark:text-red-300">
+          Dos semanas después
+        </p>
+        <p class="mt-1 max-w-prose text-sm leading-relaxed">
+          La empresa estrenó la EJ-106 y nadie la vigila de noche: no aparece en el mapa de Daniela.
+          Por suerte, aquí el tiempo regresa.
+        </p>
+        <button data-back type="button" (click)="goBack()" [class]="main + ' mt-4'">
+          Volver al primer día
+        </button>
+      </div>
+    } @else if (mission()?.id === 'see') {
+      <div class="grid gap-4">
+        <fieldset class="min-w-0">
+          <legend class="text-sm font-semibold">Perfil de acceso</legend>
+          <div class="mt-2 flex flex-wrap gap-2">
+            @for (one of profiles; track one.value) {
+              <label [class]="option">
+                <input
+                  type="radio"
+                  class="accent-(--practice-ring) focus:outline-none"
+                  [name]="uid + '-perfil'"
+                  [checked]="access().profile === one.value"
+                  (change)="setProfile(one.value)"
+                />
+                {{ one.label }}
+              </label>
+            }
+          </div>
+        </fieldset>
+        <fieldset class="min-w-0">
+          <legend class="text-sm font-semibold">Unidades específicas</legend>
+          <div class="mt-2 flex flex-wrap gap-2">
+            @for (one of scopes; track one.value) {
+              <label [class]="option">
+                <input
+                  type="radio"
+                  class="accent-(--practice-ring) focus:outline-none"
+                  [name]="uid + '-alcance'"
+                  [checked]="access().scope === one.value"
+                  (change)="setScope(one.value)"
+                />
+                {{ one.label }}
+              </label>
+            }
+          </div>
+        </fieldset>
+        @if (access().scope !== 'all') {
+          <fieldset class="animate-fade-in-up min-w-0">
+            <legend class="text-sm font-semibold">
+              {{ access().scope === 'only' ? 'Solo verá' : 'Verá todas, menos' }}
+            </legend>
+            <div class="mt-2 flex flex-wrap gap-2">
+              @for (unit of listed(); track unit.name) {
+                <label [class]="option">
+                  <input
+                    type="checkbox"
+                    class="accent-(--practice-ring) focus:outline-none"
+                    [checked]="access().units.includes(unit.name)"
+                    (change)="toggle(unit.name)"
+                  />
+                  {{ unit.name }}, {{ unit.what }}
+                </label>
+              }
+            </div>
+          </fieldset>
+        }
+        <p class="text-sm" data-seen>
+          Hoy vería: <strong>{{ lit().join(', ') || 'ninguna unidad' }}</strong
+          >.
+        </p>
+      </div>
+      <button type="button" (click)="save()" [class]="main + ' mt-4'">Guardar cambios</button>
+    } @else if (mission()) {
+      <p class="font-semibold">¿Qué eliges?</p>
+      <div class="mt-3 grid gap-2">
+        @for (choice of choices(); track choice.label) {
+          <button type="button" (click)="choose(choice)" [class]="plain">
+            {{ choice.label }}
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="font-semibold">Lo que te llevas</p>
+      <ul class="mt-2 grid list-disc gap-1.5 pl-5 text-sm leading-relaxed">
+        <li>Da el rol que alcance para su trabajo, no más.</li>
+        <li>El perfil limita tipos de unidad. La lista limita unidades, una por una.</li>
+        <li>«Todas excepto estas» incluye lo que llegue después. «Solo estas», no.</li>
+        <li>Dentro de otra cuenta todo es real y queda a nombre de esa persona.</li>
+        <li>Una ausencia se desactiva. Una salida se revoca el mismo día.</li>
+      </ul>
+    }
+  </div>
+</app-practice-stage>

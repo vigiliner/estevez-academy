@@ -28,4 +28,16 @@ describe('ReadingProgressService', () => {
     localStorage.setItem('estevez-academy-read-sections', '{not json');
     expect(TestBed.inject(ReadingProgressService).read().size).toBe(0);
   });
+
+  it('saves nothing when the section was already read, and survives a full storage', () => {
+    const service = TestBed.inject(ReadingProgressService);
+    const save = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('lleno');
+    });
+    service.markRead(key);
+    service.markRead(key);
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(service.read().has(key)).toBe(true);
+    save.mockRestore();
+  });
 });
