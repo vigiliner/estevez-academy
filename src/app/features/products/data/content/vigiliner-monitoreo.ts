@@ -2,7 +2,7 @@ import { DocTable, ManualScreenshot, Product } from '../../../../shared/models/p
 
 /**
  * Monitoreo, el módulo piloto de Vigiliner, tal como funciona hoy en producción.
- * Fuentes: el código de producción (repo `new-vigiliner`, rama `main`, revisado el 2026-12-22), sus
+ * Fuentes: el código de producción (repo `new-vigiliner`, rama `main`, revisado el 2026-12-29), sus
  * especificaciones y las pantallas reales, capturadas en solo lectura con una flota ficticia.
  * Las dudas abiertas para operación están en docs/plan-vigiliner.md.
  */
@@ -157,7 +157,7 @@ const SHOT = {
     src: `${VG}/admin/09-geocercas.webp`,
     width: 1360,
     height: 900,
-    alt: 'Geocercas: la lista a la izquierda y las zonas dibujadas sobre el mapa',
+    alt: 'Geocercas: la lista a la izquierda y, en el mapa, las zonas dibujadas y las unidades',
     hiDpi: true,
     markers: [
       { x: 23.3, y: 11.9, w: 7.2, h: 4.2, label: 'Nueva' },
@@ -169,6 +169,8 @@ const SHOT = {
         label: 'Tus geocercas y cuántas unidades vigila cada una',
       },
       { x: 70.5, y: 48.4, w: 8.4, h: 9.8, label: 'Una zona dibujada en el mapa' },
+      { x: 30.5, y: 12.1, w: 3.4, h: 5, label: 'Ocultar o mostrar las unidades' },
+      { x: 46.3, y: 35.7, w: 3.2, h: 4.8, label: 'Una unidad: pasa el cursor para ver su nombre' },
     ],
   },
   incidencias: {
@@ -187,7 +189,7 @@ const SHOT = {
     markers: [
       { x: 11.1, y: 12.9, w: 19, h: 4.4, label: '1. Elige la unidad' },
       { x: 35.3, y: 12.9, w: 28.4, h: 4.4, label: '2. Elige el periodo' },
-      { x: 55, y: 12.9, w: 10.4, h: 4.4, label: '3. Generar reporte' },
+      { x: 51.3, y: 12.9, w: 3, h: 4.4, label: 'Actualizar: trae lo más reciente' },
       { x: 49.6, y: 22.4, w: 96, h: 11.6, label: 'El resumen del viaje' },
       {
         x: 25.4,
@@ -307,7 +309,11 @@ const REMOTE_ACTIONS: DocTable = {
       tone: 'success',
     },
     {
-      cells: ['Activar alarma', 'Hace sonar la sirena de la unidad.', 'Confirmar.'],
+      cells: [
+        'Activar alarma',
+        'Hace sonar la sirena. En los GPS GV55W y GV55N también desbloquea el motor.',
+        'Confirmar.',
+      ],
       tone: 'warning',
     },
     {
@@ -321,8 +327,11 @@ const REMOTE_ACTIONS: DocTable = {
 const ENGINE_WARNING =
   'Nunca desactives una unidad en movimiento: detener el motor en marcha puede causar un accidente. Si Vigiliner te avisa que la unidad va circulando, cancela, llama al conductor y espera a que se estacione.';
 
+const ALARM_WARNING =
+  'No uses la alarma en una unidad que deba seguir bloqueada. En los GPS GV55W y GV55N, la misma orden desbloquea el motor: la unidad deja de estar «Bloqueada» y se puede volver a encender.';
+
 const NO_CONFIRMATION =
-  'Solo «Desactivar Unidad» y «Activar Unidad» se confirman con lo que reporta el GPS. La alarma, la posición y el reinicio se envían, pero el equipo no avisa que los cumplió. A los 3 minutos quedan como «Sin confirmar»: no significa que hayan fallado.';
+  '«Confirmado» quiere decir que el GPS respondió a la orden. Si en 3 minutos no responde, queda «Sin confirmar»: puede que la haya cumplido o que no, así que comprueba el estado de la unidad antes de repetirla.';
 
 const ODOMETER_FIELDS = [
   {
@@ -452,7 +461,8 @@ export const VIGILINER_MONITOREO: Product = {
     {
       title: 'Acciones remotas',
       paragraphs: [
-        'Una acción remota viaja como SMS a la línea del GPS. Para «Desactivar Unidad» y «Activar Unidad», Vigiliner espera hasta 3 minutos a que el GPS confirme el cambio del motor. Si no llega, la acción queda como «Sin confirmar».',
+        'Una acción remota viaja como SMS a la línea del GPS. Vigiliner espera hasta 3 minutos a que el GPS la confirme. Si no llega respuesta, la acción queda como «Sin confirmar».',
+        'En los GPS GV55W y GV55N, la alarma y el bloqueo usan la misma salida del equipo. Por eso, al confirmarse «Activar alarma», la unidad deja de estar «Bloqueada».',
       ],
     },
     {
@@ -566,6 +576,7 @@ export const VIGILINER_MONITOREO: Product = {
           tables: [REMOTE_ACTIONS],
           callouts: [
             { kind: 'warning', text: ENGINE_WARNING },
+            { kind: 'warning', text: ALARM_WARNING },
             { kind: 'tip', text: NO_CONFIRMATION },
           ],
           practice: 'fleet-map',
@@ -806,6 +817,7 @@ export const VIGILINER_MONITOREO: Product = {
             'Toca «Nueva» y dibuja la zona en el mapa, punto por punto. Necesita al menos tres.',
             'Ponle nombre y color, y guarda.',
             'Abre la geocerca y elige qué unidades vigila.',
+            'El mapa también muestra tus unidades en vivo, para trazar la zona donde de verdad trabajan. Pasa el cursor sobre una para ver su nombre. Con el botón del camión las ocultas o las vuelves a mostrar.',
             'Para corregir la forma, edítala y arrastra sus puntos. Un clic en un punto intermedio agrega otro; un clic derecho sobre uno lo quita.',
           ],
           fields: [
@@ -856,7 +868,7 @@ export const VIGILINER_MONITOREO: Product = {
           description: [
             'Entra a Reportes → Velocidad y detención.',
             'Elige la unidad y el periodo: 3 h, 24 h, 7 días, 1 mes o uno personalizado de hasta 30 días.',
-            'Toca «Generar reporte».',
+            'El reporte aparece solo y se actualiza cada vez que cambias la unidad o el periodo. Para traer lo más reciente, toca el botón de actualizar.',
             'Lee el resumen, sigue el recorrido en el mapa y arrastra sobre la gráfica para acercar un tramo.',
             'En «Detalle de paradas» está la hora, la dirección y la duración de cada una.',
             'Descárgalo con «Exportar PDF».',
@@ -930,6 +942,7 @@ export const VIGILINER_MONITOREO: Product = {
           tables: [REMOTE_ACTIONS],
           callouts: [
             { kind: 'warning', text: ENGINE_WARNING },
+            { kind: 'warning', text: ALARM_WARNING },
             { kind: 'tip', text: NO_CONFIRMATION },
           ],
           practice: 'fleet-map',
@@ -966,6 +979,7 @@ export const VIGILINER_MONITOREO: Product = {
           description: [
             'La lista muestra cada geocerca y cuántas unidades vigila. Toca una para verla en el mapa.',
             'Con «Nueva» dibujas otra: marca al menos tres puntos, ponle nombre y guarda.',
+            'Las unidades del mapa son solo de referencia: pasa el cursor sobre una para ver su nombre. Con el botón del camión las ocultas o las vuelves a mostrar.',
           ],
           screenshots: [SHOT.geocercasMonitor],
         },
@@ -973,7 +987,7 @@ export const VIGILINER_MONITOREO: Product = {
           title: 'Reportes',
           summary: 'Lo que pasó en un viaje y lo que pasó hoy.',
           description: [
-            'Velocidad y detención: elige una unidad y un periodo de hasta 30 días, y toca «Generar reporte». Muestra el recorrido, las paradas y la velocidad, y se exporta a PDF.',
+            'Velocidad y detención: elige una unidad y un periodo de hasta 30 días; el reporte se actualiza solo. Muestra el recorrido, las paradas y la velocidad, y se exporta a PDF.',
             'Bitácora: a qué hora se desbloqueó hoy cada unidad, dónde está y si ahora está bloqueada. Se exporta a Excel.',
           ],
           screenshots: [SHOT.velocidad, SHOT.bitacora],

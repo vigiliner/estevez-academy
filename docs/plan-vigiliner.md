@@ -78,6 +78,16 @@ Producción cambió desde que se escribió el guard (el 2026-12-17). Revisado co
 - Producción sumó dos pantallas para el Super Admin: **SMS a GPS** (menú Gestión) y **Entrar como este usuario**. Van en el módulo 5. La segunda no se usa nunca con usuarios reales al capturar.
 - El panel de detalle de una unidad en el mapa solo se abre con un clic en la unidad, que la regla de producción no permite. Lo recrea el mapa de práctica.
 
+## Cambios del 2026-12-29
+
+Vigiliner cambió entre el 22 y el 28 de diciembre. Revisado contra `origin/main` (`21f240f`):
+
+- **Acciones remotas:** el GPS puede confirmar todas las órdenes, no solo las del motor. En los GV55W y GV55N la alarma también desbloquea el motor. Corregido en el manual y en la práctica.
+- **Velocidad y detención:** ya no tiene «Generar reporte»; se actualiza sola. Historial de comandos lo conserva.
+- **Geocercas:** el mapa muestra las unidades, con un botón para ocultarlas.
+- **SMS a GPS:** se puede reenviar un mensaje del historial.
+- Los formularios que abren con un botón (odómetro, importar cargas, nueva orden) siguen sin captura: la regla de producción no permite ese clic.
+
 ## Pantallas por módulo
 
 | Módulo                          | Pantallas | Cuáles                                                                                                                                                                                                    |

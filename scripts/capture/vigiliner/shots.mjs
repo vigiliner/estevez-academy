@@ -337,4 +337,5 @@ export const SHOTS = [
     },
   ),
   administracion('vg-adm-super-11', '11-tipos-de-unidad', '/super/settings/unit-types'),
+  administracion('vg-adm-super-12', '12-unidades', '/super/units'),
 ];

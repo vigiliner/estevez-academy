@@ -8,6 +8,7 @@ import {
   inject,
   input,
   signal,
+  untracked,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { toSignal } from '@angular/core/rxjs-interop';
@@ -63,6 +64,11 @@ export class ProductManual implements GlossaryScope {
   protected readonly searchService = inject(SearchService);
 
   readonly slug = input.required<string>();
+  /**
+   * `?rol=<id>`: the link says who is reading (the «Manual» button of Vigiliner), so the manual
+   * opens with only their part. Same as pressing their role: «Ver todo» brings the rest back.
+   */
+  readonly rol = input<string>();
 
   protected readonly product = computed(() => this.productsService.findBySlug(this.slug()));
   readonly glossaryFamily = computed(() => this.product()?.familySlug);
@@ -150,6 +156,14 @@ export class ProductManual implements GlossaryScope {
   });
 
   constructor() {
+    effect(() => {
+      const product = this.product();
+      const role = product?.userManual.find(({ id }) => id === this.rol());
+      if (product && role) {
+        untracked(() => this.myRoleService.choose(product, role));
+      }
+    });
+
     effect(() => {
       const product = this.product();
       const family = product?.familySlug;

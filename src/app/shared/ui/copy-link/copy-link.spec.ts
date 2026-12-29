@@ -44,4 +44,14 @@ describe('CopyLink', () => {
     expect(copiedText).toMatch(/#guia-renovar$/);
     expect(document.querySelector('textarea')).toBeNull();
   });
+
+  it('leaves out the role of whoever copies it', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    vi.stubGlobal('navigator', { clipboard: { writeText } });
+    const before = window.location.href;
+    window.history.replaceState(null, '', '?rol=monitor');
+    await clickAndWait();
+    expect(writeText).toHaveBeenCalledWith(expect.stringMatching(/^[^?]*#guia-renovar$/));
+    window.history.replaceState(null, '', before);
+  });
 });

@@ -196,6 +196,22 @@ describe('FleetPractice', () => {
     expect(text()).toContain('68 km/h');
   });
 
+  it('confirms the alarm, and warns that it can release a locked engine', () => {
+    click('EJ-104');
+    click('Activar alarma');
+    click('Confirmar');
+    wait(SEND_MS + CONFIRM_MS);
+    expect(text()).toContain('Activar alarma: el GPS de la EJ-104 lo confirmó');
+    callAndPark();
+    stop();
+    wait(SEND_MS + CONFIRM_MS * 2);
+    click('Activar alarma');
+    click('Confirmar');
+    wait(SEND_MS + CONFIRM_MS);
+    expect(text()).toContain('la alarma también desbloquea el motor');
+    expect(text()).toContain('Motor bloqueado');
+  });
+
   it('pauses the city, goes back to the fleet and starts again', () => {
     const label = button('Animar').textContent;
     click('Animar');

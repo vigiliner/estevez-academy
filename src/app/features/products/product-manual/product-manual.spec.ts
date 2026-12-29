@@ -250,6 +250,24 @@ describe('ProductManual', () => {
     }
   });
 
+  it('opens with only the role the link names, until the reader asks for everything', () => {
+    open(PERMISOS.slug);
+    fragment.next('rol-empleado');
+    fixture.componentRef.setInput('rol', 'empleado');
+    fixture.detectChanges();
+    expect(button('Empleado').getAttribute('aria-pressed')).toBe('true');
+    expect(roleSection('rh')).toBeNull();
+    click(button('Ver todo'));
+    expect(roleSection('rh')).not.toBeNull();
+  });
+
+  it('shows the whole manual when the link names a role that does not exist', () => {
+    open(PERMISOS.slug);
+    fixture.componentRef.setInput('rol', 'nadie');
+    fixture.detectChanges();
+    expect(roleSection('rh')).not.toBeNull();
+  });
+
   it('finds the matrix column of the role by its first word', () => {
     open(PERMISOS.slug);
     const manual = fixture.componentInstance as unknown as { myColumn: () => number };

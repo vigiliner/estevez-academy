@@ -153,6 +153,19 @@ const SHOT = {
       { x: 93.6, y: 61.9, w: 7.9, h: 54.0, label: 'Si hoy ya reporta' },
     ],
   },
+  unidades: {
+    src: `${VG}/12-unidades.webp`,
+    width: 1360,
+    height: 900,
+    alt: 'Unidades de todas las empresas con kilometraje, vehículo, empresa, conductor, estatus y señal GPS, y el botón Nueva unidad',
+    hiDpi: true,
+    markers: [
+      { x: 92.8, y: 13, w: 11.4, h: 4.6, label: 'Nueva unidad' },
+      { x: 49.2, y: 18, w: 13.8, h: 4.4, label: 'Filtra por empresa' },
+      { x: 40, y: 58.5, w: 9, h: 64.2, label: 'La empresa de cada unidad' },
+      { x: 85.6, y: 58.5, w: 6, h: 64.2, label: 'Si su GPS ya reporta' },
+    ],
+  },
   tipos: {
     src: `${VG}/11-tipos-de-unidad.webp`,
     width: 1360,
@@ -280,11 +293,11 @@ const COMMAND_STATUS: DocTable = {
   columns: ['Estado', 'Qué significa'],
   rows: [
     { cells: ['Enviando / En ruta', 'Va camino al GPS.'], tone: 'info' },
-    { cells: ['Confirmado', 'El GPS reportó que lo cumplió.'], tone: 'success' },
+    { cells: ['Confirmado', 'El GPS respondió a la orden.'], tone: 'success' },
     {
       cells: [
         'Sin confirmar',
-        'No llegó la confirmación. En la alarma, la posición y el reinicio es lo normal: el equipo no avisa.',
+        'El GPS no respondió en 3 minutos. Puede que la haya cumplido: comprueba el estado de la unidad.',
       ],
       tone: 'warning',
     },
@@ -477,6 +490,7 @@ export const VIGILINER_ADMINISTRACION: Product = {
               text: '¿Todavía no tienes el equipo? Toca «Omitir por ahora» y asígnalo después desde Dispositivos GPS.',
             },
           ],
+          screenshots: [SHOT.unidades],
         },
         {
           title: 'Usuarios',
@@ -605,7 +619,8 @@ export const VIGILINER_ADMINISTRACION: Product = {
             'En «Gestión», entra a SMS a GPS y elige el equipo por su IMEI o su número físico.',
             'Compara la tarjeta con el equipo: modelo, teléfono y unidad.',
             'Pega el mensaje del fabricante completo, con la contraseña y el «$» del final. Máximo 160 caracteres, sin acentos ni saltos de línea.',
-            'Toca «Enviar» y confirma. Abajo, en «SMS enviados», queda su estado.',
+            'Toca «Enviar» y confirma. En «SMS enviados» queda su estado.',
+            'Para repetir un mensaje, toca «Reenviar» en esa lista y confirma. No hace falta escribirlo otra vez.',
           ],
           callouts: [
             {

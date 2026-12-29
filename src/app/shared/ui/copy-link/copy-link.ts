@@ -82,6 +82,8 @@ export class CopyLink {
 
   protected async copy(): Promise<void> {
     const url = new URL(window.location.href);
+    // Without `?rol=…`: whoever receives the link may have another role.
+    url.search = '';
     url.hash = this.fragment();
     const text = url.toString();
     try {

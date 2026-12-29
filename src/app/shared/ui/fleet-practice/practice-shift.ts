@@ -139,17 +139,17 @@ export const ANSWERS: readonly Answer[] = [
   {
     text: 'La orden falló',
     right: false,
-    why: 'Si hubiera fallado, diría «Falló». Piensa qué puede contestar el GPS.',
+    why: 'Si hubiera fallado, diría «Falló». Piensa qué sabes y qué no.',
   },
   {
-    text: 'Se envió, pero el GPS no avisa si la cumplió',
+    text: 'Se envió, pero no se sabe si la cumplió',
     right: true,
     why: '',
   },
   {
     text: 'El GPS está descompuesto',
     right: false,
-    why: 'No hay ninguna señal de eso: este equipo nunca contesta a esa orden.',
+    why: 'Una sola orden sin respuesta no lo demuestra: pudo ser la señal del lugar.',
   },
 ];
 

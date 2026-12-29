@@ -332,11 +332,15 @@ export class FleetPractice extends PracticeStory {
   }
 
   private finish(id: number, action: RemoteAction, unitId: string): void {
-    if (action === 'alarm' || action === 'position') {
-      this.leaveUnanswered(id, action, unitId);
+    if (action === 'position') {
+      this.leaveUnanswered(id, unitId);
       return;
     }
     this.mark(id, 'Confirmado');
+    if (action === 'alarm') {
+      this.notice.set(this.alarmNotice(unitId));
+      return;
+    }
     this.change(unitId, { locked: action === 'off' });
     this.notice.set(`${ACTION_LABELS[action]}: el GPS de la ${unitId} lo confirmó.`);
     if (unitId === HERO) this.complete(action === 'off' ? 'lock' : 'unlock');
@@ -348,11 +352,22 @@ export class FleetPractice extends PracticeStory {
     if (unitId === HERO) this.change(unitId, { speed: 38, movement: 'En movimiento' });
   }
 
-  /** The GPS confirms the engine only: for the rest, Vigiliner stops waiting after 3 minutes. */
-  private leaveUnanswered(id: number, action: RemoteAction, unitId: string): void {
+  /**
+   * On some GPS models the alarm also releases the engine. The practice says so and keeps the unit
+   * locked: the last moment of the shift is about unlocking it with its odometer.
+   */
+  private alarmNotice(unitId: string): string {
+    const locked = this.units().some((unit) => unit.id === unitId && unit.locked);
+    return locked
+      ? 'Cuidado: con un GPS GV55W o GV55N, la alarma también desbloquea el motor. Aquí la unidad sigue bloqueada para que practiques «Activar Unidad».'
+      : `${ACTION_LABELS.alarm}: el GPS de la ${unitId} lo confirmó.`;
+  }
+
+  /** An order the GPS does not answer: Vigiliner stops waiting after 3 minutes. */
+  private leaveUnanswered(id: number, unitId: string): void {
     this.mark(id, 'Sin confirmar');
     this.notice.set('Pasaron 3 minutos (aquí, 3 segundos) y el GPS no contestó.');
-    const isTheMoment = this.mission()?.id === 'signal' && action === 'position';
+    const isTheMoment = this.mission()?.id === 'signal';
     if (!isTheMoment || this.selectedId() !== unitId) return;
     this.closeDialog();
     this.asking.set(true);
